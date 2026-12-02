@@ -1,0 +1,17 @@
+import type { AsyncService } from '@shared/infrastructure/ipc/ipcContract';
+import type { CatalogService } from '@features/catalog/application/CatalogService';
+import type { OrdersService } from '@features/orders/application/OrdersService';
+import type { CashFlowService } from '@features/cashflow/application/CashFlowService';
+import type { PricingService } from '@features/pricing/application/PricingService';
+import type { SharingService } from '@features/sharing/application/SharingService';
+import type { BackupService } from '@features/backup/application/BackupService';
+
+/** API exposta pela ponte segura (contextBridge) em `window.nessadaia`. */
+export interface NessadaiaApi {
+  catalog: AsyncService<CatalogService>;
+  orders: AsyncService<OrdersService>;
+  cashflow: AsyncService<CashFlowService>;
+  pricing: AsyncService<PricingService>;
+  sharing: AsyncService<SharingService>;
+  backup: AsyncService<BackupService>;
+}

@@ -1,0 +1,19 @@
+import type { IpcMain } from 'electron';
+import { registerIpcService } from '@shared/infrastructure/ipc/registerIpcService';
+import { CATALOG_FEATURE, CATALOG_METHODS } from '@features/catalog/application/CatalogService';
+import { ORDERS_FEATURE, ORDERS_METHODS } from '@features/orders/application/OrdersService';
+import { CASHFLOW_FEATURE, CASHFLOW_METHODS } from '@features/cashflow/application/CashFlowService';
+import { PRICING_FEATURE, PRICING_METHODS } from '@features/pricing/application/PricingService';
+import { SHARING_FEATURE, SHARING_METHODS } from '@features/sharing/application/SharingService';
+import { BACKUP_FEATURE, BACKUP_METHODS } from '@features/backup/application/BackupService';
+import type { Application } from './composition';
+
+/** Publica a porta de entrada de cada feature como canais IPC. */
+export function registerIpc(ipcMain: IpcMain, app: Application): void {
+  registerIpcService(ipcMain, CATALOG_FEATURE, CATALOG_METHODS, app.catalog);
+  registerIpcService(ipcMain, ORDERS_FEATURE, ORDERS_METHODS, app.orders);
+  registerIpcService(ipcMain, CASHFLOW_FEATURE, CASHFLOW_METHODS, app.cashflow);
+  registerIpcService(ipcMain, PRICING_FEATURE, PRICING_METHODS, app.pricing);
+  registerIpcService(ipcMain, SHARING_FEATURE, SHARING_METHODS, app.sharing);
+  registerIpcService(ipcMain, BACKUP_FEATURE, BACKUP_METHODS, app.backup);
+}
