@@ -7,7 +7,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 
 function setup() {
   const calls: Record<string, unknown[]> = { text: [], image: [], open: [], save: [] };
-  const clipboard: ClipboardPort = { writeText: (t) => calls.text!.push(t), writePngImage: (b) => calls.image!.push(b) };
+  const clipboard: ClipboardPort = {
+    writeText: async (t) => void calls.text!.push(t),
+    writePngImage: async (b) => void calls.image!.push(b)
+  };
   const links: ExternalLinkPort = { open: async (u) => void calls.open!.push(u) };
   const files: ImageFilePort = { savePng: async (n) => (calls.save!.push(n), `C:/${n}`) };
   return { sharing: new SharingFacade(clipboard, links, files), calls };
@@ -32,13 +35,13 @@ describe('WhatsAppLink', () => {
 describe('SharingFacade', () => {
   it('copia imagem PNG decodificada e salva com nome amigável', async () => {
     const { sharing, calls } = setup();
-    sharing.copyImage(PNG);
+    await sharing.copyImage(PNG);
     expect(calls.image![0]).toBeInstanceOf(Uint8Array);
     expect(await sharing.saveCardImage('Kit Dino', PNG)).toBe('C:/nessadaia-kit-dino.png');
   });
 
-  it('recusa imagens que não são PNG em data URL', () => {
-    expect(() => setup().sharing.copyImage('https://x/y.png')).toThrow('Imagem do card inválida.');
+  it('recusa imagens que não são PNG em data URL', async () => {
+    await expect(setup().sharing.copyImage('https://x/y.png')).rejects.toThrow('Imagem do card inválida.');
   });
 
   it('abre o WhatsApp com o link montado', async () => {

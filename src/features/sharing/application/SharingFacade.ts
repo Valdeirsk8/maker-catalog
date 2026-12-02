@@ -17,12 +17,12 @@ export class SharingFacade implements SharingService {
     private readonly files: ImageFilePort
   ) {}
 
-  copyText(text: string): void {
-    this.clipboard.writeText(String(text ?? ''));
+  copyText(text: string): Promise<void> {
+    return this.clipboard.writeText(String(text ?? ''));
   }
 
-  copyImage(pngDataUrl: string): void {
-    this.clipboard.writePngImage(decodePngDataUrl(pngDataUrl));
+  async copyImage(pngDataUrl: string): Promise<void> {
+    await this.clipboard.writePngImage(decodePngDataUrl(pngDataUrl));
   }
 
   saveCardImage(productName: string, pngDataUrl: string): Promise<string | null> {

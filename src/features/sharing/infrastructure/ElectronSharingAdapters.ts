@@ -1,15 +1,16 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { app, BrowserWindow, clipboard, dialog, nativeImage, shell } from 'electron';
+import { app, BrowserWindow, clipboard, ClipboardItem, dialog, shell } from 'electron';
 import type { ClipboardPort, ExternalLinkPort, ImageFilePort } from '../application/SharingService';
 
 export class ElectronClipboard implements ClipboardPort {
-  writeText(text: string): void {
-    clipboard.writeText(text);
+  writeText(text: string): Promise<void> {
+    return clipboard.writeText(text);
   }
 
-  writePngImage(png: Uint8Array): void {
-    clipboard.writeImage(nativeImage.createFromBuffer(Buffer.from(png)));
+  /** Copia o card como imagem: no WhatsApp Web/Desktop é só dar Ctrl+V. */
+  writePngImage(png: Uint8Array): Promise<void> {
+    return clipboard.write([new ClipboardItem({ 'image/png': new Blob([png as Uint8Array<ArrayBuffer>], { type: 'image/png' }) })]);
   }
 }
 

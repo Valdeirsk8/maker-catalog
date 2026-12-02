@@ -1,8 +1,8 @@
 
 /** Portas de saída: área de transferência, navegador externo e salvamento de arquivo. */
 export interface ClipboardPort {
-  writeText(text: string): void;
-  writePngImage(png: Uint8Array): void;
+  writeText(text: string): Promise<void>;
+  writePngImage(png: Uint8Array): Promise<void>;
 }
 
 export interface ExternalLinkPort {
@@ -16,8 +16,8 @@ export interface ImageFilePort {
 
 /** Porta de entrada (driving port) da feature Compartilhamento. */
 export interface SharingService {
-  copyText(text: string): void;
-  copyImage(pngDataUrl: string): void;
+  copyText(text: string): Promise<void>;
+  copyImage(pngDataUrl: string): Promise<void>;
   saveCardImage(productName: string, pngDataUrl: string): Promise<string | null>;
   openWhatsApp(text: string, phone?: string): Promise<void>;
 }

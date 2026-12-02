@@ -25,7 +25,7 @@ function setup() {
   const app = createApplication(SqliteDatabase.open(':memory:'), {
     clock: new FixedClock('2026-12-02'),
     ids: new SequentialIdGenerator('gen'),
-    clipboard: { writeText: () => {}, writePngImage: () => {} },
+    clipboard: { writeText: async () => {}, writePngImage: async () => {} },
     externalLinks: { open: async () => {} },
     imageFiles: { savePng: async () => null },
     backupFiles: {
