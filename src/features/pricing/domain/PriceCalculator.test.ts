@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PricingFacade } from '../application/PricingService';
+import { PricingFacade } from '../application/PricingFacade';
 import { PriceCalculator } from './PriceCalculator';
 
 const manualExample = {

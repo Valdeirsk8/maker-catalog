@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildWhatsAppUrl, toFileSlug } from '../domain/WhatsAppLink';
-import { SharingFacade, type ClipboardPort, type ExternalLinkPort, type ImageFilePort } from './SharingService';
+import { SharingFacade } from './SharingFacade';
+import type { ClipboardPort, ExternalLinkPort, ImageFilePort } from './SharingService';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 
