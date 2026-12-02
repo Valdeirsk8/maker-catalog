@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: 'Inter', sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+/* Barra de rolagem discreta */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Modo Vitrine (Stories/Print): esconde controles internos e mostra o banner */
+/* Fora do Modo Vitrine nada marcado como vitrine-only aparece. No protótipo, o
+   botão "Sair do Modo Vitrine" ficava sempre visível no computador porque
+   `sm:inline-flex` vencia `display: none`. */
+body:not(.vitrine-mode) .vitrine-only {
+  display: none !important;
+}
+body.vitrine-mode .no-vitrine {
+  display: none !important;
+}
+body.vitrine-mode .vitrine-only {
+  display: flex !important;
+}
+/* No notebook (>= 640px) o botão "Sair da Vitrine" compacto (mobile) não aparece */
+@media (min-width: 640px) {
+  body.vitrine-mode .vitrine-only.sm\:hidden {
+    display: none !important;
+  }
+}
