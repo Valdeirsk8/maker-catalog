@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { LocalDate } from '@shared/domain/LocalDate';
+import { Money } from '@shared/domain/Money';
+import { Order, type OrderProps } from './Order';
+import { OrderMessages } from './OrderMessages';
+
+const today = LocalDate.parse('2026-12-02');
+const props = (over: Partial<OrderProps> = {}): OrderProps => ({
+  id: 'o1',
+  client: 'Camila Andrade',
+  phone: '11988887777',
+  item: 'Kit de Colorir',
+  quantity: 2,
+  total: Money.fromReais(76),
+  dueDate: today,
+  status: 'Imprimindo',
+  payment: 'Sinal 50% Pago',
+  notes: '',
+  ...over
+});
+
+describe('Order', () => {
+  it('classifica o prazo: atrasado, hoje, no prazo e concluído', () => {
+    expect(Order.create(props({ dueDate: today.addDays(-1) })).dueState(today)).toBe('overdue');
+    expect(Order.create(props()).dueState(today)).toBe('today');
+    expect(Order.create(props({ dueDate: today.addDays(3) })).dueState(today)).toBe('ok');
+    expect(Order.create(props({ dueDate: today.addDays(-5), status: 'Entregue' })).dueState(today)).toBe('done');
+  });
+
+  it('calcula o valor pendente descontando o sinal de 50%', () => {
+    expect(Order.create(props({ payment: 'Pendente' })).pendingAmount().cents).toBe(7600);
+    expect(Order.create(props({ payment: 'Sinal 50% Pago' })).pendingAmount().cents).toBe(3800);
+    expect(Order.create(props({ payment: 'Pago Total' })).pendingAmount().cents).toBe(0);
+  });
+
+  it('ao quitar devolve apenas o restante recebido agora', () => {
+    const order = Order.create(props());
+    const receipt = order.markAsPaid();
+    expect(receipt.amountReceived.cents).toBe(3800);
+    expect(receipt.description).toBe('Pedido: Camila Andrade (2x Kit de Colorir)');
+    expect(order.payment).toBe('Pago Total');
+    expect(() => order.markAsPaid()).toThrow('já está quitado');
+  });
+
+  it.each([
+    [{ client: ' ' }, 'Informe o nome da cliente.'],
+    [{ item: '' }, 'Informe o produto'],
+    [{ quantity: 0 }, 'quantidade'],
+    [{ quantity: 1.5 }, 'quantidade'],
+    [{ total: Money.fromReais(-1) }, 'negativo'],
+    [{ status: 'Perdido' as never }, 'Status de produção inválido.'],
+    [{ payment: 'Fiado' as never }, 'Status de pagamento inválido.']
+  ])('valida regras de negócio %#', (over, message) => {
+    expect(() => Order.create(props(over))).toThrow(message);
+  });
+
+  it('gera mensagem de cobrança com valor pendente ou quitado', () => {
+    const pending = OrderMessages.statusUpdate(Order.create(props())).replace(/\u00a0/g, ' ');
+    expect(pending).toContain('Olá *Camila Andrade*!');
+    expect(pending).toContain('*Previsão/Prazo:* 02/12/2026');
+    expect(pending).toContain('*Valor pendente:* R$ 38,00 (Sinal 50% Pago)');
+
+    const paid = OrderMessages.statusUpdate(Order.create(props({ payment: 'Pago Total' }))).replace(/\u00a0/g, ' ');
+    expect(paid).toContain('*Pagamento:* Quitado (R$ 76,00)');
+  });
+});
