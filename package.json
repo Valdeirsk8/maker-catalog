@@ -32,5 +32,41 @@
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.nessadaia.maker3d",
+    "productName": "nessadaia Maker 3D",
+    "copyright": "Copyright © 2026 Valdeir de Melo",
+    "directories": {
+      "output": "release/${version}",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "npmRebuild": false,
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "nessadaia-maker-3d-${version}-setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "nessadaia Maker 3D",
+      "deleteAppDataOnUninstall": false
+    }
   }
 }
