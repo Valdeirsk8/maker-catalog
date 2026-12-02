@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nessadaia Maker 3D — Gestão & Catálogo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Financial Charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* Custom scrollbar for clean look */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Hide elements in Vitrine (Stories/Print) Mode */
+    body.vitrine-mode .no-vitrine {
+      display: none !important;
+    }
+    body.vitrine-mode .vitrine-only {
+      display: flex !important;
+    }
+    .vitrine-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0">
+              <!-- 3D Cube SVG Icon -->
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+                <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96" />
+                <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12" />
+              </svg>
+            </div>
+            <div>
+              <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">nessadaia Maker 3D</h1>
+              <p class="text-xs text-slate-500 font-medium">Gestão, Pedidos & Catálogo Inteligente</p>
+            </div>
+          </div>
+          <!-- Exit Vitrine Button (Visible only in Vitrine Mode on Mobile) -->
+          <button onclick="toggleVitrineMode()" class="vitrine-only items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-sm hover:bg-slate-800 transition sm:hidden">
+            Sair da Vitrine
+          </button>
+        </div>
+
+        <!-- Backup & Demo Actions -->
+        <div class="flex flex-wrap items-center gap-2 no-vitrine">
+          <button onclick="exportBackup()" title="Salvar arquivo JSON de segurança" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition">
+            <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Exportar Backup
+          </button>
+          <label title="Restaurar arquivo JSON" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            Importar Backup
+            <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackup(event)" />
+          </label>
+          <button id="btn-clear-demo" onclick="confirmClearDemo()" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200 transition">
+            Limpar Exemplos
+          </button>
+        </div>
+
+        <!-- Exit Vitrine Button (Desktop) -->
+        <button onclick="toggleVitrineMode()" class="vitrine-only hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-sm hover:bg-slate-800 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          Sair do Modo Vitrine (Stories)
+        </button>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex overflow-x-auto gap-1.5 pb-2 pt-1 no-vitrine" aria-label="Abas principais">
+        <button onclick="switchTab('catalogo')" id="tab-btn-catalogo" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition bg-indigo-600 text-white shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          Catálogo & Vitrine
+        </button>
+
+        <button onclick="switchTab('pedidos')" id="tab-btn-pedidos" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          Fila de Pedidos & Prazos
+          <span id="badge-pedidos-abertos" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">0</span>
+        </button>
+
+        <button onclick="switchTab('caixa')" id="tab-btn-caixa" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Fluxo de Caixa
+        </button>
+
+        <button onclick="switchTab('calculadora')" id="tab-btn-calculadora" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap transition text-slate-600 hover:bg-slate-100">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+          </svg>
+          Calculadora Rápida de Preço
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- =================================================================== -->
+    <!-- ABA 1: CATÁLOGO & VITRINE                                           -->
+    <!-- =================================================================== -->
+    <section id="view-catalogo" class="tab-view space-y-6">
+      <!-- Action Bar -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-vitrine">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Catálogo de Peças & Kits</h2>
+          <p class="text-sm text-slate-500">Cadastre peças individuais ou kits completos e compartilhe com 1 clique no WhatsApp ou Instagram.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openProductModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Novo Produto / Kit
+          </button>
+          <button onclick="copyFullCatalogWhatsApp()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm shadow-emerald-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+            </svg>
+            Copiar Lista Completa (WhatsApp)
+          </button>
+          <button onclick="toggleVitrineMode()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-white text-sm font-semibold hover:bg-amber-600 shadow-sm shadow-amber-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Modo Vitrine para Print/Stories
+          </button>
+        </div>
+      </div>
+
+      <!-- Vitrine Banner (Only shown in Vitrine Mode) -->
+      <div class="vitrine-only flex-col sm:flex-row items-center justify-between bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-700 text-white p-5 rounded-2xl shadow-md">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-xs font-semibold uppercase tracking-wider mb-1">Catálogo Oficial</span>
+          <h2 class="text-2xl font-extrabold tracking-tight">nessadaia Maker 3D</h2>
+          <p class="text-sm text-indigo-100 mt-0.5">Peças personalizadas & kits exclusivos feitos em impressão 3D. Encomende pelo WhatsApp!</p>
+        </div>
+        <div class="mt-3 sm:mt-0 text-right">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 text-xs font-medium backdrop-blur-sm">
+            Valores sujeitos à disponibilidade de cores
+          </span>
+        </div>
+      </div>
+
+      <!-- Search & Category Filter -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between no-vitrine">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="text" id="catalog-search" oninput="renderCatalog()" placeholder="Buscar peça, kit ou descrição..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="catalog-category-filters">
+          <button onclick="setCatalogCategory('Todas')" data-cat="Todas" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">Todas</button>
+          <button onclick="setCatalogCategory('Chaveiros')" data-cat="Chaveiros" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Chaveiros</button>
+          <button onclick="setCatalogCategory('Kits')" data-cat="Kits" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Kits</button>
+          <button onclick="setCatalogCategory('Decoração')" data-cat="Decoração" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Decoração</button>
+          <button onclick="setCatalogCategory('Utilidades')" data-cat="Utilidades" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Utilidades</button>
+        </div>
+      </div>
+
+      <!-- Dica de Compartilhamento Foto + Texto -->
+      <div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-3.5 flex items-start sm:items-center gap-3 text-xs text-indigo-950 no-vitrine">
+        <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 font-bold">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <p class="leading-relaxed">
+          <strong>Como enviar Foto + Preço no WhatsApp/Instagram:</strong> No celular, toque em <strong>"Foto + Texto"</strong> para abrir o compartilhamento nativo com o Card pronto. No computador (WhatsApp Web), clique em <strong>"Copiar Foto"</strong> e aperte <strong>Ctrl+V</strong> na conversa!
+        </p>
+      </div>
+
+      <!-- Product Grid -->
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 2: FILA DE PEDIDOS & PRAZOS                                     -->
+    <!-- =================================================================== -->
+    <section id="view-pedidos" class="tab-view hidden space-y-6">
+      <!-- Top Highlights Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pedidos em Aberto</p>
+            <p id="stat-orders-open" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            <p class="text-xs text-slate-400 mt-0.5">Na fila ou em produção</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+          </div>
+        </div>
+
+        <div id="card-orders-urgent" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between transition">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Atrasados / Entregar Hoje</p>
+            <p id="stat-orders-urgent" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            <p id="stat-orders-urgent-sub" class="text-xs text-slate-400 mt-0.5">Nenhum prazo crítico</p>
+          </div>
+          <div id="icon-orders-urgent" class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total a Receber (Pendente)</p>
+            <p id="stat-orders-receivable" class="text-2xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p>
+            <p class="text-xs text-slate-400 mt-0.5">Valores ainda não quitados</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toolbar & Filters -->
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openOrderModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Novo Pedido / Orçamento
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="filter-order-status" onchange="renderOrders()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Todos">Produção: Todos</option>
+            <option value="Ativos">Apenas Não Entregues</option>
+            <option value="Orçamento">Orçamento</option>
+            <option value="Aprovado / Na Fila">Aprovado / Na Fila</option>
+            <option value="Imprimindo">Imprimindo</option>
+            <option value="Pronto">Pronto</option>
+            <option value="Entregue">Entregue</option>
+          </select>
+
+          <select id="filter-order-payment" onchange="renderOrders()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="Todos">Pagamento: Todos</option>
+            <option value="Pendente">Pendente</option>
+            <option value="Sinal 50% Pago">Sinal 50% Pago</option>
+            <option value="Pago Total">Pago Total</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Orders List -->
+      <div id="orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 3: FLUXO DE CAIXA                                               -->
+    <!-- =================================================================== -->
+    <section id="view-caixa" class="tab-view hidden space-y-6">
+      <!-- Financial Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Receita Total (Entradas)</p>
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm">+</span>
+          </div>
+          <p id="cash-total-in" class="text-2xl font-extrabold text-emerald-600 mt-2">R$ 0,00</p>
+          <p class="text-xs text-slate-400 mt-1">Vendas recebidas no período</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Despesas Totais (Saídas)</p>
+            <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-sm">-</span>
+          </div>
+          <p id="cash-total-out" class="text-2xl font-extrabold text-rose-600 mt-2">R$ 0,00</p>
+          <p class="text-xs text-slate-400 mt-1">Filamentos, bicos, insumos</p>
+        </div>
+
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Saldo Líquido (Lucro)</p>
+            <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-sm">=</span>
+          </div>
+          <p id="cash-net-balance" class="text-2xl font-extrabold text-slate-900 mt-2">R$ 0,00</p>
+          <p class="text-xs text-slate-400 mt-1">Entradas menos saídas</p>
+        </div>
+
+        <div class="bg-gradient-to-br from-amber-50 to-orange-50 p-5 rounded-2xl border border-amber-200 shadow-sm">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-800">Reserva Manutenção (10%)</p>
+            <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <p id="cash-maintenance-reserve" class="text-2xl font-extrabold text-amber-900 mt-2">R$ 0,00</p>
+          <p class="text-xs text-amber-700 mt-1">Ideal separar p/ bicos e placa PEI</p>
+        </div>
+      </div>
+
+      <!-- Quick Entry Form & Visual Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Quick Transaction Form -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm lg:col-span-1">
+          <h3 class="text-base font-bold text-slate-900 mb-1">Novo Lançamento Rápido</h3>
+          <p class="text-xs text-slate-500 mb-4">Registre vendas avulsas, compra de rolos de filamento ou peças.</p>
+
+          <form onsubmit="addCashTransaction(event)" class="space-y-3.5">
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="tx-type" value="entrada" checked class="peer hidden" onchange="updateTxCategories()" />
+                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">
+                  + Entrada (Venda)
+                </div>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="tx-type" value="saida" class="peer hidden" onchange="updateTxCategories()" />
+                <div class="text-center py-2 px-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600 transition">
+                  - Saída (Despesa)
+                </div>
+              </label>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria</label>
+              <select id="tx-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição</label>
+              <input type="text" id="tx-desc" required placeholder="Ex: Rolo PLA Preto 1kg / Bico 0.4mm" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Valor (R$)</label>
+                <input type="number" id="tx-amount" step="0.01" min="0.01" required placeholder="0,00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
+                <input type="date" id="tx-date" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition">
+              Salvar Lançamento
+            </button>
+          </form>
+        </div>
+
+        <!-- Visual Chart & Expense Breakdown -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm lg:col-span-2 flex flex-col justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Balanço Visual & Distribuição de Gastos</h3>
+              <p class="text-xs text-slate-500">Acompanhe entradas, saídas e onde o dinheiro está sendo investido.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="month" id="cash-filter-month" onchange="renderCashFlow()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button onclick="document.getElementById('cash-filter-month').value=''; renderCashFlow();" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-semibold hover:bg-slate-200">Tudo</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-center my-auto">
+            <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-100 h-56 flex items-center justify-center">
+              <canvas id="chart-cash-balance"></canvas>
+            </div>
+            <div class="bg-slate-50/70 p-3 rounded-xl border border-slate-100 h-56 flex items-center justify-center">
+              <canvas id="chart-cash-expenses"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transaction History Table -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="text-base font-bold text-slate-900">Histórico de Movimentações</h3>
+          <div class="flex items-center gap-2">
+            <select id="cash-filter-type" onchange="renderCashFlow()" class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+              <option value="Todos">Todos os Lançamentos</option>
+              <option value="entrada">Apenas Entradas (+)</option>
+              <option value="saida">Apenas Saídas (-)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                <th class="py-3 px-4 font-semibold">Data</th>
+                <th class="py-3 px-4 font-semibold">Tipo</th>
+                <th class="py-3 px-4 font-semibold">Categoria</th>
+                <th class="py-3 px-4 font-semibold">Descrição</th>
+                <th class="py-3 px-4 font-semibold text-right">Valor</th>
+                <th class="py-3 px-4 font-semibold text-center">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="cash-history-tbody" class="divide-y divide-slate-100 text-sm">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- ABA 4: CALCULADORA RÁPIDA DE PREÇO                                  -->
+    <!-- =================================================================== -->
+    <section id="view-calculadora" class="tab-view hidden space-y-6">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-lg font-bold text-slate-900">Calculadora Rápida de Precificação 3D</h2>
+        <p class="text-sm text-slate-500">Calcule o preço justo de peças avulsas ou kits incluindo desgaste de bico/placa PEI e lucro real.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Inputs -->
+        <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Peso do Fatiador (gramas)</label>
+              <input type="number" id="calc-weight" value="35" min="0" step="1" oninput="calculatePrice()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Preço do Kg do Filamento (R$)</label>
+              <input type="number" id="calc-kg-price" value="110.00" min="0" step="1" oninput="calculatePrice()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tempo de Impressão (horas)</label>
+              <input type="number" id="calc-hours" value="1.5" min="0" step="0.1" oninput="calculatePrice()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Hora-Máquina + Energia (R$/h)</label>
+              <input type="number" id="calc-hour-rate" value="2.50" min="0" step="0.10" oninput="calculatePrice()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Insumos Extras (R$)</label>
+              <input type="number" id="calc-extras" value="1.50" min="0" step="0.10" oninput="calculatePrice()" placeholder="Argola, saquinho..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Taxa Desgaste/Bico (%)</label>
+              <input type="number" id="calc-wear-pct" value="10" min="0" step="1" oninput="calculatePrice()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Margem de Lucro (%)</label>
+              <input type="number" id="calc-margin-pct" value="120" min="0" step="5" oninput="calculatePrice()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-900 leading-relaxed">
+            <strong>Dica de Atelier:</strong> Para kits (ex: Kit de Colorir com 4 peças + giz), some o peso total e o tempo total das peças e coloque o valor do giz e saquinho em "Insumos Extras".
+          </div>
+        </div>
+
+        <!-- Results Card -->
+        <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <h3 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-2">Resumo da Precificação</h3>
+
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-500">Filamento + Energia + Extras:</span>
+              <span id="res-base-cost" class="font-semibold text-slate-800">R$ 0,00</span>
+            </div>
+
+            <div class="flex justify-between text-sm">
+              <span class="text-slate-500">Reserva Manutenção (Bico/Placa):</span>
+              <span id="res-wear-cost" class="font-semibold text-amber-600">R$ 0,00</span>
+            </div>
+
+            <div class="flex justify-between text-sm pt-2 border-t border-slate-100">
+              <span class="font-semibold text-slate-700">Custo Real Total de Produção:</span>
+              <span id="res-total-cost" class="font-bold text-slate-900">R$ 0,00</span>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 mt-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">Preço Sugerido de Venda</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-200/70 text-emerald-900 text-xs font-bold">Unidade / Kit</span>
+              </div>
+              <p id="res-suggested-price" class="text-3xl font-extrabold text-emerald-700 mt-1">R$ 0,00</p>
+              <p class="text-xs text-emerald-800 mt-1">
+                Lucro líquido estimado por peça: <strong id="res-net-profit">R$ 0,00</strong>
+              </p>
+            </div>
+          </div>
+
+          <button onclick="sendCalculatedToCatalog()" class="w-full py-3 px-4 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            Salvar direto no Catálogo com este Preço
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CADASTRAR / EDITAR PRODUTO NO CATÁLOGO                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-product" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 my-8">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-product-title" class="text-lg font-bold text-slate-900">Novo Produto / Kit</h3>
+        <button onclick="closeProductModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveProduct(event)" class="space-y-4 mt-4">
+        <input type="hidden" id="prod-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Produto ou Kit *</label>
+          <input type="text" id="prod-name" required placeholder="Ex: Kit Colorir Reutilizável Dino (4 peças)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
+            <select id="prod-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Chaveiros">Chaveiros</option>
+              <option value="Kits">Kits</option>
+              <option value="Decoração">Decoração</option>
+              <option value="Utilidades">Utilidades</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Preço Unitário (R$) *</label>
+            <input type="number" id="prod-price" step="0.01" min="0" required placeholder="25,00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Foto do Produto (Arquivo ou Link)</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <label class="flex-1 flex items-center justify-center gap-2 px-3.5 py-2.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold cursor-pointer hover:bg-indigo-100 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </svg>
+              Escolher Foto do Celular/PC
+              <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event)" />
+            </label>
+            <input type="url" id="prod-image-url" oninput="previewProductImage(this.value)" placeholder="Ou cole o link da imagem..." class="flex-1 px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div id="prod-img-preview-box" class="mt-2 hidden items-center gap-3 p-2 bg-slate-50 rounded-xl border border-slate-200">
+            <img id="prod-img-preview" src="" alt="Prévia" class="w-14 h-14 object-cover rounded-lg bg-white border border-slate-200" />
+            <div class="flex-1 text-xs text-slate-500">Imagem carregada e otimizada!</div>
+            <button type="button" onclick="clearProductImage()" class="text-xs text-rose-600 font-semibold hover:underline">Remover</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição Curta (Aparece no WhatsApp)</label>
+          <textarea id="prod-desc" rows="2" placeholder="Ex: Acompanha 4 figuras 3D laváveis + caixinha de giz de cera." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tempo / Filamento Estimado (Apenas controle interno)</label>
+          <input type="text" id="prod-internal" placeholder="Ex: 1h40m | 42g PLA" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeProductModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm">Salvar no Catálogo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CADASTRAR / EDITAR PEDIDO                                      -->
+  <!-- ===================================================================== -->
+  <div id="modal-order" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full p-6 my-8">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modal-order-title" class="text-lg font-bold text-slate-900">Novo Pedido / Orçamento</h3>
+        <button onclick="closeOrderModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveOrder(event)" class="space-y-3.5 mt-4">
+        <input type="hidden" id="order-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Cliente *</label>
+            <input type="text" id="order-client" required placeholder="Ex: Mariana Silva" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp (Opcional)</label>
+            <input type="tel" id="order-phone" placeholder="Ex: 11999998888" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-semibold text-slate-700">Produto / Descrição do Pedido *</label>
+            <select id="order-catalog-quickfill" onchange="quickFillOrderFromCatalog(this.value)" class="text-xs text-indigo-600 font-semibold bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100 focus:outline-none">
+              <option value="">Puxar do catálogo...</option>
+            </select>
+          </div>
+          <input type="text" id="order-item" required placeholder="Ex: Chaveiro Nome Personalizado" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd *</label>
+            <input type="number" id="order-qty" value="1" min="1" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Total (R$) *</label>
+            <input type="number" id="order-total" step="0.01" min="0" required placeholder="45,00" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Prazo Entrega *</label>
+            <input type="date" id="order-due" required class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status da Produção</label>
+            <select id="order-status" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Orçamento">Orçamento</option>
+              <option value="Aprovado / Na Fila" selected>Aprovado / Na Fila</option>
+              <option value="Imprimindo">Imprimindo</option>
+              <option value="Pronto">Pronto</option>
+              <option value="Entregue">Entregue</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status do Pagamento</label>
+            <select id="order-payment" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Pendente">Pendente</option>
+              <option value="Sinal 50% Pago">Sinal 50% Pago</option>
+              <option value="Pago Total">Pago Total</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observações (Cores, nomes, detalhes)</label>
+          <textarea id="order-notes" rows="2" placeholder="Ex: Nome 'Lucas' em azul royal com fundo branco." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeOrderModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">Cancelar</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm">Salvar Pedido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO (Substitui confirm/alert)            -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar ação</h3>
+      <p id="confirm-message" class="text-sm text-slate-600">Tem certeza que deseja continuar?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancelar</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+  <!-- ===================================================================== -->
+  <script>
+    // Storage Keys
+    const STORAGE_KEY = 'nessadaia_maker3d_data_v1';
+
+    // Application State
+    let appState = {
+      isDemo: false,
+      products: [],
+      orders: [],
+      transactions: []
+    };
+
+    let currentCatalogCategory = 'Todas';
+    let currentProductImageBase64 = '';
+    let confirmCallback = null;
+    let cashBalanceChart = null;
+    let cashExpensesChart = null;
+
+    // Helpers
+    const formatBRL = (val) => {
+      return Number(val || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    };
+
+    const getTodayISO = (offsetDays = 0) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return d.toISOString().split('T')[0];
+    };
+
+    const formatDateBR = (isoDate) => {
+      if (!isoDate) return '-';
+      const [y, m, d] = isoDate.split('-');
+      return `${d}/${m}/${y}`;
+    };
+
+    const generateId = () => 'id_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5);
+
+    // Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgColors = {
+        success: 'bg-slate-900 text-white border-slate-700',
+        emerald: 'bg-emerald-600 text-white border-emerald-500',
+        amber: 'bg-amber-600 text-white border-amber-500',
+        rose: 'bg-rose-600 text-white border-rose-500'
+      };
+      toast.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${bgColors[type] || bgColors.success}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Custom Confirmation Dialog
+    function openConfirmModal(title, message, onConfirm, btnText = 'Confirmar', btnClass = 'bg-indigo-600 hover:bg-indigo-700') {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.textContent = btnText;
+      okBtn.className = `px-4 py-2 rounded-xl text-white text-xs font-semibold transition ${btnClass}`;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('modal-confirm');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('modal-confirm');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    // Seed Demo Data
+    function getSeedData() {
+      return {
+        isDemo: true,
+        products: [
+          {
+            id: 'prod_1',
+            name: 'Chaveiro Nome Personalizado 3D',
+            category: 'Chaveiros',
+            price: 12.00,
+            image: '',
+            desc: 'Chaveiro bicolor em relevo com argola reforçada. Escolha 2 cores!',
+            internal: '35min | 12g PLA'
+          },
+          {
+            id: 'prod_2',
+            name: 'Kit de Colorir Reutilizável (4 Peças + Giz)',
+            category: 'Kits',
+            price: 38.00,
+            image: '',
+            desc: 'Kit completo lavável: 4 personagens 3D + caixinha de giz de cera + saquinho.',
+            internal: '2h10m | 68g PLA'
+          },
+          {
+            id: 'prod_3',
+            name: 'Topo de Bolo Temático Personalizado',
+            category: 'Decoração',
+            price: 32.00,
+            image: '',
+            desc: 'Nome e idade com acabamento impecável e haste para bolo. Reutilizável como decoração.',
+            internal: '1h25m | 38g PLA'
+          },
+          {
+            id: 'prod_4',
+            name: 'Porta-Joias Organizador Minimalista',
+            category: 'Utilidades',
+            price: 45.00,
+            image: '',
+            desc: 'Porta-anéis e brincos com divisórias internas e tampa texturizada.',
+            internal: '3h15m | 95g PLA'
+          }
+        ],
+        orders: [
+          {
+            id: 'ord_1',
+            client: 'Camila Andrade',
+            phone: '11988887777',
+            item: 'Kit de Colorir Reutilizável (4 Peças + Giz)',
+            qty: 2,
+            total: 76.00,
+            due: getTodayISO(0), // Hoje
+            status: 'Imprimindo',
+            payment: 'Sinal 50% Pago',
+            notes: 'Tema Dinossauros e Unicórnio. Embalar para presente.'
+          },
+          {
+            id: 'ord_2',
+            client: 'Rafael Costa',
+            phone: '11977776666',
+            item: 'Chaveiro Nome Personalizado 3D',
+            qty: 10,
+            total: 100.00,
+            due: getTodayISO(3),
+            status: 'Aprovado / Na Fila',
+            payment: 'Pendente',
+            notes: 'Lembrancinha aniversário: 5 azul/branco e 5 rosa/branco.'
+          },
+          {
+            id: 'ord_3',
+            client: 'Juliana Mendes',
+            phone: '11966665555',
+            item: 'Topo de Bolo Temático Personalizado',
+            qty: 1,
+            total: 32.00,
+            due: getTodayISO(-1), // Atrasado
+            status: 'Pronto',
+            payment: 'Pago Total',
+            notes: 'Nome: Heitor - 4 anos (Dourado e Preto).'
+          }
+        ],
+        transactions: [
+          {
+            id: 'tx_1',
+            type: 'entrada',
+            category: 'Venda de Peça',
+            desc: 'Sinal 50% - Camila Andrade (2 Kits Colorir)',
+            amount: 38.00,
+            date: getTodayISO(-2)
+          },
+          {
+            id: 'tx_2',
+            type: 'entrada',
+            category: 'Venda de Peça',
+            desc: 'Topo de Bolo - Juliana Mendes',
+            amount: 32.00,
+            date: getTodayISO(-1)
+          },
+          {
+            id: 'tx_3',
+            type: 'saida',
+            category: 'Filamento PLA/PETG',
+            desc: 'Rolo Filamento PLA Branco 1kg',
+            amount: 108.90,
+            date: getTodayISO(-5)
+          },
+          {
+            id: 'tx_4',
+            type: 'saida',
+            category: 'Argolas/Embalagens/Insumos',
+            desc: 'Pacote 50 argolas chaveiro + saquinhos',
+            amount: 24.50,
+            date: getTodayISO(-3)
+          }
+        ]
+      };
+    }
+
+    // Load & Save State
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          appState = JSON.parse(saved);
+        } catch (e) {
+          appState = getSeedData();
+          saveState();
+        }
+      } else {
+        appState = getSeedData();
+        saveState();
+      }
+      updateDemoButtonVisibility();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      updateDemoButtonVisibility();
+      updateOpenOrdersBadge();
+    }
+
+    function updateDemoButtonVisibility() {
+      const btn = document.getElementById('btn-clear-demo');
+      if (appState.isDemo) {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function confirmClearDemo() {
+      openConfirmModal(
+        'Limpar Dados de Exemplo',
+        'Isso vai apagar os produtos, pedidos e lançamentos de exemplo para você começar seu cadastro do zero. Deseja continuar?',
+        () => {
+          appState = {
+            isDemo: false,
+            products: [],
+            orders: [],
+            transactions: []
+          };
+          saveState();
+          renderAll();
+          showToast('Exemplos removidos! Pronto para seus dados reais.', 'emerald');
+        },
+        'Limpar Tudo',
+        'bg-amber-600 hover:bg-amber-700'
+      );
+    }
+
+    // Backup Export / Import
+    function exportBackup() {
+      const dataStr = JSON.stringify(appState, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nessadaia-maker3d-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON baixado com sucesso!', 'emerald');
+    }
+
+    // =========================================================================
+    // WHATSAPP URL & PROMOTIONAL CARD GENERATOR (CANVAS + WEB SHARE API)
+    // =========================================================================
+    function buildWhatsAppUrl(text, phone = '') {
+      // Remove qualquer caractere de substituição inválido (\uFFFD) e usa api.whatsapp.com/send
+      const cleanText = String(text || '').replace(/\uFFFD/g, '');
+      const encoded = encodeURIComponent(cleanText);
+      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      if (cleanPhone.length >= 10) {
+        const fullPhone = cleanPhone.startsWith('55') ? cleanPhone : '55' + cleanPhone;
+        return `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encoded}`;
+      }
+      return `https://api.whatsapp.com/send?text=${encoded}`;
+    }
+
+    function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+      const words = String(text || '').split(' ');
+      let line = '';
+      let linesCount = 0;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          linesCount++;
+          if (linesCount >= maxLines) {
+            ctx.fillText(line.trim() + '...', x, y);
+            return y + lineHeight;
+          }
+          ctx.fillText(line.trim(), x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      if (line.trim()) {
+        ctx.fillText(line.trim(), x, y);
+        y += lineHeight;
+      }
+      return y;
+    }
+
+    function drawRoundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    async function generateProductCardBlob(prod) {
+      const canvas = document.createElement('canvas');
+      const W = 800;
+      const H = 960;
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      // Fundo Geral
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(0, 0, W, H);
+
+      // Cabeçalho Gradiente
+      const headerGrad = ctx.createLinearGradient(0, 0, W, 130);
+      headerGrad.addColorStop(0, '#4F46E5');
+      headerGrad.addColorStop(1, '#7C3AED');
+      ctx.fillStyle = headerGrad;
+      ctx.fillRect(0, 0, W, 125);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText('nessadaia Maker 3D', 45, 62);
+
+      ctx.fillStyle = '#E0E7FF';
+      ctx.font = '500 20px Inter, sans-serif';
+      ctx.fillText('Catálogo Oficial • Impressão 3D Sob Encomenda', 45, 96);
+
+      // Badge Categoria no Topo Direito
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      drawRoundRect(ctx, W - 220, 38, 175, 48, 14);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(prod.category || 'Produto 3D', W - 132, 69);
+      ctx.textAlign = 'left';
+
+      // Área da Foto do Produto
+      const imgX = 45;
+      const imgY = 155;
+      const imgW = W - 90;
+      const imgH = 470;
+
+      ctx.save();
+      drawRoundRect(ctx, imgX, imgY, imgW, imgH, 24);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.stroke();
+      ctx.clip();
+
+      let imageDrawn = false;
+      if (prod.image) {
+        try {
+          const loadedImg = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.crossOrigin = 'anonymous';
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = prod.image;
+          });
+          // Cover crop
+          const scale = Math.max(imgW / loadedImg.width, imgH / loadedImg.height);
+          const drawW = loadedImg.width * scale;
+          const drawH = loadedImg.height * scale;
+          const offsetX = imgX + (imgW - drawW) / 2;
+          const offsetY = imgY + (imgH - drawH) / 2;
+          ctx.drawImage(loadedImg, offsetX, offsetY, drawW, drawH);
+          imageDrawn = true;
+        } catch (e) {
+          imageDrawn = false;
+        }
+      }
+
+      if (!imageDrawn) {
+        // Arte visual elegante quando o produto ainda não tem foto
+        const artGrad = ctx.createLinearGradient(imgX, imgY, imgX + imgW, imgY + imgH);
+        artGrad.addColorStop(0, '#EEF2FF');
+        artGrad.addColorStop(1, '#F3E8FF');
+        ctx.fillStyle = artGrad;
+        ctx.fillRect(imgX, imgY, imgW, imgH);
+
+        // Cubo 3D estilizado no centro
+        ctx.strokeStyle = '#4F46E5';
+        ctx.lineWidth = 6;
+        const cx = W / 2;
+        const cy = imgY + imgH / 2 - 20;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - 70);
+        ctx.lineTo(cx + 65, cy - 35);
+        ctx.lineTo(cx + 65, cy + 35);
+        ctx.lineTo(cx, cy + 70);
+        ctx.lineTo(cx - 65, cy + 35);
+        ctx.lineTo(cx - 65, cy - 35);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(cx - 65, cy - 35);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + 65, cy - 35);
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx, cy + 70);
+        ctx.stroke();
+
+        ctx.fillStyle = '#4338CA';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Peça Exclusiva em Impressão 3D', cx, cy + 125);
+        ctx.textAlign = 'left';
+      }
+      ctx.restore();
+
+      // Informações do Produto
+      let curY = 675;
+      ctx.fillStyle = '#0F172A';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      curY = wrapCanvasText(ctx, prod.name, 45, curY, W - 90, 42, 2);
+
+      if (prod.desc) {
+        curY += 6;
+        ctx.fillStyle = '#475569';
+        ctx.font = '400 22px Inter, sans-serif';
+        curY = wrapCanvasText(ctx, prod.desc, 45, curY, W - 90, 30, 2);
+      }
+
+      // Faixa de Preço no Rodapé
+      const footerY = 825;
+      drawRoundRect(ctx, 45, footerY, W - 90, 95, 22);
+      ctx.fillStyle = '#ECFDF5';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#A7F3D0';
+      ctx.stroke();
+
+      ctx.fillStyle = '#065F46';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.fillText('VALOR UNITÁRIO / KIT', 75, footerY + 38);
+
+      ctx.fillStyle = '#047857';
+      ctx.font = '800 42px Inter, sans-serif';
+      ctx.fillText(formatBRL(prod.price), 75, footerY + 80);
+
+      ctx.fillStyle = '#059669';
+      ctx.font = 'bold 20px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Encomende via WhatsApp', W - 75, footerY + 56);
+      ctx.textAlign = 'left';
+
+      return await new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 0.95));
+    }
+
+    async function shareProductNativeWithImage(id) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+
+      const shareText = formatSingleProductMessage(prod);
+      showToast('Gerando card promocional com foto...', 'success');
+
+      try {
+        const blob = await generateProductCardBlob(prod);
+        const safeFileName = prod.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'produto-3d';
+        const file = new File([blob], `${safeFileName}.png`, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: prod.name,
+            text: shareText
+          });
+          showToast('Compartilhado com sucesso!', 'emerald');
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === 'AbortError') return; // Usuário fechou a janela de compartilhamento
+      }
+
+      // Fallback para Desktop/Navegadores sem suporte a Web Share de arquivos:
+      // Copia o texto automaticamente, baixa o card ou copia a imagem e abre o WhatsApp
+      copyToClipboard(shareText, 'Texto copiado! Use "Copiar Foto" (Ctrl+V) ou "Baixar Card" para anexar a imagem.');
+      await copyProductImageToClipboard(id, true);
+    }
+
+    async function copyProductImageToClipboard(id, silentFallback = false) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+
+      try {
+        const blob = await generateProductCardBlob(prod);
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([
+            new ClipboardItem({ 'image/png': blob })
+          ]);
+          showToast('Foto do Card copiada! Aperte Ctrl+V direto no WhatsApp Web.', 'emerald');
+          return;
+        }
+      } catch (err) {
+        // Se o navegador bloquear ClipboardItem, faz o download automático
+      }
+
+      if (!silentFallback) {
+        downloadProductCard(id);
+      }
+    }
+
+    async function downloadProductCard(id) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+
+      const blob = await generateProductCardBlob(prod);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const safeFileName = prod.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'card-3d';
+      a.href = url;
+      a.download = `nessadaia-${safeFileName}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Card promocional salvo! Pronto para postar no WhatsApp/Instagram.', 'emerald');
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (Array.isArray(parsed.products) && Array.isArray(parsed.orders) && Array.isArray(parsed.transactions)) {
+            appState = parsed;
+            saveState();
+            renderAll();
+            showToast('Backup restaurado com sucesso!', 'emerald');
+          } else {
+            showToast('Arquivo de backup inválido.', 'rose');
+          }
+        } catch (err) {
+          showToast('Erro ao ler o arquivo JSON.', 'rose');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    // Tab Navigation
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+        btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+      });
+
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+      activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+
+      if (tabName === 'catalogo') renderCatalog();
+      if (tabName === 'pedidos') renderOrders();
+      if (tabName === 'caixa') renderCashFlow();
+      if (tabName === 'calculadora') calculatePrice();
+    }
+
+    // Vitrine Mode Toggle (For Instagram Stories / Screenshots)
+    function toggleVitrineMode() {
+      document.body.classList.toggle('vitrine-mode');
+      const isVitrine = document.body.classList.contains('vitrine-mode');
+      if (isVitrine) {
+        showToast('Modo Vitrine ativado! Tire print da tela para postar no Stories.', 'amber');
+      }
+    }
+
+    // Clipboard Helper (Iframe Safe)
+    function copyToClipboard(text, successMsg = 'Copiado para o WhatsApp!') {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'emerald');
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.', 'rose');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================================
+    // 1. CATÁLOGO & VITRINE LOGIC
+    // =========================================================================
+    function setCatalogCategory(cat) {
+      currentCatalogCategory = cat;
+      document.querySelectorAll('.cat-filter-btn').forEach(btn => {
+        if (btn.dataset.cat === cat) {
+          btn.className = 'cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition';
+        } else {
+          btn.className = 'cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+        }
+      });
+      renderCatalog();
+    }
+
+    function getCategorySVGPlaceholder(category) {
+      const colors = {
+        'Chaveiros': { bg: '#EEF2FF', stroke: '#4F46E5', label: 'Chaveiro 3D' },
+        'Kits': { bg: '#ECFDF5', stroke: '#059669', label: 'Kit Exclusivo' },
+        'Decoração': { bg: '#FFFBEB', stroke: '#D97706', label: 'Decoração 3D' },
+        'Utilidades': { bg: '#F1F5F9', stroke: '#475569', label: 'Utilidade 3D' }
+      };
+      const c = colors[category] || colors['Utilidades'];
+      return `
+        <div class="w-full h-44 flex flex-col items-center justify-center rounded-t-2xl border-b border-slate-100" style="background-color: ${c.bg}">
+          <svg class="w-12 h-12 mb-1.5 opacity-80" fill="none" stroke="${c.stroke}" stroke-width="1.75" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+            <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96" />
+            <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+          <span class="text-xs font-semibold" style="color: ${c.stroke}">${c.label}</span>
+        </div>
+      `;
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById('catalog-grid');
+      const search = (document.getElementById('catalog-search').value || '').toLowerCase();
+
+      const filtered = appState.products.filter(p => {
+        const matchCat = currentCatalogCategory === 'Todas' || p.category === currentCatalogCategory;
+        const matchSearch = p.name.toLowerCase().includes(search) || (p.desc || '').toLowerCase().includes(search);
+        return matchCat && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <p class="text-slate-600 font-semibold">Nenhum produto encontrado nesta busca.</p>
+            <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo Produto / Kit" para adicionar itens ao seu catálogo.</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(prod => {
+        const imgHtml = prod.image
+          ? `<img src="${prod.image}" alt="${prod.name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-44 object-cover rounded-t-2xl border-b border-slate-100" />
+             <div style="display:none">${getCategorySVGPlaceholder(prod.category)}</div>`
+          : getCategorySVGPlaceholder(prod.category);
+
+        const catBadgeColor = {
+          'Chaveiros': 'bg-indigo-50 text-indigo-700 border-indigo-100',
+          'Kits': 'bg-emerald-50 text-emerald-700 border-emerald-100',
+          'Decoração': 'bg-amber-50 text-amber-700 border-amber-100',
+          'Utilidades': 'bg-slate-100 text-slate-700 border-slate-200'
+        }[prod.category] || 'bg-slate-100 text-slate-700';
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition flex flex-col justify-between overflow-hidden">
+            <div>
+              <div class="relative">
+                ${imgHtml}
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs backdrop-blur-xs ${catBadgeColor}">
+                  ${prod.category}
+                </span>
+                <!-- Edit / Delete quick buttons -->
+                <div class="absolute top-2.5 right-2.5 flex gap-1 no-vitrine">
+                  <button onclick="openProductModal('${prod.id}')" title="Editar" class="p-1.5 rounded-lg bg-white/90 text-slate-700 hover:bg-indigo-600 hover:text-white shadow-xs border border-slate-200 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                  <button onclick="deleteProduct('${prod.id}')" title="Excluir" class="p-1.5 rounded-lg bg-white/90 text-rose-600 hover:bg-rose-600 hover:text-white shadow-xs border border-slate-200 transition">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="p-4">
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="font-bold text-slate-900 text-base leading-snug">${prod.name}</h3>
+                </div>
+                <p class="text-xl font-extrabold text-indigo-600 mt-1.5">${formatBRL(prod.price)}</p>
+                ${prod.desc ? `<p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">${prod.desc}</p>` : ''}
+                ${prod.internal ? `<p class="text-[11px] text-slate-400 mt-2 font-medium no-vitrine">Interno: ${prod.internal}</p>` : ''}
+              </div>
+            </div>
+
+            <!-- Share Actions -->
+            <div class="p-3 bg-slate-50 border-t border-slate-100 space-y-2 no-vitrine">
+              <!-- Botão Principal: Foto + Texto (Mobile Nativo / Fallback Inteligente) -->
+              <button onclick="shareProductNativeWithImage('${prod.id}')" class="w-full flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:from-emerald-700 hover:to-teal-700 text-xs font-bold shadow-xs transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                </svg>
+                Enviar Foto + Texto (Zap/Insta)
+              </button>
+
+              <!-- Botões Auxiliares para Desktop / WhatsApp Web -->
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="copyProductImageToClipboard('${prod.id}')" title="Copia a imagem do card para dar Ctrl+V no WhatsApp Web" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 text-[11px] font-semibold transition">
+                  Copiar Foto
+                </button>
+                <button onclick="downloadProductCard('${prod.id}')" title="Baixa o card pronto com foto e preço" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200 text-[11px] font-semibold transition">
+                  Baixar Card
+                </button>
+                <button onclick="sendProductWhatsApp('${prod.id}')" title="Envia apenas o texto formatado no WhatsApp" class="flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg bg-white border border-slate-200 text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 text-[11px] font-semibold transition">
+                  Só Texto
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function formatSingleProductMessage(prod) {
+      // Emojis construídos com Unicode puro para evitar qualquer corrupção de encoding
+      const spark = '\u2728';
+      const memo = '\uD83D\uDCDD';
+      const money = '\uD83D\uDCB0';
+      const palette = '\uD83C\uDFA8';
+
+      let msg = `${spark} *${prod.name}* ${spark}\n`;
+      if (prod.desc) msg += `${memo} ${prod.desc}\n`;
+      msg += `${money} *Valor:* ${formatBRL(prod.price)}\n`;
+      msg += `${palette} _Feito sob encomenda na nessadaia Maker 3D!_`;
+      return msg;
+    }
+
+    function copyProductWhatsApp(id) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+      copyToClipboard(formatSingleProductMessage(prod), `Texto de "${prod.name}" copiado!`);
+    }
+
+    function sendProductWhatsApp(id) {
+      const prod = appState.products.find(p => p.id === id);
+      if (!prod) return;
+      const url = buildWhatsAppUrl(formatSingleProductMessage(prod));
+      window.open(url, '_blank');
+    }
+
+    function copyFullCatalogWhatsApp() {
+      if (appState.products.length === 0) {
+        showToast('Seu catálogo ainda está vazio!', 'amber');
+        return;
+      }
+      const bag = '\uD83D\uDECD\uFE0F';
+      const pin = '\uD83D\uDCCC';
+      const chat = '\uD83D\uDCAC';
+
+      const categories = ['Chaveiros', 'Kits', 'Decoração', 'Utilidades'];
+      let msg = `${bag} *CATÁLOGO — nessadaia Maker 3D* ${bag}\n_Peças personalizadas & kits exclusivos_\n\n`;
+
+      categories.forEach(cat => {
+        const items = appState.products.filter(p => p.category === cat);
+        if (items.length > 0) {
+          msg += `${pin} *${cat.toUpperCase()}*\n`;
+          items.forEach(item => {
+            msg += `• *${item.name}* — *${formatBRL(item.price)}*\n`;
+            if (item.desc) msg += `  _${item.desc}_\n`;
+          });
+          msg += `\n`;
+        }
+      });
+
+      msg += `${chat} *Gostou de algum item? Me chame aqui para escolher as cores e encomendar!*`;
+      copyToClipboard(msg, 'Lista completa do catálogo copiada para o WhatsApp!');
+    }
+
+    // Product Modal & Image Compression via Canvas
+    function openProductModal(id = null, prefillPrice = null) {
+      const modal = document.getElementById('modal-product');
+      const title = document.getElementById('modal-product-title');
+      document.getElementById('prod-id').value = '';
+      document.getElementById('prod-name').value = '';
+      document.getElementById('prod-category').value = 'Chaveiros';
+      document.getElementById('prod-price').value = prefillPrice !== null ? prefillPrice.toFixed(2) : '';
+      document.getElementById('prod-image-url').value = '';
+      document.getElementById('prod-desc').value = '';
+      document.getElementById('prod-internal').value = '';
+      clearProductImage();
+
+      if (id) {
+        const prod = appState.products.find(p => p.id === id);
+        if (prod) {
+          title.textContent = 'Editar Produto / Kit';
+          document.getElementById('prod-id').value = prod.id;
+          document.getElementById('prod-name').value = prod.name;
+          document.getElementById('prod-category').value = prod.category;
+          document.getElementById('prod-price').value = prod.price;
+          document.getElementById('prod-desc').value = prod.desc || '';
+          document.getElementById('prod-internal').value = prod.internal || '';
+          if (prod.image) {
+            currentProductImageBase64 = prod.image;
+            if (!prod.image.startsWith('data:')) {
+              document.getElementById('prod-image-url').value = prod.image;
+            }
+            previewProductImage(prod.image);
+          }
+        }
+      } else {
+        title.textContent = 'Novo Produto / Kit';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProductModal() {
+      const modal = document.getElementById('modal-product');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          // Compress via Canvas (max width 600px) to keep localStorage lightweight
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 600;
+          let width = img.width;
+          let height = img.height;
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressedBase64 = canvas.toDataURL('image/jpeg', 0.75);
+          currentProductImageBase64 = compressedBase64;
+          document.getElementById('prod-image-url').value = '';
+          previewProductImage(compressedBase64);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewProductImage(src) {
+      const box = document.getElementById('prod-img-preview-box');
+      const img = document.getElementById('prod-img-preview');
+      if (src) {
+        currentProductImageBase64 = src;
+        img.src = src;
+        box.classList.remove('hidden');
+        box.classList.add('flex');
+      } else {
+        clearProductImage();
+      }
+    }
+
+    function clearProductImage() {
+      currentProductImageBase64 = '';
+      const box = document.getElementById('prod-img-preview-box');
+      box.classList.add('hidden');
+      box.classList.remove('flex');
+    }
+
+    function saveProduct(event) {
+      event.preventDefault();
+      const id = document.getElementById('prod-id').value;
+      const productData = {
+        id: id || generateId(),
+        name: document.getElementById('prod-name').value.trim(),
+        category: document.getElementById('prod-category').value,
+        price: parseFloat(document.getElementById('prod-price').value) || 0,
+        image: currentProductImageBase64 || document.getElementById('prod-image-url').value.trim(),
+        desc: document.getElementById('prod-desc').value.trim(),
+        internal: document.getElementById('prod-internal').value.trim()
+      };
+
+      if (id) {
+        const idx = appState.products.findIndex(p => p.id === id);
+        if (idx !== -1) appState.products[idx] = productData;
+        showToast('Produto atualizado com sucesso!', 'emerald');
+      } else {
+        appState.products.unshift(productData);
+        showToast('Produto adicionado ao catálogo!', 'emerald');
+      }
+
+      saveState();
+      renderCatalog();
+      closeProductModal();
+    }
+
+    function deleteProduct(id) {
+      openConfirmModal(
+        'Excluir Produto',
+        'Deseja remover este item do seu catálogo?',
+        () => {
+          appState.products = appState.products.filter(p => p.id !== id);
+          saveState();
+          renderCatalog();
+          showToast('Produto removido.', 'slate');
+        },
+        'Excluir',
+        'bg-rose-600 hover:bg-rose-700'
+      );
+    }
+
+    // =========================================================================
+    // 2. FILA DE PEDIDOS & PRAZOS LOGIC
+    // =========================================================================
+    function updateOpenOrdersBadge() {
+      const openCount = appState.orders.filter(o => o.status !== 'Entregue').length;
+      document.getElementById('badge-pedidos-abertos').textContent = openCount;
+    }
+
+    function getDueDateStatus(dueISO, status) {
+      if (status === 'Entregue') return { type: 'done', label: 'Concluído' };
+      const today = getTodayISO(0);
+      if (dueISO < today) return { type: 'overdue', label: 'ATRASADO' };
+      if (dueISO === today) return { type: 'today', label: 'ENTREGAR HOJE' };
+      return { type: 'ok', label: 'No Prazo' };
+    }
+
+    function renderOrders() {
+      const container = document.getElementById('orders-list');
+      const statusFilter = document.getElementById('filter-order-status').value;
+      const paymentFilter = document.getElementById('filter-order-payment').value;
+
+      // Calculate Top Stats
+      const openOrders = appState.orders.filter(o => o.status !== 'Entregue');
+      let urgentCount = 0;
+      let pendingReceivable = 0;
+
+      appState.orders.forEach(o => {
+        const dueInfo = getDueDateStatus(o.due, o.status);
+        if (dueInfo.type === 'overdue' || dueInfo.type === 'today') urgentCount++;
+
+        if (o.payment === 'Pendente') pendingReceivable += Number(o.total || 0);
+        else if (o.payment === 'Sinal 50% Pago') pendingReceivable += Number(o.total || 0) * 0.5;
+      });
+
+      document.getElementById('stat-orders-open').textContent = openOrders.length;
+      document.getElementById('stat-orders-urgent').textContent = urgentCount;
+      document.getElementById('stat-orders-receivable').textContent = formatBRL(pendingReceivable);
+
+      const urgentCard = document.getElementById('card-orders-urgent');
+      const urgentSub = document.getElementById('stat-orders-urgent-sub');
+      const urgentIcon = document.getElementById('icon-orders-urgent');
+
+      if (urgentCount > 0) {
+        urgentCard.classList.add('border-rose-300', 'bg-rose-50/40');
+        urgentSub.textContent = 'Atenção aos prazos imediatos!';
+        urgentSub.className = 'text-xs text-rose-600 font-semibold mt-0.5';
+        urgentIcon.className = 'w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center';
+      } else {
+        urgentCard.classList.remove('border-rose-300', 'bg-rose-50/40');
+        urgentSub.textContent = 'Nenhum prazo crítico hoje';
+        urgentSub.className = 'text-xs text-slate-400 mt-0.5';
+        urgentIcon.className = 'w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center';
+      }
+
+      // Filter Orders
+      const filtered = appState.orders
+        .filter(o => {
+          if (statusFilter === 'Ativos' && o.status === 'Entregue') return false;
+          if (statusFilter !== 'Todos' && statusFilter !== 'Ativos' && o.status !== statusFilter) return false;
+          if (paymentFilter !== 'Todos' && o.payment !== paymentFilter) return false;
+          return true;
+        })
+        .sort((a, b) => a.due.localeCompare(b.due));
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <p class="text-slate-600 font-semibold">Nenhum pedido encontrado com esses filtros.</p>
+            <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo Pedido / Orçamento" para registrar uma encomenda.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const prodStatusColors = {
+        'Orçamento': 'bg-slate-100 text-slate-700 border-slate-200',
+        'Aprovado / Na Fila': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        'Imprimindo': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Pronto': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Entregue': 'bg-slate-200 text-slate-600 border-slate-300'
+      };
+
+      const payStatusColors = {
+        'Pendente': 'bg-rose-50 text-rose-700 border-rose-200',
+        'Sinal 50% Pago': 'bg-amber-50 text-amber-800 border-amber-200',
+        'Pago Total': 'bg-emerald-50 text-emerald-700 border-emerald-200'
+      };
+
+      container.innerHTML = filtered.map(order => {
+        const dueInfo = getDueDateStatus(order.due, order.status);
+        let cardBorder = 'border-slate-200';
+        let dueBadge = `<span class="text-xs font-semibold text-slate-600">Entrega: ${formatDateBR(order.due)}</span>`;
+
+        if (dueInfo.type === 'overdue') {
+          cardBorder = 'border-rose-300 ring-1 ring-rose-100';
+          dueBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-bold">⚠️ ${dueInfo.label} (${formatDateBR(order.due)})</span>`;
+        } else if (dueInfo.type === 'today') {
+          cardBorder = 'border-amber-300 ring-1 ring-amber-100';
+          dueBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-bold">⏰ ${dueInfo.label} (${formatDateBR(order.due)})</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border ${cardBorder} shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <!-- Header: Client & Quick Edit/Delete -->
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="font-bold text-slate-900 text-base">${order.client}</h3>
+                    ${dueBadge}
+                  </div>
+                  <p class="text-sm font-medium text-slate-700 mt-1">
+                    <span class="font-bold text-indigo-600">${order.qty}x</span> ${order.item}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openOrderModal('${order.id}')" title="Editar Pedido" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                    </svg>
+                  </button>
+                  <button onclick="deleteOrder('${order.id}')" title="Excluir Pedido" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              ${order.notes ? `<p class="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100">📝 ${order.notes}</p>` : ''}
+
+              <!-- Status Selectors & Price -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <select onchange="quickUpdateOrderStatus('${order.id}', this.value)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer focus:outline-none ${prodStatusColors[order.status]}">
+                    <option value="Orçamento" ${order.status === 'Orçamento' ? 'selected' : ''}>Orçamento</option>
+                    <option value="Aprovado / Na Fila" ${order.status === 'Aprovado / Na Fila' ? 'selected' : ''}>Aprovado / Na Fila</option>
+                    <option value="Imprimindo" ${order.status === 'Imprimindo' ? 'selected' : ''}>Imprimindo</option>
+                    <option value="Pronto" ${order.status === 'Pronto' ? 'selected' : ''}>Pronto</option>
+                    <option value="Entregue" ${order.status === 'Entregue' ? 'selected' : ''}>Entregue</option>
+                  </select>
+
+                  <span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${payStatusColors[order.payment]}">
+                    ${order.payment}
+                  </span>
+                </div>
+
+                <div class="text-right">
+                  <span class="text-xs text-slate-400 block">Valor Acordado</span>
+                  <span class="text-base font-extrabold text-slate-900">${formatBRL(order.total)}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Actions Footer -->
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              ${order.payment !== 'Pago Total' ? `
+                <button onclick="markOrderAsPaid('${order.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white text-xs font-bold transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                  Marcar Pago Total
+                </button>
+              ` : `
+                <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                  ✓ Pagamento Quitado
+                </span>
+              `}
+
+              <button onclick="notifyClientWhatsApp('${order.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition ml-auto">
+                <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                </svg>
+                Cobrar / Avisar no WhatsApp
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function quickUpdateOrderStatus(id, newStatus) {
+      const order = appState.orders.find(o => o.id === id);
+      if (!order) return;
+      order.status = newStatus;
+      saveState();
+      renderOrders();
+      showToast(`Status atualizado para "${newStatus}"!`, 'success');
+    }
+
+    function markOrderAsPaid(id) {
+      const order = appState.orders.find(o => o.id === id);
+      if (!order) return;
+
+      const remainingAmount = order.payment === 'Sinal 50% Pago' ? (order.total * 0.5) : order.total;
+      order.payment = 'Pago Total';
+      saveState();
+      renderOrders();
+
+      openConfirmModal(
+        'Lançar no Fluxo de Caixa?',
+        `Pedido marcado como Pago Total! Deseja lançar automaticamente a entrada de ${formatBRL(remainingAmount)} (${order.client}) no seu Fluxo de Caixa?`,
+        () => {
+          appState.transactions.unshift({
+            id: generateId(),
+            type: 'entrada',
+            category: 'Venda de Peça',
+            desc: `Pedido: ${order.client} (${order.qty}x ${order.item})`,
+            amount: Number(remainingAmount.toFixed(2)),
+            date: getTodayISO(0)
+          });
+          saveState();
+          showToast('Entrada registrada no Fluxo de Caixa!', 'emerald');
+        },
+        'Sim, Lançar Entrada',
+        'bg-emerald-600 hover:bg-emerald-700'
+      );
+    }
+
+    function notifyClientWhatsApp(id) {
+      const order = appState.orders.find(o => o.id === id);
+      if (!order) return;
+
+      const smile = '\uD83D\uDE0A';
+      const box = '\uD83D\uDCE6';
+      const gear = '\u2699\uFE0F';
+      const cal = '\uD83D\uDCC5';
+      const money = '\uD83D\uDCB0';
+      const check = '\u2705';
+
+      let pendingValue = 0;
+      if (order.payment === 'Pendente') pendingValue = order.total;
+      else if (order.payment === 'Sinal 50% Pago') pendingValue = order.total * 0.5;
+
+      let msg = `Olá *${order.client}*! Tudo bem? ${smile}\n`;
+      msg += `Passando para atualizar sobre o seu pedido na *nessadaia Maker 3D*:\n\n`;
+      msg += `${box} *Item:* ${order.qty}x ${order.item}\n`;
+      msg += `${gear} *Status:* ${order.status}\n`;
+      msg += `${cal} *Previsão/Prazo:* ${formatDateBR(order.due)}\n`;
+      if (pendingValue > 0) {
+        msg += `${money} *Valor pendente:* ${formatBRL(pendingValue)} (${order.payment})\n`;
+      } else {
+        msg += `${check} *Pagamento:* Quitado (${formatBRL(order.total)})\n`;
+      }
+      msg += `\nQualquer dúvida estou à disposição!`;
+
+      const url = buildWhatsAppUrl(msg, order.phone);
+      window.open(url, '_blank');
+    }
+
+    // Order Modal
+    function openOrderModal(id = null) {
+      const modal = document.getElementById('modal-order');
+      const title = document.getElementById('modal-order-title');
+
+      // Populate Quickfill Select from Catalog
+      const quickSelect = document.getElementById('order-catalog-quickfill');
+      quickSelect.innerHTML = `<option value="">Puxar do catálogo...</option>` +
+        appState.products.map(p => `<option value="${p.id}">${p.name} (${formatBRL(p.price)})</option>`).join('');
+
+      document.getElementById('order-id').value = '';
+      document.getElementById('order-client').value = '';
+      document.getElementById('order-phone').value = '';
+      document.getElementById('order-item').value = '';
+      document.getElementById('order-qty').value = 1;
+      document.getElementById('order-total').value = '';
+      document.getElementById('order-due').value = getTodayISO(3);
+      document.getElementById('order-status').value = 'Aprovado / Na Fila';
+      document.getElementById('order-payment').value = 'Pendente';
+      document.getElementById('order-notes').value = '';
+
+      if (id) {
+        const order = appState.orders.find(o => o.id === id);
+        if (order) {
+          title.textContent = 'Editar Pedido / Orçamento';
+          document.getElementById('order-id').value = order.id;
+          document.getElementById('order-client').value = order.client;
+          document.getElementById('order-phone').value = order.phone || '';
+          document.getElementById('order-item').value = order.item;
+          document.getElementById('order-qty').value = order.qty;
+          document.getElementById('order-total').value = order.total;
+          document.getElementById('order-due').value = order.due;
+          document.getElementById('order-status').value = order.status;
+          document.getElementById('order-payment').value = order.payment;
+          document.getElementById('order-notes').value = order.notes || '';
+        }
+      } else {
+        title.textContent = 'Novo Pedido / Orçamento';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function quickFillOrderFromCatalog(prodId) {
+      if (!prodId) return;
+      const prod = appState.products.find(p => p.id === prodId);
+      if (!prod) return;
+      const qty = parseInt(document.getElementById('order-qty').value) || 1;
+      document.getElementById('order-item').value = prod.name;
+      document.getElementById('order-total').value = (prod.price * qty).toFixed(2);
+    }
+
+    function closeOrderModal() {
+      const modal = document.getElementById('modal-order');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveOrder(event) {
+      event.preventDefault();
+      const id = document.getElementById('order-id').value;
+      const orderData = {
+        id: id || generateId(),
+        client: document.getElementById('order-client').value.trim(),
+        phone: document.getElementById('order-phone').value.trim(),
+        item: document.getElementById('order-item').value.trim(),
+        qty: parseInt(document.getElementById('order-qty').value) || 1,
+        total: parseFloat(document.getElementById('order-total').value) || 0,
+        due: document.getElementById('order-due').value,
+        status: document.getElementById('order-status').value,
+        payment: document.getElementById('order-payment').value,
+        notes: document.getElementById('order-notes').value.trim()
+      };
+
+      if (id) {
+        const idx = appState.orders.findIndex(o => o.id === id);
+        if (idx !== -1) appState.orders[idx] = orderData;
+        showToast('Pedido atualizado!', 'emerald');
+      } else {
+        appState.orders.unshift(orderData);
+        showToast('Pedido cadastrado na fila!', 'emerald');
+      }
+
+      saveState();
+      renderOrders();
+      closeOrderModal();
+    }
+
+    function deleteOrder(id) {
+      openConfirmModal(
+        'Excluir Pedido',
+        'Tem certeza que deseja excluir este pedido da lista?',
+        () => {
+          appState.orders = appState.orders.filter(o => o.id !== id);
+          saveState();
+          renderOrders();
+          showToast('Pedido excluído.', 'slate');
+        },
+        'Excluir',
+        'bg-rose-600 hover:bg-rose-700'
+      );
+    }
+
+    // =========================================================================
+    // 3. FLUXO DE CAIXA LOGIC
+    // =========================================================================
+    function updateTxCategories() {
+      const type = document.querySelector('input[name="tx-type"]:checked').value;
+      const select = document.getElementById('tx-category');
+      if (type === 'entrada') {
+        select.innerHTML = `
+          <option value="Venda de Peça">Venda de Peça / Kit</option>
+          <option value="Sinal / Encomenda">Sinal / Encomenda</option>
+          <option value="Outras Entradas">Outras Entradas</option>
+        `;
+      } else {
+        select.innerHTML = `
+          <option value="Filamento PLA/PETG">Filamento PLA/PETG</option>
+          <option value="Peças & Manutenção">Peças & Manutenção (Bico / Placa PEI)</option>
+          <option value="Argolas/Embalagens/Insumos">Argolas / Embalagens / Insumos</option>
+          <option value="Energia/Outros">Energia / Outros</option>
+        `;
+      }
+    }
+
+    function addCashTransaction(event) {
+      event.preventDefault();
+      const type = document.querySelector('input[name="tx-type"]:checked').value;
+      const tx = {
+        id: generateId(),
+        type,
+        category: document.getElementById('tx-category').value,
+        desc: document.getElementById('tx-desc').value.trim(),
+        amount: parseFloat(document.getElementById('tx-amount').value) || 0,
+        date: document.getElementById('tx-date').value
+      };
+
+      appState.transactions.unshift(tx);
+      saveState();
+      renderCashFlow();
+
+      document.getElementById('tx-desc').value = '';
+      document.getElementById('tx-amount').value = '';
+      showToast('Lançamento salvo no Fluxo de Caixa!', 'emerald');
+    }
+
+    function deleteCashTransaction(id) {
+      openConfirmModal(
+        'Excluir Lançamento',
+        'Deseja apagar esta movimentação financeira?',
+        () => {
+          appState.transactions = appState.transactions.filter(t => t.id !== id);
+          saveState();
+          renderCashFlow();
+          showToast('Lançamento removido.', 'slate');
+        },
+        'Excluir',
+        'bg-rose-600 hover:bg-rose-700'
+      );
+    }
+
+    function renderCashFlow() {
+      const monthFilter = document.getElementById('cash-filter-month').value;
+      const typeFilter = document.getElementById('cash-filter-type').value;
+
+      // Filter by month for summary & chart
+      const periodTxs = appState.transactions.filter(t => {
+        if (!monthFilter) return true;
+        return t.date && t.date.startsWith(monthFilter);
+      });
+
+      let totalIn = 0;
+      let totalOut = 0;
+      const expenseByCat = {};
+
+      periodTxs.forEach(t => {
+        if (t.type === 'entrada') {
+          totalIn += Number(t.amount || 0);
+        } else {
+          totalOut += Number(t.amount || 0);
+          expenseByCat[t.category] = (expenseByCat[t.category] || 0) + Number(t.amount || 0);
+        }
+      });
+
+      const netBalance = totalIn - totalOut;
+      const maintenanceReserve = totalIn * 0.10; // 10% das vendas para bicos/placa PEI
+
+      document.getElementById('cash-total-in').textContent = formatBRL(totalIn);
+      document.getElementById('cash-total-out').textContent = formatBRL(totalOut);
+      const netEl = document.getElementById('cash-net-balance');
+      netEl.textContent = formatBRL(netBalance);
+      netEl.className = `text-2xl font-extrabold mt-2 ${netBalance >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+      document.getElementById('cash-maintenance-reserve').textContent = formatBRL(maintenanceReserve);
+
+      // Render Chart.js Charts
+      renderCashCharts(totalIn, totalOut, expenseByCat);
+
+      // Render Table
+      const tableTxs = periodTxs
+        .filter(t => typeFilter === 'Todos' || t.type === typeFilter)
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      const tbody = document.getElementById('cash-history-tbody');
+      if (tableTxs.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 text-center text-slate-400 text-xs">Nenhuma movimentação encontrada para este filtro.</td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = tableTxs.map(t => {
+        const isEntry = t.type === 'entrada';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 text-xs font-medium text-slate-600 whitespace-nowrap">${formatDateBR(t.date)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isEntry ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                ${isEntry ? 'Entrada' : 'Saída'}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${t.category}</td>
+            <td class="py-3 px-4 text-xs text-slate-600">${t.desc}</td>
+            <td class="py-3 px-4 text-xs font-extrabold text-right whitespace-nowrap ${isEntry ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isEntry ? '+' : '-'} ${formatBRL(t.amount)}
+            </td>
+            <td class="py-3 px-4 text-center">
+              <button onclick="deleteCashTransaction('${t.id}')" title="Excluir" class="p-1 text-slate-400 hover:text-rose-600 transition">
+                <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderCashCharts(totalIn, totalOut, expenseByCat) {
+      if (typeof Chart === 'undefined') return;
+
+      const ctxBalance = document.getElementById('chart-cash-balance');
+      const ctxExpenses = document.getElementById('chart-cash-expenses');
+      if (!ctxBalance || !ctxExpenses) return;
+
+      if (cashBalanceChart) cashBalanceChart.destroy();
+      if (cashExpensesChart) cashExpensesChart.destroy();
+
+      cashBalanceChart = new Chart(ctxBalance, {
+        type: 'bar',
+        data: {
+          labels: ['Entradas (Vendas)', 'Saídas (Custos)'],
+          datasets: [{
+            label: 'Valor (R$)',
+            data: [totalIn, totalOut],
+            backgroundColor: ['#10B981', '#F43F5E'],
+            borderRadius: 10,
+            barThickness: 42
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            title: {
+              display: true,
+              text: 'Entradas vs. Saídas (R$)',
+              font: { size: 12, family: 'Inter', weight: '700' },
+              color: '#334155'
+            }
+          },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#E2E8F0' }, ticks: { font: { size: 10 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      const catLabels = Object.keys(expenseByCat);
+      const catValues = Object.values(expenseByCat);
+
+      cashExpensesChart = new Chart(ctxExpenses, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['Sem despesas'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length
+              ? ['#6366F1', '#F59E0B', '#EC4899', '#14B8A6', '#8B5CF6']
+              : ['#E2E8F0'],
+            borderWidth: 2,
+            borderColor: '#FFFFFF'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { boxWidth: 10, font: { size: 10, family: 'Inter' } }
+            },
+            title: {
+              display: true,
+              text: 'Gastos por Categoria',
+              font: { size: 12, family: 'Inter', weight: '700' },
+              color: '#334155'
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 4. CALCULADORA RÁPIDA DE PREÇO LOGIC
+    // =========================================================================
+    let lastCalculatedSuggestedPrice = 0;
+
+    function calculatePrice() {
+      const weight = parseFloat(document.getElementById('calc-weight').value) || 0;
+      const kgPrice = parseFloat(document.getElementById('calc-kg-price').value) || 0;
+      const hours = parseFloat(document.getElementById('calc-hours').value) || 0;
+      const hourRate = parseFloat(document.getElementById('calc-hour-rate').value) || 0;
+      const extras = parseFloat(document.getElementById('calc-extras').value) || 0;
+      const wearPct = parseFloat(document.getElementById('calc-wear-pct').value) || 0;
+      const marginPct = parseFloat(document.getElementById('calc-margin-pct').value) || 0;
+
+      const filamentCost = (weight / 1000) * kgPrice;
+      const machineCost = hours * hourRate;
+      const baseCost = filamentCost + machineCost + extras;
+      const wearCost = baseCost * (wearPct / 100);
+      const totalCost = baseCost + wearCost;
+
+      const suggestedPrice = totalCost * (1 + marginPct / 100);
+      const netProfit = suggestedPrice - totalCost;
+      lastCalculatedSuggestedPrice = suggestedPrice;
+
+      document.getElementById('res-base-cost').textContent = formatBRL(baseCost);
+      document.getElementById('res-wear-cost').textContent = formatBRL(wearCost);
+      document.getElementById('res-total-cost').textContent = formatBRL(totalCost);
+      document.getElementById('res-suggested-price').textContent = formatBRL(suggestedPrice);
+      document.getElementById('res-net-profit').textContent = formatBRL(netProfit);
+    }
+
+    function sendCalculatedToCatalog() {
+      const weight = document.getElementById('calc-weight').value;
+      const hours = document.getElementById('calc-hours').value;
+      switchTab('catalogo');
+      openProductModal(null, lastCalculatedSuggestedPrice);
+      document.getElementById('prod-internal').value = `${hours}h | ${weight}g PLA`;
+    }
+
+    // Initial Render All
+    function renderAll() {
+      renderCatalog();
+      renderOrders();
+      renderCashFlow();
+      calculatePrice();
+      updateOpenOrdersBadge();
+    }
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('tx-date').value = getTodayISO(0);
+      updateTxCategories();
+      loadState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>

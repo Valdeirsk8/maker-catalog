@@ -1,0 +1,190 @@
+# 📘 Manual Prático — nessadaia Maker 3D
+**Guia rápido de uso por tela, campos e importância para o seu ateliê 3D**
+
+---
+
+## 🧭 Visão Geral e Barra Superior (Topo do Sistema)
+
+A barra superior fica sempre visível para que você navegue entre as áreas e mantenha seus dados protegidos.
+
+```text
++---------------------------------------------------------------------------------------------------+
+| [Cubo 3D] nessadaia Maker 3D                  [Exportar Backup] [Importar Backup] [Limpar Exemplos] |
+|           Gestão, Pedidos & Catálogo                                                              |
++---------------------------------------------------------------------------------------------------+
+| [ Catálogo & Vitrine ]  [ Fila de Pedidos (2) ]  [ Fluxo de Caixa ]  [ Calculadora Rápida ]       |
++---------------------------------------------------------------------------------------------------+
+```
+
+### Recursos do Topo:
+* **Exportar Backup:** Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos e lançamentos financeiros.
+  * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
+  * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
+* **Importar Backup:** Restaura um arquivo `.json` salvo anteriormente.
+  * **Como usar:** Clique no botão, selecione o arquivo de backup e tudo volta exatamente como estava.
+  * **Por que importa:** Permite transferir seus dados do computador para o celular (ou vice-versa) em segundos.
+* **Limpar Exemplos:** Apaga os itens fictícios iniciais.
+  * **Como usar:** Clique quando estiver pronta para começar seu cadastro real do zero.
+
+---
+
+## 🖼️ Tela 1: Catálogo & Vitrine
+
+Esta tela substitui anotações soltas e tabelas confusas, transformando suas peças e kits em uma vitrine pronta para vender no WhatsApp e Instagram.
+
+```text
++---------------------------------------------------------------------------------------------------+
+| Catálogo de Peças & Kits       [+ Novo Produto / Kit]  [Copiar Lista Completa]  [Modo Vitrine]    |
++---------------------------------------------------------------------------------------------------+
+| [Buscar peça, kit ou descrição...]                 [Todas] [Chaveiros] [Kits] [Decoração] [...]   |
++---------------------------------------------------------------------------------------------------+
+|  +---------------------------+   +---------------------------+   +---------------------------+    |
+|  | [Categoria]      [Editar] |   | [Categoria]      [Editar] |   | [Categoria]      [Editar] |    |
+|  |      FOTO DA PEÇA         |   |      FOTO DA PEÇA         |   |      FOTO DA PEÇA         |    |
+|  |                           |   |                           |   |                           |    |
+|  | Nome do Produto / Kit     |   | Nome do Produto / Kit     |   | Nome do Produto / Kit     |    |
+|  | R$ 38,00                  |   | R$ 12,00                  |   | R$ 32,00                  |    |
+|  | Descrição curta...        |   | Descrição curta...        |   | Descrição curta...        |    |
+|  | Interno: 2h10m | 68g PLA  |   | Interno: 35min | 12g PLA  |   | Interno: 1h25m | 38g PLA  |    |
+|  |---------------------------|   |---------------------------|   |---------------------------|    |
+|  | [Enviar Foto + Texto]     |   | [Enviar Foto + Texto]     |   | [Enviar Foto + Texto]     |    |
+|  | [Copiar Foto][Card][Texto]|   | [Copiar Foto][Card][Texto]|   | [Copiar Foto][Card][Texto]|    |
+|  +---------------------------+   +---------------------------+   +---------------------------+    |
++---------------------------------------------------------------------------------------------------+
+```
+
+### Campos do Cadastro (`+ Novo Produto / Kit`):
+* **Nome do Produto ou Kit:** Título claro para o cliente (ex: *Kit Colorir Reutilizável Dino - 4 peças*).
+* **Categoria:** Classifica entre *Chaveiros*, *Kits*, *Decoração* ou *Utilidades*.
+* **Preço Unitário (R$):** Valor simples por unidade ou pelo kit fechado.
+* **Foto do Produto:** Permite escolher direto da galeria do celular/PC (o sistema reduz o peso da foto automaticamente) ou colar um link.
+* **Descrição Curta:** Texto vendedora que vai junto na mensagem do WhatsApp (ex: *Escolha 2 cores! Acompanha argola reforçada*).
+* **Tempo / Filamento Estimado (Interno):** Anotação só para você saber quanto tempo leva para imprimir. **Não aparece para o cliente no Modo Vitrine.**
+
+### Recursos de Compartilhamento e Por que Importam:
+1. **Enviar Foto + Texto (Zap/Insta):**
+   * **Como usar:** Gera na hora uma imagem promocional (Card) com foto, nome e preço. No celular, abre o menu de compartilhamento nativo para mandar a imagem e o texto juntos no WhatsApp ou Instagram.
+   * **Por que importa:** Clientes compram com os olhos. Mandar o card profissional com preço evita perguntas repetitivas e aumenta a conversão.
+2. **Copiar Foto & Baixar Card (Para Computador / WhatsApp Web):**
+   * **Como usar:** No PC, clique em **Copiar Foto**, abra a conversa no WhatsApp Web e aperte **`Ctrl + V`**. Ou clique em **Baixar Card** para salvar a imagem e postar no feed/stories.
+   * **Por que importa:** Resolve a limitação dos navegadores de computador que não anexavam imagens automaticamente nos links do WhatsApp.
+3. **Copiar Lista Completa (WhatsApp):**
+   * **Como usar:** Copia todo o seu catálogo organizado por categorias e preços para a área de transferência.
+   * **Por que importa:** Ideal para clientes que perguntam *"O que você faz? Me manda sua tabela de preços"*.
+4. **Modo Vitrine para Print/Stories:**
+   * **Como usar:** Esconde botões de edição, menus e anotações internas, exibindo um cabeçalho promocional limpo.
+   * **Por que importa:** Permite tirar um print bonito da tela inteira para postar nos Stories do Instagram ou Status do WhatsApp em 5 segundos.
+
+---
+
+## 📋 Tela 2: Fila de Pedidos & Prazos
+
+O painel de controle diário para você nunca mais esquecer um prazo prometido ou cobrar errado.
+
+```text
++-------------------------------+  +-------------------------------+  +-------------------------------+
+| PEDIDOS EM ABERTO             |  | ATRASADOS / ENTREGAR HOJE     |  | TOTAL A RECEBER (PENDENTE)    |
+| 3                             |  | 2  ⚠️ Atenção aos prazos!     |  | R$ 138,00                     |
++-------------------------------+  +-------------------------------+  +-------------------------------+
+| [+ Novo Pedido / Orçamento]                       [Produção: Todos v]  [Pagamento: Todos v]       |
++---------------------------------------------------------------------------------------------------+
+|  +---------------------------------------------+  +---------------------------------------------+ |
+|  | Camila Andrade     [⏰ ENTREGAR HOJE 02/12] |  | Rafael Costa          [Entrega: 05/12/2026]  | |
+|  | 2x Kit de Colorir Reutilizável              |  | 10x Chaveiro Nome Personalizado 3D          | |
+|  | 📝 Tema Dinossauros e Unicórnio.            |  | 📝 5 azul/branco e 5 rosa/branco.           | |
+|  |                                             |  |                                             | |
+|  | [Imprimindo v] [Sinal 50% Pago]   R$ 76,00  |  | [Aprovado / Na Fila v] [Pendente] R$ 100,00 | |
+|  |---------------------------------------------|  |---------------------------------------------| |
+|  | [✓ Marcar Pago Total]  [Cobrar / Avisar]   |  | [✓ Marcar Pago Total]  [Cobrar / Avisar]   | |
+|  +---------------------------------------------+  +---------------------------------------------+ |
++---------------------------------------------------------------------------------------------------+
+```
+
+### Campos do Pedido (`+ Novo Pedido / Orçamento`):
+* **Nome do Cliente & WhatsApp:** Identificação e telefone opcional (se preencher o telefone, o botão do WhatsApp já abre direto na conversa do cliente).
+* **Puxar do catálogo...:** Seleciona um produto já cadastrado e preenche o nome e calcula o valor automaticamente conforme a quantidade.
+* **Qtd, Valor Total (R$) e Prazo de Entrega:** Registra exatamente o que foi combinado com o cliente.
+* **Status da Produção:** *Orçamento*, *Aprovado / Na Fila*, *Imprimindo*, *Pronto* ou *Entregue*.
+* **Status do Pagamento:** *Pendente*, *Sinal 50% Pago* ou *Pago Total*.
+* **Observações:** Espaço para cores escolhidas, nomes personalizados ou detalhes de embalagem.
+
+### Recursos da Tela e Por que Importam:
+* **Cartões de Alerta no Topo e Etiquetas de Prazo:**
+  * **Como usar:** Os pedidos são ordenados automaticamente pelo prazo mais próximo. Itens atrasados ficam com borda vermelha (`⚠️ ATRASADO`) e os do dia ficam destacados (`⏰ ENTREGAR HOJE`).
+  * **Por que importa:** Elimina o estresse de tentar lembrar de cabeça o que precisa ser impresso primeiro.
+* **Troca Rápida de Status e "Marcar Pago Total":**
+  * **Como usar:** Mude o status direto no cartão do pedido. Ao clicar em **Marcar Pago Total**, o sistema pergunta se você deseja lançar o valor recebido automaticamente no Fluxo de Caixa.
+  * **Por que importa:** Evita digitação dupla e garante que nenhuma venda paga fique de fora do seu controle financeiro.
+* **Botão "Cobrar / Avisar no WhatsApp":**
+  * **Como usar:** Gera uma mensagem educada com o resumo do pedido, status atual, data de entrega e quanto falta pagar (descontando os 50% de sinal, se já pagos).
+  * **Por que importa:** Profissionaliza o atendimento e facilita a cobrança do restante na entrega sem constrangimento.
+
+---
+
+## 💰 Tela 3: Fluxo de Caixa & Reserva de Manutenção
+
+Mostra claramente se o seu trabalho está dando lucro real e separa dinheiro para manter sua impressora funcionando.
+
+```text
++-----------------------+  +-----------------------+  +-----------------------+  +-----------------------+
+| RECEITA TOTAL (+)     |  | DESPESAS TOTAIS (-)   |  | SALDO LÍQUIDO (=)     |  | RESERVA MANUTENÇÃO    |
+| R$ 70,00              |  | R$ 133,40             |  | -R$ 63,40             |  | R$ 7,00 (10% vendas)  |
++-----------------------+  +-----------------------+  +-----------------------+  +-----------------------+
+| NOVO LANÇAMENTO RÁPIDO             | BALANÇO VISUAL & DISTRIBUIÇÃO DE GASTOS [Filtro Mês]        |
+| [+ Entrada]   [- Saída]            |                                                               |
+| Categoria: [Filamento PLA/PETG v]  |   [Gráfico de Barras:          [Gráfico de Rosca:             |
+| Descrição: [Rolo PLA Preto 1kg ]   |    Entradas vs Saídas]          Gastos por Categoria]         |
+| Valor: [108,90]  Data: [02/12/26]  |                                                               |
+| [        Salvar Lançamento       ] |                                                               |
++------------------------------------+---------------------------------------------------------------+
+```
+
+### Recursos e Campos:
+* **Novo Lançamento Rápido (+ Entrada / - Saída):**
+  * **Como usar:** Escolha se entrou dinheiro (venda avulsa/sinal) ou saiu dinheiro (*Filamento PLA/PETG*, *Peças & Manutenção*, *Argolas/Embalagens/Insumos*, *Energia/Outros*), informe a descrição, valor e data.
+  * **Por que importa:** Você passa a saber exatamente quanto gastou na reposição de filamentos e insumos no mês versus quanto faturou.
+* **Card Reserva Manutenção (10%):**
+  * **Como usar:** Calculado automaticamente sobre todas as entradas registradas.
+  * **Por que importa:** Na impressão 3D, bicos desgastam e placas PEI precisam de reposição ou duplicação para agilizar a produção. Separar esses 10% garante que você tenha dinheiro reservado para comprar sua segunda placa e novos bicos sem tirar do seu lucro pessoal.
+* **Gráficos Visuais e Filtro por Mês:**
+  * **Como usar:** Selecione um mês específico ou clique em **Tudo** para comparar entradas e saídas e ver onde está concentrado o seu gasto.
+  * **Por que importa:** Dá clareza imediata da saúde financeira do ateliê em segundos.
+
+---
+
+## 🧮 Tela 4: Calculadora Rápida de Preço
+
+Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a um orçamento personalizado.
+
+```text
++-------------------------------------------------------+  +-----------------------------------------+
+| DADOS DA PEÇA OU KIT                                  |  | RESUMO DA PRECIFICAÇÃO                  |
+| Peso do Fatiador (g): [ 35 ]   Preço Kg (R$): [110]   |  | Filamento + Energia + Extras:  R$ 9,10  |
+| Tempo Impressão (h):  [ 1.5]   Hora-Máq (R$): [2.5]   |  | Reserva Manutenção (10%):      R$ 0,91  |
+| Insumos Extras (R$):  [1.50]   Desgaste (%):  [ 10]   |  | Custo Real Total de Produção:  R$ 10,01 |
+| Margem de Lucro (%):  [ 120]                          |  |                                         |
+|                                                       |  | PREÇO SUGERIDO: R$ 22,02                |
+|                                                       |  | Lucro líquido estimado: R$ 12,01        |
+|                                                       |  | [ Salvar direto no Catálogo ]           |
++-------------------------------------------------------+  +-----------------------------------------+
+```
+
+### Campos e Recursos:
+* **Peso (g) e Preço do Kg (R$):** Calcula o custo exato do filamento gasto segundo o seu fatiador (Cura, OrcaSlicer, Bambu Studio, etc.).
+* **Tempo (h) e Hora-Máquina (R$/h):** Cobre a energia elétrica e o tempo que a impressora fica ocupada.
+* **Insumos Extras (R$):** Valor de argolas, correntes, caixinhas de giz de cera, imãs ou saquinhos de embalagem.
+* **Taxa Desgaste/Bico (%):** Embute no preço do cliente a manutenção da sua impressora.
+* **Margem de Lucro (%):** Define quanto você quer ganhar livre acima do custo real.
+* **Botão "Salvar direto no Catálogo":**
+  * **Como usar:** Assim que chegar no preço ideal, clique neste botão para abrir o cadastro do catálogo já com o preço sugerido, peso e tempo preenchidos.
+  * **Por que importa:** Evita que você cobre barato demais sem perceber e garante que cada kit ou peça nova já entre no catálogo dando lucro real.
+
+---
+
+## 💡 Rotina Sugerida (Passo a Passo no Dia a Dia)
+
+1. **Criou uma peça ou kit novo?** Calcule na **Calculadora Rápida** e clique em **Salvar direto no Catálogo** com uma boa foto.
+2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC).
+3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** puxando o item do catálogo e definindo a data de entrega.
+4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
+5. **Toda sexta-feira:** Clique em **Exportar Backup** no topo da tela para manter seus dados 100% seguros.

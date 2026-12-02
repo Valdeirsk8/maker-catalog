@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+release/
+coverage/
+test-results/
+playwright-report/
+*.log
+*.db
+*.db-journal
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
