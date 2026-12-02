@@ -1,0 +1,27 @@
+import type { LocalDate } from '@shared/domain/LocalDate';
+import type { BackupDocument } from './BackupDocument';
+
+/** Dados fictícios exibidos na primeira execução (os mesmos do protótipo). */
+export function buildDemoDocument(today: LocalDate): BackupDocument {
+  const day = (offset: number) => today.addDays(offset).iso;
+  return {
+    isDemo: true,
+    products: [
+      { id: 'prod_1', name: 'Chaveiro Nome Personalizado 3D', category: 'Chaveiros', price: 12, image: '', desc: 'Chaveiro bicolor em relevo com argola reforçada. Escolha 2 cores!', internal: '35min | 12g PLA' },
+      { id: 'prod_2', name: 'Kit de Colorir Reutilizável (4 Peças + Giz)', category: 'Kits', price: 38, image: '', desc: 'Kit completo lavável: 4 personagens 3D + caixinha de giz de cera + saquinho.', internal: '2h10m | 68g PLA' },
+      { id: 'prod_3', name: 'Topo de Bolo Temático Personalizado', category: 'Decoração', price: 32, image: '', desc: 'Nome e idade com acabamento impecável e haste para bolo. Reutilizável como decoração.', internal: '1h25m | 38g PLA' },
+      { id: 'prod_4', name: 'Porta-Joias Organizador Minimalista', category: 'Utilidades', price: 45, image: '', desc: 'Porta-anéis e brincos com divisórias internas e tampa texturizada.', internal: '3h15m | 95g PLA' }
+    ],
+    orders: [
+      { id: 'ord_1', client: 'Camila Andrade', phone: '11988887777', item: 'Kit de Colorir Reutilizável (4 Peças + Giz)', qty: 2, total: 76, due: day(0), status: 'Imprimindo', payment: 'Sinal 50% Pago', notes: 'Tema Dinossauros e Unicórnio. Embalar para presente.' },
+      { id: 'ord_2', client: 'Rafael Costa', phone: '11977776666', item: 'Chaveiro Nome Personalizado 3D', qty: 10, total: 100, due: day(3), status: 'Aprovado / Na Fila', payment: 'Pendente', notes: 'Lembrancinha aniversário: 5 azul/branco e 5 rosa/branco.' },
+      { id: 'ord_3', client: 'Juliana Mendes', phone: '11966665555', item: 'Topo de Bolo Temático Personalizado', qty: 1, total: 32, due: day(-1), status: 'Pronto', payment: 'Pago Total', notes: 'Nome: Heitor - 4 anos (Dourado e Preto).' }
+    ],
+    transactions: [
+      { id: 'tx_1', type: 'entrada', category: 'Venda de Peça', desc: 'Sinal 50% - Camila Andrade (2 Kits Colorir)', amount: 38, date: day(-2) },
+      { id: 'tx_2', type: 'entrada', category: 'Venda de Peça', desc: 'Topo de Bolo - Juliana Mendes', amount: 32, date: day(-1) },
+      { id: 'tx_3', type: 'saida', category: 'Filamento PLA/PETG', desc: 'Rolo Filamento PLA Branco 1kg', amount: 108.9, date: day(-5) },
+      { id: 'tx_4', type: 'saida', category: 'Argolas/Embalagens/Insumos', desc: 'Pacote 50 argolas chaveiro + saquinhos', amount: 24.5, date: day(-3) }
+    ]
+  };
+}
