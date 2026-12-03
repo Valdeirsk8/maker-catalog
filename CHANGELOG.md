@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-12-02
+
+### Adicionado
+- **Atualização automática:** com o app aberto, ele procura versões novas no GitHub Releases (15 s depois de abrir e depois a cada 4 h) e baixa em segundo plano, só a diferença quando possível. Quando termina, mostra o aviso **Nova versão pronta**: **Atualizar agora** fecha, instala e reabre o app sozinho; com **Depois**, a versão é instalada em silêncio quando o app for fechado.
+- **Migrações do banco:** o app cria e atualiza o banco sozinho ao abrir. Antes de alterar um banco existente, guarda uma cópia (`backups/`, 5 últimas). Cada migração roda em sua própria transação, então uma falha não deixa nada pela metade. O app também confere a integridade do arquivo e recusa abrir dados gravados por uma versão mais nova.
+- Histórico das migrações aplicadas (`schema_migrations`) e log em arquivo (`logs/main.log`) para diagnóstico.
+- Mensagens claras, em vez de falha silenciosa, quando o banco não pode ser aberto.
+
+### Observação
+- Quem usa a 1.0.0 precisa instalar a 1.1.0 manualmente uma vez. A partir dela, as próximas versões chegam sozinhas.
+
 ## [1.0.0] - 2026-12-02
 
 Primeira versão desktop (Electron) do protótipo web validado.
@@ -21,4 +32,5 @@ Primeira versão desktop (Electron) do protótipo web validado.
 - "Enviar Foto + Texto" no computador copiava o texto e logo em seguida sobrescrevia com a imagem; agora a imagem vai para a área de transferência e o texto vai direto no link do WhatsApp.
 - Textos digitados (nomes, observações) eram inseridos como HTML; agora são exibidos como texto.
 
-[1.0.0]: #100---2026-12-02
+[1.1.0]: https://github.com/Valdeirsk8/maker-catalog/releases/tag/v1.1.0
+[1.0.0]: https://github.com/Valdeirsk8/maker-catalog/releases/tag/v1.0.0
