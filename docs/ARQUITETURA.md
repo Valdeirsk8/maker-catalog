@@ -10,15 +10,16 @@ src/
 │   ├── cashflow/    Fluxo de Caixa (lançamentos, balanço, reserva de 10%)
 │   ├── pricing/     Calculadora Rápida de Preço
 │   ├── sharing/     WhatsApp, área de transferência e card promocional
-│   └── backup/      Exportar/Importar backup e dados de exemplo
+│   ├── backup/      Exportar/Importar backup e dados de exemplo
+│   └── updates/     Atualização automática pelo GitHub Releases
 │       ├── domain/          Entidades, Value Objects, serviços de domínio e portas de saída (repositórios)
 │       ├── application/     Casos de uso, porta de entrada (Service), DTOs e facade
 │       ├── infrastructure/  Adaptadores de saída: SQLite, Electron (diálogos, clipboard, shell)
 │       └── ui/              Adaptador de entrada visual (tela no processo de renderização)
 ├── shared/          Shared kernel
 │   ├── domain/          Money (centavos), LocalDate (fuso local), DomainError
-│   ├── application/     Portas transversais: Clock, IdGenerator, UnitOfWork
-│   ├── infrastructure/  SqliteDatabase + migrações, adaptador IPC, relógio e UUID
+│   ├── application/     Portas transversais: Clock, IdGenerator, UnitOfWork, Logger, Scheduler
+│   ├── infrastructure/  SqliteDatabase + Migrator + migrações, adaptador IPC, log, relógio e UUID
 │   ├── ui/              Toast, modal de confirmação, abas, formatação, ponte `api`
 │   └── testing/         Dublês de teste (relógio fixo, ids sequenciais)
 ├── main/            Processo principal do Electron: raiz de composição e registro IPC
@@ -50,8 +51,31 @@ Essas regras são verificadas automaticamente em `tests/unit/architecture.test.t
 
 - SQLite via `node:sqlite` (embutido no Electron 45 / Node 24): sem compilação nativa.
 - Valores monetários em **centavos inteiros**; datas como `AAAA-MM-DD` no fuso local.
-- Migrações versionadas em `src/shared/infrastructure/sqlite/migrations.ts` (`PRAGMA user_version`). Para mudar o esquema, **adicione** uma nova migração no fim da lista.
 - A coluna `position` preserva a ordem "mais recente primeiro" do protótipo.
+
+### Migrações
+
+O banco é criado e mantido pelo próprio app, toda vez que ele abre (`SqliteDatabase.open` → `Migrator`):
+
+1. **Configura e confere**: WAL, `synchronous=NORMAL`, `busy_timeout` e `PRAGMA quick_check`. Um arquivo danificado não é tocado: o app mostra onde estão as cópias e fecha.
+2. **Compara versões**: a versão do esquema fica em `PRAGMA user_version`. Se o banco for **mais novo** que o app (por exemplo, depois de reinstalar um instalador antigo), o app recusa abrir em vez de estragar os dados.
+3. **Faz uma cópia de segurança** com `VACUUM INTO` (banco consistente, com o WAL incluído) em `backups/pre-migration-<data>-v<versão>.db`, mas só se o banco já existia e há migração pendente. Ficam as 5 últimas.
+4. **Aplica cada migração pendente em sua própria transação** (`BEGIN IMMEDIATE`). O `user_version` muda no mesmo COMMIT. Se algo falhar, aquela migração é desfeita por inteiro, o app avisa e fecha, e os dados ficam como estavam.
+5. As chaves estrangeiras ficam desligadas durante a migração e são conferidas (`foreign_key_check`) antes do COMMIT, como recomenda o SQLite para recriar tabelas.
+6. A tabela `schema_migrations` registra versão, nome e data de cada migração aplicada, para diagnóstico.
+
+**Para mudar o esquema:** crie `src/shared/infrastructure/sqlite/migrations/000N_descricao.ts` com a próxima `version` e acrescente-a no **fim** de `migrations/index.ts`. Uma migração já publicada **nunca** é editada; uma correção vira uma nova migração. Não há "down": para voltar atrás, use a cópia automática. Os testes (`Migrator.test.ts` e o e2e "atualiza o banco da versão 1.0.0") conferem a ordem da lista e a atualização a partir de um banco da 1.0.0 com dados.
+
+## Atualização automática
+
+A feature `updates` segue o mesmo desenho hexagonal:
+
+- **domain**: `UpdateStatus` (idle → checking → downloading → ready) e as regras de transição. Uma versão já baixada não se perde se uma verificação posterior falhar, por exemplo sem internet. `UpdatePolicy` define quando verificar: 15 s depois de abrir e depois a cada 4 h.
+- **application**: `UpdatesFacade` agenda as verificações (porta `Scheduler`), evita verificações simultâneas, registra no log e publica a situação para a UI (porta `UpdateStatusPublisher`). `installNow` só funciona com uma versão pronta.
+- **infrastructure**: `ElectronAutoUpdater` (electron-updater, provedor GitHub) baixa sozinho e confere o SHA-512. Também instala em silêncio ao fechar o app ou, a pedido, com `quitAndInstall(silencioso, reabrir)`. Não aceita pré-lançamentos nem versões mais antigas e fica desligado fora do instalador. `ElectronUpdateStatusPublisher` envia o evento `updates:event:status-changed` às janelas.
+- **ui**: `UpdateBanner`, um aviso discreto que só aparece quando a versão está pronta e fica fora do Modo Vitrine.
+
+O repositório é público para que o app leia as releases sem embutir um token do GitHub no instalador. A [documentação do electron-builder](https://www.electron.build/auto-update) desaconselha o uso de repositório privado para isso.
 
 ## Segurança do Electron
 
@@ -64,4 +88,5 @@ Essas regras são verificadas automaticamente em `tests/unit/architecture.test.t
 | Unitários | `src/**/domain/*.test.ts` | Regras de domínio, mensagens, cálculo de preço |
 | Integração | `src/**/application/*.test.ts` | Casos de uso com repositório em memória **e** SQLite |
 | Arquitetura | `tests/unit/architecture.test.ts` | Dependências entre camadas e features |
-| Ponta a ponta | `tests/e2e/app.spec.ts` | App Electron real via Playwright |
+| Migrações | `src/shared/infrastructure/sqlite/Migrator.test.ts` | Banco novo, atualização da 1.0.0, falha com rollback, banco mais novo, cópias, corrupção |
+| Ponta a ponta | `tests/e2e/app.spec.ts` | App Electron real via Playwright, incluindo a migração da 1.0.0 e o aviso de atualização |
