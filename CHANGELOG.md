@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Categorias Financeiras** (em Configurações ou pelo link **Gerenciar categorias** no lançamento rápido): cadastre categorias próprias de entrada e de saída, renomeie e exclua. Renomear atualiza os lançamentos que usam a categoria; excluir mantém os lançamentos antigos com o nome que tinham. As 7 categorias que já existiam continuam e vêm como padrão na instalação; elas não podem ser alteradas nem excluídas.
+- O backup (`.json`) passa a levar as categorias criadas por você (formato versão 3). Backups antigos continuam abrindo: as categorias atuais são mantidas e as que aparecem nos lançamentos do arquivo são cadastradas.
+
+### Alterado
+- O lançamento rápido só aceita categorias cadastradas para o tipo escolhido (entrada ou saída).
+- O gráfico **Gastos por Categoria** repete as cores quando há mais categorias que cores, em vez de deixar fatias sem cor.
+- Migração 3 do banco: cria a tabela de categorias com as padrão e cadastra as categorias que já aparecem em lançamentos antigos.
+
 ## [1.2.0] - 2026-12-02
 
 ### Alterado

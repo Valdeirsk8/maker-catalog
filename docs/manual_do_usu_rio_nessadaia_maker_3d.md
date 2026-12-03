@@ -17,7 +17,7 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 ```
 
 ### Recursos do Topo:
-* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine** e **Sobre o app**.
+* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias Financeiras** e **Sobre o app**.
 * **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos e lançamentos financeiros.
   * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
   * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
@@ -134,7 +134,8 @@ Mostra claramente se o seu trabalho está dando lucro real e separa dinheiro par
 +-----------------------+  +-----------------------+  +-----------------------+  +-----------------------+
 | NOVO LANÇAMENTO RÁPIDO             | BALANÇO VISUAL & DISTRIBUIÇÃO DE GASTOS [Filtro Mês]        |
 | [+ Entrada]   [- Saída]            |                                                               |
-| Categoria: [Filamento PLA/PETG v]  |   [Gráfico de Barras:          [Gráfico de Rosca:             |
+| Categoria:  (Gerenciar categorias) |                                                               |
+| [Filamento PLA/PETG             v] |   [Gráfico de Barras:          [Gráfico de Rosca:             |
 | Descrição: [Rolo PLA Preto 1kg ]   |    Entradas vs Saídas]          Gastos por Categoria]         |
 | Valor: [108,90]  Data: [02/12/26]  |                                                               |
 | [        Salvar Lançamento       ] |                                                               |
@@ -145,6 +146,10 @@ Mostra claramente se o seu trabalho está dando lucro real e separa dinheiro par
 * **Novo Lançamento Rápido (+ Entrada / - Saída):**
   * **Como usar:** Escolha se entrou dinheiro (venda avulsa/sinal) ou saiu dinheiro (*Filamento PLA/PETG*, *Peças & Manutenção*, *Argolas/Embalagens/Insumos*, *Energia/Outros*), informe a descrição, valor e data.
   * **Por que importa:** Você passa a saber exatamente quanto gastou na reposição de filamentos e insumos no mês versus quanto faturou.
+* **Categorias Financeiras** (link **Gerenciar categorias**, ao lado do campo Categoria, ou **Configurações → Categorias Financeiras**):
+  * **Como usar:** Escolha a aba **Entradas** ou **Saídas**, digite o nome e clique em **Adicionar**. A categoria nova já aparece no lançamento rápido. Pelo lápis você renomeia (os lançamentos antigos passam a usar o novo nome) e pela lixeira você exclui (os lançamentos antigos continuam no histórico com o nome que tinham).
+  * **Categorias padrão:** *Venda de Peça / Kit*, *Sinal / Encomenda* e *Outras Entradas*; *Filamento PLA/PETG*, *Peças & Manutenção*, *Argolas / Embalagens / Insumos* e *Energia / Outros*. Elas vêm com o app, aparecem com o selo **Padrão** e não podem ser alteradas nem excluídas (a *Venda de Peça* é a usada quando um pedido é quitado).
+  * **Por que importa:** Cada ateliê tem gastos próprios (frete, anúncios, ferramentas...). Com categorias suas, o gráfico **Gastos por Categoria** mostra para onde o dinheiro está indo de verdade.
 * **Card Reserva Manutenção (10%):**
   * **Como usar:** Calculado automaticamente sobre todas as entradas registradas.
   * **Por que importa:** Na impressão 3D, bicos desgastam e placas PEI precisam de reposição ou duplicação para agilizar a produção. Separar esses 10% garante que você tenha dinheiro reservado para comprar sua segunda placa e novos bicos sem tirar do seu lucro pessoal.

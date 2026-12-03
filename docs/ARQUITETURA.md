@@ -7,7 +7,7 @@ src/
 ├── features/
 │   ├── catalog/     Catálogo & Vitrine (produtos/kits, textos de venda)
 │   ├── orders/      Fila de Pedidos & Prazos (prazos, pagamentos, cobrança)
-│   ├── cashflow/    Fluxo de Caixa (lançamentos, balanço, reserva de 10%)
+│   ├── cashflow/    Fluxo de Caixa (lançamentos, categorias, balanço, reserva de 10%)
 │   ├── pricing/     Calculadora Rápida de Preço
 │   ├── sharing/     WhatsApp, área de transferência e card promocional
 │   ├── backup/      Exportar/Importar backup e dados de exemplo
