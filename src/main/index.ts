@@ -121,6 +121,10 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
+// A pasta de dados é definida antes da trava de instância única: assim a trava vale
+// por pasta (uma cópia de teste com NESSADAIA_DATA_DIR não colide com o app aberto).
+const dataDir = resolveDataDir();
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -133,7 +137,6 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    const dataDir = resolveDataDir();
     const logger = new ElectronLogLogger();
     logger.info(`nessadaia Maker 3D ${app.getVersion()} iniciando.`);
 
