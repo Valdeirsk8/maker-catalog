@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não publicado]
+
+### Alterado
+- **Menu Configurações (⚙) no topo:** Exportar Backup, Importar Backup e Modo Vitrine saíram do topo e da barra do catálogo e foram para esse menu. Ele abre por clique e funciona pelo teclado (setas e Esc). O Modo Vitrine pode ser ligado de qualquer aba e leva direto ao catálogo. **Limpar Exemplos** continua no topo enquanto houver dados de exemplo.
+
+### Adicionado
+- **Sobre o app** (em Configurações): versão instalada e situação da atualização automática (em dia, baixando ou pronta para instalar).
+
+### Corrigido
+- Uma cópia do app aberta com outra pasta de dados (`NESSADAIA_DATA_DIR`, usada nos testes) não fecha mais por achar que o app instalado já estava aberto.
+
 ## [1.1.0] - 2026-12-02
 
 ### Adicionado

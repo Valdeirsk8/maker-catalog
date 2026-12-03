@@ -9,7 +9,7 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 
 ```text
 +---------------------------------------------------------------------------------------------------+
-| [Cubo 3D] nessadaia Maker 3D                  [Exportar Backup] [Importar Backup] [Limpar Exemplos] |
+| [Cubo 3D] nessadaia Maker 3D                                  [Limpar Exemplos] [⚙ Configurações ▾] |
 |           Gestão, Pedidos & Catálogo                                                              |
 +---------------------------------------------------------------------------------------------------+
 | [ Catálogo & Vitrine ]  [ Fila de Pedidos (2) ]  [ Fluxo de Caixa ]  [ Calculadora Rápida ]       |
@@ -17,13 +17,15 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 ```
 
 ### Recursos do Topo:
-* **Exportar Backup:** Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos e lançamentos financeiros.
+* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine** e **Sobre o app**.
+* **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos e lançamentos financeiros.
   * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
   * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
-* **Importar Backup:** Restaura um arquivo `.json` salvo anteriormente.
+* **Importar Backup** (em Configurações): Restaura um arquivo `.json` salvo anteriormente.
   * **Como usar:** Clique no botão, selecione o arquivo de backup e tudo volta exatamente como estava.
   * **Por que importa:** Permite transferir seus dados do computador para o celular (ou vice-versa) em segundos.
-* **Limpar Exemplos:** Apaga os itens fictícios iniciais.
+* **Sobre o app** (em Configurações): Mostra a versão instalada e se há atualização. O app se atualiza sozinho: quando uma versão nova estiver pronta, aparece um aviso no canto da tela.
+* **Limpar Exemplos:** Apaga os itens fictícios iniciais. Só aparece enquanto os exemplos existem.
   * **Como usar:** Clique quando estiver pronta para começar seu cadastro real do zero.
 
 ---
@@ -34,7 +36,7 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 
 ```text
 +---------------------------------------------------------------------------------------------------+
-| Catálogo de Peças & Kits       [+ Novo Produto / Kit]  [Copiar Lista Completa]  [Modo Vitrine]    |
+| Catálogo de Peças & Kits                     [+ Novo Produto / Kit]  [Copiar Lista Completa]      |
 +---------------------------------------------------------------------------------------------------+
 | [Buscar peça, kit ou descrição...]                 [Todas] [Chaveiros] [Kits] [Decoração] [...]   |
 +---------------------------------------------------------------------------------------------------+
@@ -71,8 +73,8 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 3. **Copiar Lista Completa (WhatsApp):**
    * **Como usar:** Copia todo o seu catálogo organizado por categorias e preços para a área de transferência.
    * **Por que importa:** Ideal para clientes que perguntam *"O que você faz? Me manda sua tabela de preços"*.
-4. **Modo Vitrine para Print/Stories:**
-   * **Como usar:** Esconde botões de edição, menus e anotações internas, exibindo um cabeçalho promocional limpo.
+4. **Modo Vitrine para Print/Stories** (menu **Configurações**):
+   * **Como usar:** Abre o catálogo e esconde botões de edição, menus e anotações internas, exibindo um cabeçalho promocional limpo.
    * **Por que importa:** Permite tirar um print bonito da tela inteira para postar nos Stories do Instagram ou Status do WhatsApp em 5 segundos.
 
 ---
@@ -187,4 +189,4 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC).
 3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** puxando o item do catálogo e definindo a data de entrega.
 4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
-5. **Toda sexta-feira:** Clique em **Exportar Backup** no topo da tela para manter seus dados 100% seguros.
+5. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.

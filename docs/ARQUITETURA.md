@@ -11,7 +11,8 @@ src/
 │   ├── pricing/     Calculadora Rápida de Preço
 │   ├── sharing/     WhatsApp, área de transferência e card promocional
 │   ├── backup/      Exportar/Importar backup e dados de exemplo
-│   └── updates/     Atualização automática pelo GitHub Releases
+│   ├── updates/     Atualização automática pelo GitHub Releases
+│   └── about/       Tela "Sobre" (versão instalada)
 │       ├── domain/          Entidades, Value Objects, serviços de domínio e portas de saída (repositórios)
 │       ├── application/     Casos de uso, porta de entrada (Service), DTOs e facade
 │       ├── infrastructure/  Adaptadores de saída: SQLite, Electron (diálogos, clipboard, shell)

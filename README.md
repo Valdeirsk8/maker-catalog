@@ -8,9 +8,10 @@ Aplicativo desktop (Windows) para o dia a dia do ateliê de impressão 3D: **cat
 
 - **Instalar:** baixe `nessadaia-maker-3d-<versão>-setup.exe` em [Releases](https://github.com/Valdeirsk8/maker-catalog/releases/latest) e execute. Cria atalhos na Área de Trabalho e no Menu Iniciar.
 - **Atualizações (a partir da 1.1.0):** o app procura versões novas sozinho enquanto está aberto e baixa em segundo plano. Quando terminar, aparece o aviso **Nova versão pronta**: clique em **Atualizar agora** (o app fecha e abre de novo em cerca de 1 minuto) ou ignore. Nesse caso, a atualização é instalada na próxima vez que você fechar o app. Quem tem a 1.0.0 precisa instalar a 1.1.0 uma vez, à mão.
+- **Qual versão está instalada:** **Configurações → Sobre o app**.
 - **Onde ficam os dados:** `%APPDATA%\nessadaia Maker 3D\nessadaia.db`. Desinstalar o app **não** apaga os dados. Antes de cada atualização do banco, o app guarda uma cópia automática em `%APPDATA%\nessadaia Maker 3D\backups\` (mantém as 5 últimas). O registro do que aconteceu fica em `logs\main.log`, na mesma pasta.
-- **Trazer os dados da versão do navegador:** abra a versão antiga no navegador, clique em **Exportar Backup** e, no app novo, clique em **Importar Backup** e escolha o arquivo `.json`. O formato é o mesmo nas duas versões.
-- **Backup:** continue usando **Exportar Backup** toda sexta-feira e guarde o arquivo no Google Drive.
+- **Trazer os dados da versão do navegador:** abra a versão antiga no navegador, clique em **Exportar Backup** e, no app novo, abra **Configurações → Importar Backup** e escolha o arquivo `.json`. O formato é o mesmo nas duas versões.
+- **Backup:** continue usando **Configurações → Exportar Backup** toda sexta-feira e guarde o arquivo no Google Drive.
 - **Enviar Foto + Texto:** no computador, o botão copia o card (foto + preço) e abre o WhatsApp com o texto pronto. Na conversa, aperte **Ctrl+V** para colar a foto.
 
 O manual completo de cada tela está em [`docs/manual_do_usu_rio_nessadaia_maker_3d.md`](docs/manual_do_usu_rio_nessadaia_maker_3d.md).
