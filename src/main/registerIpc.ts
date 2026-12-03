@@ -7,6 +7,7 @@ import { PRICING_FEATURE, PRICING_METHODS } from '@features/pricing/application/
 import { SHARING_FEATURE, SHARING_METHODS } from '@features/sharing/application/SharingService';
 import { BACKUP_FEATURE, BACKUP_METHODS } from '@features/backup/application/BackupService';
 import { UPDATES_FEATURE, UPDATES_METHODS } from '@features/updates/application/UpdatesService';
+import { ABOUT_FEATURE, ABOUT_METHODS } from '@features/about/application/AboutService';
 import type { Application } from './composition';
 
 /** Publica a porta de entrada de cada feature como canais IPC. */
@@ -18,4 +19,5 @@ export function registerIpc(ipcMain: IpcMain, app: Application): void {
   registerIpcService(ipcMain, SHARING_FEATURE, SHARING_METHODS, app.sharing);
   registerIpcService(ipcMain, BACKUP_FEATURE, BACKUP_METHODS, app.backup);
   registerIpcService(ipcMain, UPDATES_FEATURE, UPDATES_METHODS, app.updates);
+  registerIpcService(ipcMain, ABOUT_FEATURE, ABOUT_METHODS, app.about);
 }

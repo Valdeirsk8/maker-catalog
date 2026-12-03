@@ -13,6 +13,7 @@ import {
   ElectronExternalLinks,
   ElectronImageFiles
 } from '@features/sharing/infrastructure/ElectronSharingAdapters';
+import { ElectronAppInfo } from '@features/about/infrastructure/ElectronAppInfo';
 import { ElectronAutoUpdater } from '@features/updates/infrastructure/ElectronAutoUpdater';
 import { ElectronUpdateStatusPublisher } from '@features/updates/infrastructure/ElectronUpdateStatusPublisher';
 import { createApplication } from './composition';
@@ -155,7 +156,8 @@ if (!app.requestSingleInstanceLock()) {
       updater: new ElectronAutoUpdater(logger.target),
       updateStatus: new ElectronUpdateStatusPublisher(),
       scheduler: new TimerScheduler(),
-      logger
+      logger,
+      appInfo: new ElectronAppInfo()
     });
     application.backup.seedDemoOnFirstRun();
     registerIpc(ipcMain, application);

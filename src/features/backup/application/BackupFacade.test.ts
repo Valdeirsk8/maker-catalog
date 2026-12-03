@@ -35,7 +35,8 @@ function setup() {
     updater: { enabled: false, check: async () => {}, installAndRestart: () => {}, onEvent: () => {} },
     updateStatus: { publish: () => {} },
     scheduler: new ManualScheduler(),
-    logger: new MemoryLogger()
+    logger: new MemoryLogger(),
+    appInfo: { current: () => ({ name: 'nessadaia Maker 3D', version: '1.2.0', electron: '', chrome: '', node: '' }) }
   });
   return { app, saved, willOpen: (json: string | null) => (toOpen = json) };
 }

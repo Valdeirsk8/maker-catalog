@@ -13,6 +13,7 @@ import {
   UPDATES_STATUS_EVENT,
   type UpdatesService
 } from '@features/updates/application/UpdatesService';
+import { ABOUT_FEATURE, ABOUT_METHODS, type AboutService } from '@features/about/application/AboutService';
 import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
 import type { NessadaiaApi } from './api';
 
@@ -26,7 +27,8 @@ const api: NessadaiaApi = {
   updates: {
     ...createIpcClient<UpdatesService>(ipcRenderer, UPDATES_FEATURE, UPDATES_METHODS),
     onStatusChanged: subscribeIpcEvent<UpdateStatus>(ipcRenderer, UPDATES_FEATURE, UPDATES_STATUS_EVENT)
-  }
+  },
+  about: createIpcClient<AboutService>(ipcRenderer, ABOUT_FEATURE, ABOUT_METHODS)
 };
 
 contextBridge.exposeInMainWorld('nessadaia', api);

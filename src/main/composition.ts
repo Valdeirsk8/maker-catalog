@@ -17,6 +17,8 @@ import type { BackupFilePort } from '@features/backup/application/BackupService'
 import { BackupTranslator } from '@features/backup/application/BackupTranslator';
 import { DataStore } from '@features/backup/application/DataStore';
 import { SqliteAppStateRepository } from '@features/backup/infrastructure/SqliteAppStateRepository';
+import { AboutFacade } from '@features/about/application/AboutFacade';
+import type { AppInfoProvider } from '@features/about/application/AboutService';
 import { UpdatesFacade } from '@features/updates/application/UpdatesFacade';
 import type { UpdaterPort, UpdateStatusPublisher } from '@features/updates/application/UpdatesService';
 
@@ -31,6 +33,7 @@ export interface PlatformAdapters {
   updateStatus: UpdateStatusPublisher;
   scheduler: Scheduler;
   logger: Logger;
+  appInfo: AppInfoProvider;
 }
 
 /**
@@ -52,7 +55,8 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),
     backup: new BackupFacade(store, new BackupTranslator(platform.ids), platform.backupFiles, appState, platform.clock),
-    updates: new UpdatesFacade(platform.updater, platform.updateStatus, platform.scheduler, platform.logger)
+    updates: new UpdatesFacade(platform.updater, platform.updateStatus, platform.scheduler, platform.logger),
+    about: new AboutFacade(platform.appInfo)
   };
 }
 
