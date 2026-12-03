@@ -68,5 +68,9 @@
       "shortcutName": "nessadaia Maker 3D",
       "deleteAppDataOnUninstall": false
     }
+  },
+  "dependencies": {
+    "electron-log": "^5.4.4",
+    "electron-updater": "^6.8.11"
   }
 }
