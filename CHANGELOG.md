@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não publicado]
+## [1.2.0] - 2026-12-02
 
 ### Alterado
 - **Menu Configurações (⚙) no topo:** Exportar Backup, Importar Backup e Modo Vitrine saíram do topo e da barra do catálogo e foram para esse menu. Ele abre por clique e funciona pelo teclado (setas e Esc). O Modo Vitrine pode ser ligado de qualquer aba e leva direto ao catálogo. **Limpar Exemplos** continua no topo enquanto houver dados de exemplo.
@@ -43,5 +43,6 @@ Primeira versão desktop (Electron) do protótipo web validado.
 - "Enviar Foto + Texto" no computador copiava o texto e logo em seguida sobrescrevia com a imagem; agora a imagem vai para a área de transferência e o texto vai direto no link do WhatsApp.
 - Textos digitados (nomes, observações) eram inseridos como HTML; agora são exibidos como texto.
 
+[1.2.0]: https://github.com/Valdeirsk8/maker-catalog/releases/tag/v1.2.0
 [1.1.0]: https://github.com/Valdeirsk8/maker-catalog/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Valdeirsk8/maker-catalog/releases/tag/v1.0.0
