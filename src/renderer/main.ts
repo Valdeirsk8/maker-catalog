@@ -6,8 +6,10 @@ import '@fontsource/inter/800.css';
 import './styles.css';
 
 import { initConfirmDialog } from '@shared/ui/confirmDialog';
+import { initDropdownMenu } from '@shared/ui/dropdownMenu';
 import { onDataChanged } from '@shared/ui/events';
 import { initTabs, onTabActivated, switchTab } from '@shared/ui/tabs';
+import { AboutModal } from '@features/about/ui/AboutModal';
 import { BackupActions } from '@features/backup/ui/BackupActions';
 import { CashFlowView } from '@features/cashflow/ui/CashFlowView';
 import { CatalogView } from '@features/catalog/ui/CatalogView';
@@ -34,10 +36,12 @@ function bootstrap(): void {
   });
   const backup = new BackupActions();
   const updateBanner = new UpdateBanner();
+  const about = new AboutModal();
 
   initConfirmDialog();
   initTabs();
-  [productModal, catalog, orderModal, orders, cashflow, pricing, backup, updateBanner].forEach((part) => part.init());
+  initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
+  [productModal, catalog, orderModal, orders, cashflow, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

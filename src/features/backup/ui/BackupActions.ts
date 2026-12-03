@@ -4,7 +4,7 @@ import { byId } from '@shared/ui/dom';
 import { notifyDataChanged } from '@shared/ui/events';
 import { attempt, showToast } from '@shared/ui/toast';
 
-/** Botões do topo: Exportar/Importar Backup e Limpar Exemplos. */
+/** Exportar/Importar Backup (menu de Configurações) e Limpar Exemplos (topo). */
 export class BackupActions {
   init(): void {
     document.querySelector('[data-action="export-backup"]')?.addEventListener('click', () => void this.export());

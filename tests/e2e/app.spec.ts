@@ -28,6 +28,12 @@ async function captureExternalLinks(app: ElectronApplication): Promise<void> {
     shell.openExternal = async (url: string) => void g.openedUrls.push(url);
   });
 }
+/** Os backups e o Modo Vitrine ficam no menu de Configurações. */
+async function fromSettings(page: Page, action: string): Promise<void> {
+  await page.click('#settings-menu-btn');
+  await page.click(`#settings-menu-panel [data-action="${action}"]`);
+}
+
 const openedUrls = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as unknown as { openedUrls: string[] }).openedUrls);
 
@@ -204,7 +210,7 @@ test('compartilhamento: copia o card como imagem e abre o WhatsApp com o texto',
 test('modo vitrine esconde controles internos', async () => {
   const exit = page.locator('button.vitrine-only.sm\\:inline-flex');
   await expect(exit).toBeHidden();
-  await page.click('#view-catalogo [data-action="toggle-vitrine"]');
+  await fromSettings(page, 'toggle-vitrine');
   await expect(exit).toBeVisible();
   await expect(page.locator('nav[aria-label="Abas principais"]')).toBeHidden();
   await expect(page.locator('#catalog-grid [data-product-action="edit"]').first()).toBeHidden();
@@ -220,7 +226,7 @@ test('exporta e importa backup compatível com o protótipo web', async () => {
     dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: [file] })) as typeof dialog.showOpenDialog;
   }, backupFile);
 
-  await page.click('[data-action="export-backup"]');
+  await fromSettings(page, 'export-backup');
   await expect(page.locator('#toast-container')).toContainText('Backup JSON salvo');
   const exported = JSON.parse(readFileSync(backupFile, 'utf-8'));
   expect(exported.products).toHaveLength(4);
@@ -228,7 +234,7 @@ test('exporta e importa backup compatível com o protótipo web', async () => {
 
   // Simula um backup vindo da versão web com apenas 1 produto
   writeFileSync(backupFile, JSON.stringify({ isDemo: false, products: [exported.products[3]], orders: [], transactions: [] }));
-  await page.click('[data-action="import-backup"]');
+  await fromSettings(page, 'import-backup');
   await page.click('#confirm-ok-btn');
   await expect(page.locator('#toast-container')).toContainText('Backup restaurado com sucesso!');
   await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(1);
@@ -287,7 +293,7 @@ test('avisa quando uma nova versão está pronta e some em "Depois"', async () =
   await expect(banner.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
 
   // Não aparece nos prints do Modo Vitrine.
-  await page.click('#view-catalogo [data-action="toggle-vitrine"]');
+  await fromSettings(page, 'toggle-vitrine');
   await expect(banner).toBeHidden();
   await page.click('button.vitrine-only.sm\\:inline-flex');
   await expect(banner).toBeVisible();
@@ -298,4 +304,71 @@ test('avisa quando uma nova versão está pronta e some em "Depois"', async () =
   await expect(banner).toBeHidden(); // já dispensada nesta sessão
   await announce('1.3.0');
   await expect(banner).toContainText('v1.3.0');
+});
+
+test('menu de Configurações reúne backup, Modo Vitrine e Sobre', async () => {
+  const button = page.locator('#settings-menu-btn');
+  const panel = page.locator('#settings-menu-panel');
+  // Os botões saíram do topo e da barra do catálogo.
+  await expect(page.locator('header [data-action="export-backup"]:visible')).toHaveCount(0);
+  await expect(page.locator('#view-catalogo [data-action="toggle-vitrine"]')).toHaveCount(0);
+  await expect(panel).toBeHidden();
+
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  await expect(panel.getByRole('menuitem')).toHaveText([/Exportar Backup/, /Importar Backup/, /Modo Vitrine/, /Sobre o app/]);
+  await expect(panel.getByRole('menuitem').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(panel.getByRole('menuitem').nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(panel.getByRole('menuitem').last()).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+
+  await button.click();
+  await page.mouse.click(700, 500); // clique fora fecha
+  await expect(panel).toBeHidden();
+
+  // Modo Vitrine pode ser ligado de outra aba: volta para o catálogo.
+  await page.click('[data-tab="pedidos"]');
+  await fromSettings(page, 'toggle-vitrine');
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#view-catalogo')).toBeVisible();
+  await expect(page.locator('nav[aria-label="Abas principais"]')).toBeHidden();
+  await expect(page.locator('#settings-menu-btn')).toBeHidden();
+  await page.click('button.vitrine-only.sm\\:inline-flex');
+  await expect(page.locator('#settings-menu-btn')).toBeVisible();
+});
+
+test('Sobre mostra a versão instalada do app', async () => {
+  const { version } = JSON.parse(readFileSync(join(PROJECT, 'package.json'), 'utf-8')) as { version: string };
+  const modal = page.locator('#modal-about');
+  await expect(modal).toBeHidden();
+
+  await fromSettings(page, 'open-about');
+  await expect(modal).toBeVisible();
+  await expect(page.locator('#about-title')).toHaveText('nessadaia Maker 3D');
+  await expect(page.locator('#about-version')).toHaveText(`Versão ${version}`);
+  await expect(page.locator('#about-runtime')).toContainText('Electron 45');
+  // Fora do instalador a atualização automática fica desligada.
+  await expect(page.locator('#about-update-status')).toContainText('desligada');
+  await page.screenshot({ path: test.info().outputPath('sobre.png') });
+
+  // A situação acompanha o processo principal enquanto a tela está aberta.
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0]!.webContents.send('updates:event:status-changed', { state: 'ready', version: '9.9.9' })
+  );
+  await expect(page.locator('#about-update-status')).toContainText('A versão 9.9.9 já foi baixada');
+
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await fromSettings(page, 'open-about');
+  await page.click('#about-close-btn');
+  await expect(modal).toBeHidden();
+  await fromSettings(page, 'open-about');
+  await page.mouse.click(10, 10); // fundo escuro
+  await expect(modal).toBeHidden();
 });

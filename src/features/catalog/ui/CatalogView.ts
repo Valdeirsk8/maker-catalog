@@ -3,6 +3,7 @@ import { confirmAction } from '@shared/ui/confirmDialog';
 import { byId, delegate, escapeHtml, inputValue } from '@shared/ui/dom';
 import { notifyDataChanged } from '@shared/ui/events';
 import { formatBRL } from '@shared/ui/format';
+import { switchTab } from '@shared/ui/tabs';
 import { attempt, showToast } from '@shared/ui/toast';
 import type { ProductDTO } from '../application/CatalogService';
 import type { ProductCategory } from '../domain/ProductCategory';
@@ -162,6 +163,9 @@ export class CatalogView {
   private toggleVitrine(): void {
     document.body.classList.toggle('vitrine-mode');
     if (document.body.classList.contains('vitrine-mode')) {
+      // O Modo Vitrine fica no menu de Configurações: pode ser ligado de qualquer aba.
+      switchTab('catalogo');
+      window.scrollTo({ top: 0 });
       showToast('Modo Vitrine ativado! Tire print da tela para postar no Stories.', 'amber');
     }
   }
