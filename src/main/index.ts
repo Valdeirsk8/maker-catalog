@@ -1,7 +1,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, Menu, shell } from 'electron';
-import { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
+import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
+import { ElectronLogLogger } from '@shared/infrastructure/ElectronLogLogger';
+import { DatabaseNewerThanAppError, MigrationFailedError } from '@shared/infrastructure/sqlite/Migrator';
+import { DatabaseCorruptedError, SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
 import { SystemClock } from '@shared/infrastructure/SystemClock';
 import { UuidGenerator } from '@shared/infrastructure/UuidGenerator';
 import { ElectronBackupFiles } from '@features/backup/infrastructure/ElectronBackupFiles';
@@ -23,6 +25,54 @@ function resolveDataDir(): string {
     app.setPath('userData', custom);
   }
   return app.getPath('userData');
+}
+
+/**
+ * Abre o banco e aplica as migrações. Se não der, explica o motivo e fecha o app
+ * sem tocar nos dados (a migração que falhou foi desfeita e há uma cópia de segurança).
+ */
+function openDatabase(dataDir: string, logger: ElectronLogLogger): SqliteDatabase | null {
+  const file = join(dataDir, 'nessadaia.db');
+  try {
+    const db = SqliteDatabase.open(file, {
+      backupDir: join(dataDir, 'backups'),
+      log: (message) => logger.info(message)
+    });
+    const report = db.migrationReport;
+    logger.info(
+      report.applied.length > 0
+        ? `Banco atualizado da versão ${report.from} para ${report.to}: ${report.applied.join(', ')}.`
+        : `Banco aberto na versão ${report.to}.`
+    );
+    return db;
+  } catch (error) {
+    logger.error(`Falha ao abrir o banco ${file}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+    dialog.showErrorBox('nessadaia Maker 3D', databaseErrorMessage(error, file));
+    return null;
+  }
+}
+
+function databaseErrorMessage(error: unknown, file: string): string {
+  if (error instanceof DatabaseNewerThanAppError) {
+    return [
+      'Os dados foram salvos por uma versão mais nova do nessadaia Maker 3D.',
+      'Instale a versão mais recente do app para continuar. Nenhum dado foi alterado.'
+    ].join('\n\n');
+  }
+  if (error instanceof MigrationFailedError) {
+    return [
+      'Não foi possível atualizar o banco de dados para esta versão. Seus dados não foram alterados.',
+      ...(error.backupPath ? [`Cópia de segurança feita antes da atualização:\n${error.backupPath}`] : []),
+      `Detalhe: ${error.message}`
+    ].join('\n\n');
+  }
+  if (error instanceof DatabaseCorruptedError) {
+    return [
+      `O arquivo de dados está danificado e não pode ser aberto:\n${file}`,
+      'Na pasta "backups", ao lado dele, ficam as cópias de segurança automáticas. Você também pode usar "Importar Backup" com um arquivo .json exportado.'
+    ].join('\n\n');
+  }
+  return [`Não foi possível abrir os dados do app:\n${file}`, `Detalhe: ${error instanceof Error ? error.message : String(error)}`].join('\n\n');
 }
 
 function createWindow(): BrowserWindow {
@@ -81,7 +131,14 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     const dataDir = resolveDataDir();
-    const db = SqliteDatabase.open(join(dataDir, 'nessadaia.db'));
+    const logger = new ElectronLogLogger();
+    logger.info(`nessadaia Maker 3D ${app.getVersion()} iniciando.`);
+
+    const db = openDatabase(dataDir, logger);
+    if (!db) {
+      app.exit(1);
+      return;
+    }
     const application = createApplication(db, {
       clock: new SystemClock(),
       ids: new UuidGenerator(),

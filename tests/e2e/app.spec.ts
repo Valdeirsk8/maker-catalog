@@ -1,7 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { initialSchema } from '../../src/shared/infrastructure/sqlite/migrations/0001_initial_schema';
 
 const PROJECT = join(__dirname, '..', '..');
 const brl = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
@@ -232,4 +234,35 @@ test('exporta e importa backup compatível com o protótipo web', async () => {
   await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(1);
   await expect(page.locator('#badge-pedidos-abertos')).toHaveText('0');
   await expect(page.locator('#btn-clear-demo')).toBeHidden();
+});
+
+test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma cópia', async () => {
+  await app.close();
+  rmSync(dataDir, { recursive: true, force: true });
+  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+
+  // Banco exatamente como a versão 1.0.0 deixava, com um produto da usuária.
+  const v1 = new DatabaseSync(join(dataDir, 'nessadaia.db'));
+  initialSchema.up(v1);
+  v1.exec(`PRAGMA user_version = 1;
+    INSERT INTO app_settings (key, value) VALUES ('initialized', 'true'), ('is_demo', 'false');
+    INSERT INTO products (id, name, category, price_cents, description, position)
+      VALUES ('p1', 'Vaso Geométrico Sob Medida', 'Decoração', 4590, 'Feito sob medida', 1);`);
+  v1.close();
+
+  ({ app, page } = await launch(dataDir));
+  await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(1);
+  await expect(page.locator('#catalog-grid')).toContainText('Vaso Geométrico Sob Medida');
+  await expect(page.locator('#catalog-grid')).toContainText('R$ 45,90');
+  await app.close();
+
+  expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
+  const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
+  expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([{ version: 1 }, { version: 2 }]);
+  db.close();
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 2');
+
+  ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
+  expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
 });

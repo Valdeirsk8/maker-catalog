@@ -1,0 +1,195 @@
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { MIGRATIONS, type Migration } from './migrations';
+import { DatabaseNewerThanAppError, MigrationFailedError, Migrator } from './Migrator';
+import { DatabaseCorruptedError, SqliteDatabase } from './SqliteDatabase';
+
+const at = (iso: string) => () => new Date(iso);
+const version = (db: DatabaseSync) => Migrator.currentVersion(db);
+const tables = (db: DatabaseSync) =>
+  (db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name").all() as { name: string }[]).map((t) => t.name);
+
+/** Cria um banco exatamente como a versão 1.0.0 do app deixava (só a migração 1), com dados. */
+function createV1Database(path: string): void {
+  const db = new DatabaseSync(path);
+  db.exec('PRAGMA journal_mode = WAL');
+  MIGRATIONS[0]!.up(db);
+  db.exec('PRAGMA user_version = 1');
+  db.exec(`INSERT INTO products (id, name, category, price_cents, position) VALUES ('p1', 'Chaveiro', 'Chaveiros', 1250, 1)`);
+  db.exec(`INSERT INTO app_settings (key, value) VALUES ('initialized', 'true')`);
+  db.close();
+}
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'nessadaia-migrator-'));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('Lista de migrações', () => {
+  it('é sequencial, sem buracos e com nomes únicos', () => {
+    expect(() => Migrator.validate(MIGRATIONS)).not.toThrow();
+    expect(MIGRATIONS.map((m) => m.version)).toEqual(MIGRATIONS.map((_, i) => i + 1));
+  });
+
+  it('rejeita versões fora de ordem ou nomes repetidos', () => {
+    const m = (version: number, name: string): Migration => ({ version, name, up: () => undefined });
+    expect(() => Migrator.validate([m(1, 'a'), m(3, 'b')])).toThrow('esperada a versão 2');
+    expect(() => Migrator.validate([m(1, 'a'), m(2, 'a')])).toThrow('repetido');
+    expect(() => Migrator.validate([m(1, 'Com Espaço')])).toThrow('inválido');
+  });
+});
+
+describe('Migrator', () => {
+  it('cria o banco do zero com todas as migrações e registra o histórico', () => {
+    const db = new DatabaseSync(':memory:');
+    const report = new Migrator(MIGRATIONS).migrate(db, { now: at('2026-12-02T10:00:00.000Z') });
+
+    expect(report).toEqual({ from: 0, to: MIGRATIONS.length, applied: ['1_initial_schema', '2_migration_history'], backupPath: undefined });
+    expect(version(db)).toBe(MIGRATIONS.length);
+    expect(db.prepare('SELECT version, name, applied_at FROM schema_migrations ORDER BY version').all()).toEqual([
+      { version: 1, name: 'initial_schema', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 2, name: 'migration_history', applied_at: '2026-12-02T10:00:00.000Z' }
+    ]);
+  });
+
+  it('atualiza um banco da versão 1.0.0 preservando os dados e faz cópia de segurança antes', () => {
+    const file = join(dir, 'nessadaia.db');
+    createV1Database(file);
+
+    const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
+    expect(db.migrationReport).toMatchObject({ from: 1, to: 2, applied: ['2_migration_history'] });
+    expect(db.schemaVersion).toBe(2);
+    expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
+    expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
+      { version: 1, applied_at: null },
+      { version: 2, applied_at: '2026-12-02T10:00:00.000Z' }
+    ]);
+    db.close();
+
+    // A cópia é um banco SQLite íntegro, ainda na versão 1 e com os dados.
+    const backupPath = db.migrationReport.backupPath!;
+    expect(backupPath).toBe(join(dir, 'backups', 'pre-migration-2026-12-02T10-00-00-000Z-v1.db'));
+    const copy = new DatabaseSync(backupPath, { readOnly: true });
+    expect(version(copy)).toBe(1);
+    expect(copy.prepare('SELECT COUNT(*) AS n FROM products').get()).toEqual({ n: 1 });
+    copy.close();
+  });
+
+  it('não faz nada (nem cópia) quando o banco já está atualizado', () => {
+    const file = join(dir, 'nessadaia.db');
+    SqliteDatabase.open(file, { backupDir: join(dir, 'backups') }).close();
+    const again = SqliteDatabase.open(file, { backupDir: join(dir, 'backups') });
+    expect(again.migrationReport).toEqual({ from: MIGRATIONS.length, to: MIGRATIONS.length, applied: [] });
+    again.close();
+    expect(readdirSync(dir)).not.toContain('backups');
+  });
+
+  it('desfaz a migração que falhou e mantém o banco na versão anterior', () => {
+    const file = join(dir, 'nessadaia.db');
+    createV1Database(file);
+    const broken: Migration = {
+      version: 2,
+      name: 'broken',
+      up(db) {
+        db.exec('ALTER TABLE products ADD COLUMN stock INTEGER');
+        db.exec('INSERT INTO tabela_inexistente VALUES (1)');
+      }
+    };
+
+    const db = new DatabaseSync(file);
+    let failure: unknown;
+    try {
+      new Migrator([MIGRATIONS[0]!, broken]).migrate(db, { backupDir: join(dir, 'backups') });
+    } catch (error) {
+      failure = error;
+    }
+    expect(failure).toBeInstanceOf(MigrationFailedError);
+    expect((failure as MigrationFailedError).message).toContain('migração 2 (broken)');
+    expect((failure as MigrationFailedError).backupPath).toMatch(/pre-migration-.*-v1\.db$/);
+    expect(version(db)).toBe(1);
+    const columns = (db.prepare("SELECT name FROM pragma_table_info('products')").all() as { name: string }[]).map((c) => c.name);
+    expect(columns).not.toContain('stock');
+    expect(db.prepare('SELECT COUNT(*) AS n FROM products').get()).toEqual({ n: 1 });
+    db.close();
+  });
+
+  it('aplica em ordem as migrações que já passaram e para na que falhou', () => {
+    const db = new DatabaseSync(':memory:');
+    const failing: Migration = { version: 3, name: 'failing', up: () => { throw new Error('boom'); } };
+    expect(() => new Migrator([...MIGRATIONS.slice(0, 2), failing]).migrate(db)).toThrow(MigrationFailedError);
+    expect(version(db)).toBe(2);
+    expect(tables(db)).toContain('schema_migrations');
+  });
+
+  it('recusa abrir um banco gravado por uma versão mais nova do app', () => {
+    const file = join(dir, 'nessadaia.db');
+    const future = new DatabaseSync(file);
+    future.exec(`PRAGMA user_version = ${MIGRATIONS.length + 1}`);
+    future.close();
+
+    expect(() => SqliteDatabase.open(file)).toThrow(DatabaseNewerThanAppError);
+    const db = new DatabaseSync(file);
+    expect(version(db)).toBe(MIGRATIONS.length + 1); // intocado
+    db.close();
+  });
+
+  it('confere as chaves estrangeiras antes de confirmar a migração', () => {
+    const db = new DatabaseSync(':memory:');
+    const withFk: Migration = {
+      version: 1,
+      name: 'with_fk',
+      up(d) {
+        d.exec('CREATE TABLE parent (id INTEGER PRIMARY KEY)');
+        d.exec('CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES parent (id))');
+        d.exec('INSERT INTO child VALUES (1, 999)');
+      }
+    };
+    expect(() => new Migrator([withFk]).migrate(db)).toThrow(/referência\(s\) inválida/);
+    expect(tables(db)).toEqual([]);
+  });
+
+  it('mantém só as últimas cópias de segurança', () => {
+    const backups = join(dir, 'backups');
+    for (let day = 1; day <= 7; day++) {
+      const file = join(dir, `db${day}.db`);
+      createV1Database(file);
+      SqliteDatabase.open(file, { backupDir: backups, keepBackups: 3, now: at(`2026-11-0${day}T08:00:00.000Z`) }).close();
+    }
+    expect(readdirSync(backups)).toEqual([
+      'pre-migration-2026-11-05T08-00-00-000Z-v1.db',
+      'pre-migration-2026-11-06T08-00-00-000Z-v1.db',
+      'pre-migration-2026-11-07T08-00-00-000Z-v1.db'
+    ]);
+  });
+});
+
+describe('Abertura do banco', () => {
+  it('detecta um arquivo danificado e não o altera', () => {
+    const file = join(dir, 'nessadaia.db');
+    writeFileSync(file, 'isto não é um banco SQLite'.repeat(200));
+    expect(() => SqliteDatabase.open(file)).toThrow();
+  });
+
+  it('detecta corrupção interna com o quick_check', () => {
+    const file = join(dir, 'nessadaia.db');
+    createV1Database(file);
+    const db = new DatabaseSync(file);
+    db.exec('PRAGMA journal_mode = DELETE');
+    const insert = db.prepare(`INSERT INTO orders VALUES (?, 'Cliente', '', 'Peça', 1, 100, '2026-01-01', 'a', 'b', ?, ?)`);
+    for (let i = 0; i < 400; i++) insert.run(`o${i}`, 'x'.repeat(200), i);
+    const pageSize = (db.prepare('PRAGMA page_size').get() as { page_size: number }).page_size;
+    const { rootpage } = db.prepare("SELECT rootpage FROM sqlite_master WHERE name = 'idx_orders_due_date'").get() as { rootpage: number };
+    db.close();
+
+    // Estraga a página raiz de um índice, mantendo o cabeçalho do arquivo e da página.
+    const bytes = readFileSync(file);
+    bytes.fill(0xff, (rootpage - 1) * pageSize + 12, rootpage * pageSize);
+    writeFileSync(file, bytes);
+
+    expect(() => SqliteDatabase.open(file)).toThrow(DatabaseCorruptedError);
+  });
+});

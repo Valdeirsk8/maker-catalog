@@ -1,8 +1,19 @@
 import { DatabaseSync } from 'node:sqlite';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import { MIGRATIONS } from './migrations';
+import { Migrator, type MigrationOptions, type MigrationReport } from './Migrator';
 
 export type SqlValue = string | number | null;
+
+/** O arquivo do banco não passou na verificação de integridade do SQLite. */
+export class DatabaseCorruptedError extends Error {
+  constructor(readonly details: string) {
+    super(`O banco de dados está danificado: ${details}`);
+    this.name = 'DatabaseCorruptedError';
+  }
+}
+
+export type OpenOptions = Pick<MigrationOptions, 'backupDir' | 'keepBackups' | 'now' | 'log'>;
 
 /**
  * Adaptador fino sobre o SQLite embutido no Node/Electron (`node:sqlite`).
@@ -11,31 +22,40 @@ export type SqlValue = string | number | null;
 export class SqliteDatabase implements UnitOfWork {
   private depth = 0;
 
-  private constructor(private readonly db: DatabaseSync) {}
+  private constructor(
+    private readonly db: DatabaseSync,
+    readonly migrationReport: MigrationReport
+  ) {}
 
-  /** Abre (ou cria) o banco e aplica as migrações pendentes. Use ':memory:' em testes. */
-  static open(filePath: string): SqliteDatabase {
+  /**
+   * Abre (ou cria) o banco, confere a integridade e aplica as migrações pendentes.
+   * Use ':memory:' em testes.
+   */
+  static open(filePath: string, options: OpenOptions = {}): SqliteDatabase {
     const db = new DatabaseSync(filePath);
-    if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
-    db.exec('PRAGMA foreign_keys = ON;');
-    const database = new SqliteDatabase(db);
-    database.migrate();
-    return database;
+    try {
+      if (filePath !== ':memory:') {
+        db.exec('PRAGMA journal_mode = WAL');
+        db.exec('PRAGMA synchronous = NORMAL'); // seguro com WAL e bem mais rápido
+        db.exec('PRAGMA busy_timeout = 5000');
+        assertIntegrity(db);
+      }
+      const report = new Migrator(MIGRATIONS).migrate(db, options);
+      db.exec('PRAGMA foreign_keys = ON');
+      return new SqliteDatabase(db, report);
+    } catch (error) {
+      db.close();
+      throw error;
+    }
+  }
+
+  /** Versão do esquema que este app sabe usar (a da última migração). */
+  static get latestSchemaVersion(): number {
+    return MIGRATIONS.length;
   }
 
   get schemaVersion(): number {
-    const row = this.db.prepare('PRAGMA user_version').get() as { user_version: number };
-    return row.user_version;
-  }
-
-  private migrate(): void {
-    const current = this.schemaVersion;
-    for (let version = current; version < MIGRATIONS.length; version++) {
-      this.run(() => {
-        this.db.exec(MIGRATIONS[version]!);
-        this.db.exec(`PRAGMA user_version = ${version + 1}`);
-      });
-    }
+    return Migrator.currentVersion(this.db);
   }
 
   all<T>(sql: string, ...params: SqlValue[]): T[] {
@@ -67,7 +87,19 @@ export class SqliteDatabase implements UnitOfWork {
     }
   }
 
+  /** Fecha o banco. `PRAGMA optimize` ao fechar é a recomendação do SQLite para manter as estatísticas em dia. */
   close(): void {
-    this.db.close();
+    if (!this.db.isOpen) return;
+    try {
+      this.db.exec('PRAGMA optimize');
+    } finally {
+      this.db.close();
+    }
   }
+}
+
+function assertIntegrity(db: DatabaseSync): void {
+  const rows = db.prepare('PRAGMA quick_check').all() as { quick_check: string }[];
+  const problems = rows.map((r) => r.quick_check).filter((r) => r !== 'ok');
+  if (problems.length > 0) throw new DatabaseCorruptedError(problems.slice(0, 3).join('; '));
 }
