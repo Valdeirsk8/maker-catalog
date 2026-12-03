@@ -266,3 +266,36 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
 });
+
+test('avisa quando uma nova versão está pronta e some em "Depois"', async () => {
+  // Fora do instalador a atualização fica desativada; simulamos o aviso do processo principal.
+  expect(await page.evaluate(() => window.nessadaia.updates.status())).toEqual({ state: 'disabled' });
+  const announce = (version: string) =>
+    app.evaluate(({ BrowserWindow }, v) => {
+      BrowserWindow.getAllWindows()[0]!.webContents.send('updates:event:status-changed', { state: 'ready', version: v });
+    }, version);
+  const banner = page.locator('#update-banner');
+
+  await expect(banner).toBeHidden();
+  await announce('1.2.0');
+  await expect(banner).toBeVisible();
+  await expect(banner).toContainText('Nova versão pronta v1.2.0');
+
+  // "Atualizar agora" passa pelo processo principal, que recusa: aqui não há nada baixado de verdade.
+  await banner.getByRole('button', { name: 'Atualizar agora' }).click();
+  await expect(page.locator('#toast-container')).toContainText('Nenhuma atualização pronta para instalar.');
+  await expect(banner.getByRole('button', { name: 'Atualizar agora' })).toBeEnabled();
+
+  // Não aparece nos prints do Modo Vitrine.
+  await page.click('#view-catalogo [data-action="toggle-vitrine"]');
+  await expect(banner).toBeHidden();
+  await page.click('button.vitrine-only.sm\\:inline-flex');
+  await expect(banner).toBeVisible();
+
+  await banner.getByRole('button', { name: 'Depois' }).click();
+  await expect(banner).toBeHidden();
+  await announce('1.2.0');
+  await expect(banner).toBeHidden(); // já dispensada nesta sessão
+  await announce('1.3.0');
+  await expect(banner).toContainText('v1.3.0');
+});

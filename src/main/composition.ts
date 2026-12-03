@@ -1,5 +1,7 @@
 import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
+import type { Logger } from '@shared/application/Logger';
+import type { Scheduler } from '@shared/application/Scheduler';
 import type { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
 import { CatalogFacade } from '@features/catalog/application/CatalogFacade';
 import { SqliteProductRepository } from '@features/catalog/infrastructure/SqliteProductRepository';
@@ -15,6 +17,8 @@ import type { BackupFilePort } from '@features/backup/application/BackupService'
 import { BackupTranslator } from '@features/backup/application/BackupTranslator';
 import { DataStore } from '@features/backup/application/DataStore';
 import { SqliteAppStateRepository } from '@features/backup/infrastructure/SqliteAppStateRepository';
+import { UpdatesFacade } from '@features/updates/application/UpdatesFacade';
+import type { UpdaterPort, UpdateStatusPublisher } from '@features/updates/application/UpdatesService';
 
 export interface PlatformAdapters {
   clock: Clock;
@@ -23,6 +27,10 @@ export interface PlatformAdapters {
   externalLinks: ExternalLinkPort;
   imageFiles: ImageFilePort;
   backupFiles: BackupFilePort;
+  updater: UpdaterPort;
+  updateStatus: UpdateStatusPublisher;
+  scheduler: Scheduler;
+  logger: Logger;
 }
 
 /**
@@ -43,7 +51,8 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
     cashflow: new CashFlowFacade(transactions, platform.ids, platform.clock),
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),
-    backup: new BackupFacade(store, new BackupTranslator(platform.ids), platform.backupFiles, appState, platform.clock)
+    backup: new BackupFacade(store, new BackupTranslator(platform.ids), platform.backupFiles, appState, platform.clock),
+    updates: new UpdatesFacade(platform.updater, platform.updateStatus, platform.scheduler, platform.logger)
   };
 }
 

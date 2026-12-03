@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
-import { FixedClock, SequentialIdGenerator } from '@shared/testing/doubles';
+import { FixedClock, ManualScheduler, MemoryLogger, SequentialIdGenerator } from '@shared/testing/doubles';
 import { createApplication, type Application } from '../../../main/composition';
 
 /** Backup exportado pela versão web (localStorage) — formato que a usuária já possui. */
@@ -31,7 +31,11 @@ function setup() {
     backupFiles: {
       save: async (name, content) => (saved.push({ name, content }), `C:/${name}`),
       open: async () => toOpen
-    }
+    },
+    updater: { enabled: false, check: async () => {}, installAndRestart: () => {}, onEvent: () => {} },
+    updateStatus: { publish: () => {} },
+    scheduler: new ManualScheduler(),
+    logger: new MemoryLogger()
   });
   return { app, saved, willOpen: (json: string | null) => (toOpen = json) };
 }

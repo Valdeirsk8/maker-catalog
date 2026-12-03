@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import { ElectronLogLogger } from '@shared/infrastructure/ElectronLogLogger';
+import { TimerScheduler } from '@shared/infrastructure/TimerScheduler';
 import { DatabaseNewerThanAppError, MigrationFailedError } from '@shared/infrastructure/sqlite/Migrator';
 import { DatabaseCorruptedError, SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
 import { SystemClock } from '@shared/infrastructure/SystemClock';
@@ -12,6 +13,8 @@ import {
   ElectronExternalLinks,
   ElectronImageFiles
 } from '@features/sharing/infrastructure/ElectronSharingAdapters';
+import { ElectronAutoUpdater } from '@features/updates/infrastructure/ElectronAutoUpdater';
+import { ElectronUpdateStatusPublisher } from '@features/updates/infrastructure/ElectronUpdateStatusPublisher';
 import { createApplication } from './composition';
 import { registerIpc } from './registerIpc';
 
@@ -145,13 +148,18 @@ if (!app.requestSingleInstanceLock()) {
       clipboard: new ElectronClipboard(),
       externalLinks: new ElectronExternalLinks(),
       imageFiles: new ElectronImageFiles(),
-      backupFiles: new ElectronBackupFiles()
+      backupFiles: new ElectronBackupFiles(),
+      updater: new ElectronAutoUpdater(logger.target),
+      updateStatus: new ElectronUpdateStatusPublisher(),
+      scheduler: new TimerScheduler(),
+      logger
     });
     application.backup.seedDemoOnFirstRun();
     registerIpc(ipcMain, application);
 
     if (!isDev) Menu.setApplicationMenu(null);
     createWindow();
+    application.updates.start();
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

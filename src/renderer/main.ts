@@ -15,6 +15,7 @@ import { ProductModal } from '@features/catalog/ui/ProductModal';
 import { OrderModal } from '@features/orders/ui/OrderModal';
 import { OrdersView } from '@features/orders/ui/OrdersView';
 import { PricingView } from '@features/pricing/ui/PricingView';
+import { UpdateBanner } from '@features/updates/ui/UpdateBanner';
 
 /** Composição da interface: cria as telas de cada feature e conecta as interações entre elas. */
 function bootstrap(): void {
@@ -32,10 +33,11 @@ function bootstrap(): void {
     void productModal.open(null, draft);
   });
   const backup = new BackupActions();
+  const updateBanner = new UpdateBanner();
 
   initConfirmDialog();
   initTabs();
-  [productModal, catalog, orderModal, orders, cashflow, pricing, backup].forEach((part) => part.init());
+  [productModal, catalog, orderModal, orders, cashflow, pricing, backup, updateBanner].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

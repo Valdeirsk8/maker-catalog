@@ -5,6 +5,8 @@ import type { CashFlowService } from '@features/cashflow/application/CashFlowSer
 import type { PricingService } from '@features/pricing/application/PricingService';
 import type { SharingService } from '@features/sharing/application/SharingService';
 import type { BackupService } from '@features/backup/application/BackupService';
+import type { UpdatesService } from '@features/updates/application/UpdatesService';
+import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
 
 /** API exposta pela ponte segura (contextBridge) em `window.nessadaia`. */
 export interface NessadaiaApi {
@@ -14,4 +16,8 @@ export interface NessadaiaApi {
   pricing: AsyncService<PricingService>;
   sharing: AsyncService<SharingService>;
   backup: AsyncService<BackupService>;
+  updates: AsyncService<UpdatesService> & {
+    /** Avisa quando a situação da atualização muda. Devolve a função que cancela o aviso. */
+    onStatusChanged(listener: (status: UpdateStatus) => void): () => void;
+  };
 }

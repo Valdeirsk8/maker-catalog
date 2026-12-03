@@ -1,3 +1,5 @@
+import type { Logger } from '@shared/application/Logger';
+import type { Scheduler } from '@shared/application/Scheduler';
 import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
@@ -28,5 +30,36 @@ export class SequentialIdGenerator implements IdGenerator {
 export class ImmediateUnitOfWork implements UnitOfWork {
   run<T>(work: () => T): T {
     return work();
+  }
+}
+
+/** Agendador manual: guarda as tarefas e só as executa quando o teste manda. */
+export class ManualScheduler implements Scheduler {
+  readonly once: { delayMs: number; task: () => void }[] = [];
+  readonly repeating: { intervalMs: number; task: () => void }[] = [];
+  after(delayMs: number, task: () => void): void {
+    this.once.push({ delayMs, task });
+  }
+  every(intervalMs: number, task: () => void): void {
+    this.repeating.push({ intervalMs, task });
+  }
+  runOnce(): void {
+    this.once.splice(0).forEach((t) => t.task());
+  }
+  tick(): void {
+    this.repeating.forEach((t) => t.task());
+  }
+}
+
+export class MemoryLogger implements Logger {
+  readonly lines: string[] = [];
+  info(message: string): void {
+    this.lines.push(`info: ${message}`);
+  }
+  warn(message: string): void {
+    this.lines.push(`warn: ${message}`);
+  }
+  error(message: string): void {
+    this.lines.push(`error: ${message}`);
   }
 }
