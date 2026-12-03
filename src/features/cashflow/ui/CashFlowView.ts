@@ -31,15 +31,20 @@ export class CashFlowView {
     delegate(byId('cash-history-tbody'), 'click', '[data-tx-delete]', (btn) => void this.remove(btn.dataset.txDelete!));
   }
 
+  /** Preenche a lista de categorias do tipo marcado, mantendo a escolhida se ela ainda existir. */
   private async loadCategories(): Promise<void> {
     const categories = await attempt(() => api.cashflow.categories(selectedType()));
     if (!categories) return;
-    byId('tx-category').innerHTML = categories
+    const select = byId<HTMLSelectElement>('tx-category');
+    const previous = select.value;
+    select.innerHTML = categories
       .map((c) => `<option value="${escapeHtml(c.value)}">${escapeHtml(c.label)}</option>`)
       .join('');
+    if (categories.some((c) => c.value === previous)) select.value = previous;
   }
 
   async render(): Promise<void> {
+    void this.loadCategories(); // as categorias podem ter mudado no cadastro ou num backup
     const filter: CashFlowFilter = {
       month: inputValue('cash-filter-month'),
       type: inputValue('cash-filter-type') as CashFlowFilter['type']

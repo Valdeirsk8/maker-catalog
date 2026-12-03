@@ -7,6 +7,9 @@ let expensesChart: Chart | null = null;
 
 const TITLE_FONT = { size: 12, family: 'Inter', weight: 700 } as const;
 
+/** Cores das fatias; repetem em ciclo quando há mais categorias que cores. */
+const EXPENSE_COLORS = ['#6366F1', '#F59E0B', '#EC4899', '#14B8A6', '#8B5CF6', '#0EA5E9', '#84CC16', '#F97316', '#64748B', '#D946EF'];
+
 /** Gráfico de barras (entradas x saídas) e rosca (gastos por categoria). */
 export function renderCashCharts(totalIn: number, totalOut: number, expenses: { category: string; amount: number }[]): void {
   const balanceCanvas = document.getElementById('chart-cash-balance') as HTMLCanvasElement | null;
@@ -41,7 +44,7 @@ export function renderCashCharts(totalIn: number, totalOut: number, expenses: { 
       datasets: [
         {
           data: hasExpenses ? expenses.map((e) => e.amount) : [1],
-          backgroundColor: hasExpenses ? ['#6366F1', '#F59E0B', '#EC4899', '#14B8A6', '#8B5CF6'] : ['#E2E8F0'],
+          backgroundColor: hasExpenses ? expenses.map((_, i) => EXPENSE_COLORS[i % EXPENSE_COLORS.length]!) : ['#E2E8F0'],
           borderWidth: 2,
           borderColor: '#FFFFFF'
         }

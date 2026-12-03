@@ -20,7 +20,10 @@ export function initConfirmDialog(): void {
   byId('confirm-ok-btn').addEventListener('click', () => close(true));
   byId('confirm-cancel-btn').addEventListener('click', () => close(false));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && pending) close(false);
+    if (e.key === 'Escape' && pending) {
+      e.preventDefault(); // os modais por baixo não devem fechar junto
+      close(false);
+    }
   });
 }
 

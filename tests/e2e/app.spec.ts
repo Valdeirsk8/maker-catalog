@@ -178,6 +178,85 @@ test('fluxo de caixa: lançamento manual, filtros e exclusão', async () => {
   await expect(page.locator('#cash-history-tbody tr')).toHaveCount(4);
 });
 
+test('cadastra, renomeia e exclui categorias financeiras; as padrão ficam protegidas', async () => {
+  const modal = page.locator('#modal-cash-categories');
+  const list = page.locator('#cash-categories-list');
+  const row = (name: string) => list.locator('li', { hasText: name });
+
+  // Abre pelo atalho do lançamento rápido, já na aba do tipo marcado (Saída).
+  await page.click('[data-tab="caixa"]');
+  await page.click('label:has(input[value="saida"])');
+  await page.click('#tx-form [data-action="open-cash-categories"]');
+  await expect(modal).toBeVisible();
+  await expect(page.locator('input[name="category-type"][value="saida"]')).toBeChecked();
+  await expect(list.locator('li')).toHaveCount(4);
+  await expect(row('Filamento PLA/PETG')).toContainText('Padrão');
+  await expect(row('Filamento PLA/PETG')).toContainText('1 lançamento');
+  await expect(row('Filamento PLA/PETG').locator('[data-category-delete]')).toHaveCount(0);
+
+  await page.fill('#cash-category-name', 'Frete');
+  await page.click('#cash-category-form button[type="submit"]');
+  await expect(page.locator('#toast-container')).toContainText('Categoria "Frete" cadastrada!');
+  await expect(list.locator('li')).toHaveCount(5);
+  await page.fill('#cash-category-name', 'energia / outros');
+  await page.press('#cash-category-name', 'Enter');
+  await expect(page.locator('#toast-container')).toContainText('Já existe a categoria de saída "Energia / Outros"');
+
+  // A nova categoria já aparece no lançamento rápido.
+  await page.click('#cash-categories-close-btn');
+  await expect(modal).toBeHidden();
+  await expect(page.locator('#tx-category option')).toHaveCount(5);
+  await page.selectOption('#tx-category', 'Frete');
+  await page.fill('#tx-desc', 'Sedex cliente');
+  await page.fill('#tx-amount', '22.90');
+  await page.click('#tx-form button[type="submit"]');
+  await expect(page.locator('#cash-history-tbody tr', { hasText: 'Sedex cliente' })).toContainText('Frete');
+
+  // Renomear leva os lançamentos junto; Esc cancela a edição sem fechar o cadastro.
+  await fromSettings(page, 'open-cash-categories');
+  await page.click('label:has(input[name="category-type"][value="saida"])');
+  await row('Frete').locator('[data-category-edit]').click();
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeVisible();
+  await row('Frete').locator('[data-category-edit]').click();
+  await expect(list.locator('li:has(form)')).toContainText('1 lançamento também passará a usar o novo nome.');
+  await expect(list.locator('form input')).toHaveValue('Frete');
+  await list.locator('form input').fill('Frete / Correios');
+  await list.locator('form button[type="submit"]').click();
+  await expect(row('Frete / Correios')).toContainText('1 lançamento');
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await expect(page.locator('#cash-history-tbody tr', { hasText: 'Sedex cliente' })).toContainText('Frete / Correios');
+
+  // Categorias de entrada ficam na outra aba.
+  await fromSettings(page, 'open-cash-categories');
+  await page.click('label:has(input[name="category-type"][value="entrada"])');
+  await expect(list.locator('li')).toHaveCount(3);
+  await page.fill('#cash-category-name', 'Aulas de Modelagem');
+  await page.click('#cash-category-form button[type="submit"]');
+  await expect(row('Aulas de Modelagem')).toBeVisible();
+
+  // Excluir pede confirmação; Esc fecha só a confirmação.
+  await page.click('label:has(input[name="category-type"][value="saida"])');
+  await row('Frete / Correios').locator('[data-category-delete]').click();
+  await expect(page.locator('#confirm-message')).toContainText('1 lançamento continua no histórico com este nome.');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#modal-confirm')).toBeHidden();
+  await expect(modal).toBeVisible();
+  await row('Frete / Correios').locator('[data-category-delete]').click();
+  await page.click('#confirm-ok-btn');
+  await expect(list.locator('li')).toHaveCount(4);
+  await page.click('[data-action="close-cash-categories"]');
+  await expect(page.locator('#tx-category option')).toHaveCount(4);
+  await expect(page.locator('#cash-history-tbody tr', { hasText: 'Sedex cliente' })).toContainText('Frete / Correios');
+
+  // As categorias continuam depois de reiniciar.
+  await app.close();
+  ({ app, page } = await launch(dataDir));
+  await page.click('[data-tab="caixa"]');
+  await expect(page.locator('#tx-category option', { hasText: 'Aulas de Modelagem' })).toHaveCount(1);
+});
+
 test('calculadora reproduz o exemplo do manual e envia o preço ao catálogo', async () => {
   await page.click('[data-tab="calculadora"]');
   expect(brl(await page.locator('#res-suggested-price').textContent())).toBe('R$ 22,02');
@@ -264,10 +343,11 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 2 });
-  expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([{ version: 1 }, { version: 2 }]);
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
+  expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }]);
+  expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 2');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 3');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
@@ -316,7 +396,13 @@ test('menu de Configurações reúne backup, Modo Vitrine e Sobre', async () => 
 
   await button.click();
   await expect(button).toHaveAttribute('aria-expanded', 'true');
-  await expect(panel.getByRole('menuitem')).toHaveText([/Exportar Backup/, /Importar Backup/, /Modo Vitrine/, /Sobre o app/]);
+  await expect(panel.getByRole('menuitem')).toHaveText([
+    /Exportar Backup/,
+    /Importar Backup/,
+    /Modo Vitrine/,
+    /Categorias Financeiras/,
+    /Sobre o app/
+  ]);
   await expect(panel.getByRole('menuitem').first()).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(panel.getByRole('menuitem').nth(1)).toBeFocused();
