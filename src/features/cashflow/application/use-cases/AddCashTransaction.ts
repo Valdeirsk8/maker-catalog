@@ -1,7 +1,8 @@
 import type { IdGenerator } from '@shared/application/IdGenerator';
-import { DomainError } from '@shared/domain/DomainError';
+import { assertDomain, DomainError } from '@shared/domain/DomainError';
 import { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
+import type { CashCategoryRepository } from '../../domain/CashCategoryRepository';
 import { CashTransaction } from '../../domain/CashTransaction';
 import type { CashTransactionRepository } from '../../domain/CashTransactionRepository';
 import type { AddTransactionInput, CashTransactionDTO } from '../CashFlowService';
@@ -10,6 +11,7 @@ import { toTransactionDTO } from '../transactionMapper';
 export class AddCashTransaction {
   constructor(
     private readonly transactions: CashTransactionRepository,
+    private readonly categories: CashCategoryRepository,
     private readonly ids: IdGenerator
   ) {}
 
@@ -23,6 +25,10 @@ export class AddCashTransaction {
       amount: Money.fromCents(Number(input.amountCents)),
       date: LocalDate.parse(input.date)
     });
+    assertDomain(
+      this.categories.findAll().some((c) => c.classifies(transaction)),
+      'Categoria não encontrada. Escolha uma categoria da lista.'
+    );
     this.transactions.save(transaction);
     return toTransactionDTO(transaction);
   }

@@ -1,5 +1,6 @@
 import { CashTransaction } from '../domain/CashTransaction';
 import type { CashTransactionRepository } from '../domain/CashTransactionRepository';
+import type { TransactionType } from '../domain/TransactionCategory';
 
 export class InMemoryCashTransactionRepository implements CashTransactionRepository {
   private items: CashTransaction[] = [];
@@ -21,5 +22,11 @@ export class InMemoryCashTransactionRepository implements CashTransactionReposit
 
   deleteAll(): void {
     this.items = [];
+  }
+
+  renameCategory(type: TransactionType, from: string, to: string): void {
+    this.items = this.items.map((t) =>
+      t.type === type && t.category === from ? CashTransaction.restore({ ...t.toProps(), category: to }) : t
+    );
   }
 }

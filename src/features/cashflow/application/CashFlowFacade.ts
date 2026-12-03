@@ -1,26 +1,60 @@
 import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
+import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import type { CashCategoryRepository } from '../domain/CashCategoryRepository';
 import type { CashTransactionRepository } from '../domain/CashTransactionRepository';
-import { ORDER_SALE_CATEGORY, TRANSACTION_CATEGORIES, type CategoryOption, type TransactionType } from '../domain/TransactionCategory';
-import type { AddTransactionInput, CashFlowFilter, CashFlowReportDTO, CashFlowService, CashTransactionDTO } from './CashFlowService';
+import { ORDER_SALE_CATEGORY, type CategoryOption, type TransactionType } from '../domain/TransactionCategory';
+import type {
+  AddCategoryInput,
+  AddTransactionInput,
+  CashCategoryDTO,
+  CashFlowFilter,
+  CashFlowReportDTO,
+  CashFlowService,
+  CashTransactionDTO
+} from './CashFlowService';
 import { AddCashTransaction } from './use-cases/AddCashTransaction';
 import { GetCashFlowReport } from './use-cases/GetCashFlowReport';
+import { ManageCashCategories } from './use-cases/ManageCashCategories';
 
 export class CashFlowFacade implements CashFlowService {
   private readonly addTransaction: AddCashTransaction;
   private readonly getReport: GetCashFlowReport;
+  private readonly manageCategories: ManageCashCategories;
 
   constructor(
     private readonly transactions: CashTransactionRepository,
+    private readonly categoryRepository: CashCategoryRepository,
     ids: IdGenerator,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    uow: UnitOfWork
   ) {
-    this.addTransaction = new AddCashTransaction(transactions, ids);
+    this.addTransaction = new AddCashTransaction(transactions, categoryRepository, ids);
     this.getReport = new GetCashFlowReport(transactions);
+    this.manageCategories = new ManageCashCategories(categoryRepository, transactions, ids, uow);
   }
 
   categories(type: TransactionType): CategoryOption[] {
-    return [...(TRANSACTION_CATEGORIES[type] ?? [])];
+    return this.categoryRepository
+      .findAll()
+      .filter((c) => c.type === type)
+      .map((c) => ({ value: c.name, label: c.label }));
+  }
+
+  listCategories(): CashCategoryDTO[] {
+    return this.manageCategories.list();
+  }
+
+  addCategory(input: AddCategoryInput): CashCategoryDTO {
+    return this.manageCategories.add(input);
+  }
+
+  renameCategory(id: string, name: string): CashCategoryDTO {
+    return this.manageCategories.rename(id, name);
+  }
+
+  removeCategory(id: string): void {
+    this.manageCategories.remove(id);
   }
 
   report(filter?: CashFlowFilter): CashFlowReportDTO {

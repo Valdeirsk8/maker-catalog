@@ -8,6 +8,7 @@ import { SqliteProductRepository } from '@features/catalog/infrastructure/Sqlite
 import { OrdersFacade } from '@features/orders/application/OrdersFacade';
 import { SqliteOrderRepository } from '@features/orders/infrastructure/SqliteOrderRepository';
 import { CashFlowFacade } from '@features/cashflow/application/CashFlowFacade';
+import { SqliteCashCategoryRepository } from '@features/cashflow/infrastructure/SqliteCashCategoryRepository';
 import { SqliteCashTransactionRepository } from '@features/cashflow/infrastructure/SqliteCashTransactionRepository';
 import { PricingFacade } from '@features/pricing/application/PricingFacade';
 import { SharingFacade } from '@features/sharing/application/SharingFacade';
@@ -44,14 +45,15 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
   const products = new SqliteProductRepository(db);
   const orders = new SqliteOrderRepository(db);
   const transactions = new SqliteCashTransactionRepository(db);
+  const categories = new SqliteCashCategoryRepository(db);
   const appState = new SqliteAppStateRepository(db);
 
-  const store = new DataStore(db, products, orders, transactions, appState);
+  const store = new DataStore(db, products, orders, transactions, categories, appState, platform.ids);
 
   return {
     catalog: new CatalogFacade(products, platform.ids),
     orders: new OrdersFacade(orders, platform.ids, platform.clock),
-    cashflow: new CashFlowFacade(transactions, platform.ids, platform.clock),
+    cashflow: new CashFlowFacade(transactions, categories, platform.ids, platform.clock, db),
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),
     backup: new BackupFacade(store, new BackupTranslator(platform.ids), platform.backupFiles, appState, platform.clock),

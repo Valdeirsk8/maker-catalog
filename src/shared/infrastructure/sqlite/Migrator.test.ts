@@ -48,11 +48,17 @@ describe('Migrator', () => {
     const db = new DatabaseSync(':memory:');
     const report = new Migrator(MIGRATIONS).migrate(db, { now: at('2026-12-02T10:00:00.000Z') });
 
-    expect(report).toEqual({ from: 0, to: MIGRATIONS.length, applied: ['1_initial_schema', '2_migration_history'], backupPath: undefined });
+    expect(report).toEqual({
+      from: 0,
+      to: MIGRATIONS.length,
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories'],
+      backupPath: undefined
+    });
     expect(version(db)).toBe(MIGRATIONS.length);
     expect(db.prepare('SELECT version, name, applied_at FROM schema_migrations ORDER BY version').all()).toEqual([
       { version: 1, name: 'initial_schema', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 2, name: 'migration_history', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 2, name: 'migration_history', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 3, name: 'cash_categories', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -61,12 +67,13 @@ describe('Migrator', () => {
     createV1Database(file);
 
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
-    expect(db.migrationReport).toMatchObject({ from: 1, to: 2, applied: ['2_migration_history'] });
-    expect(db.schemaVersion).toBe(2);
+    expect(db.migrationReport).toMatchObject({ from: 1, to: 3, applied: ['2_migration_history', '3_cash_categories'] });
+    expect(db.schemaVersion).toBe(3);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
-      { version: 2, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 2, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 3, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -77,6 +84,31 @@ describe('Migrator', () => {
     expect(version(copy)).toBe(1);
     expect(copy.prepare('SELECT COUNT(*) AS n FROM products').get()).toEqual({ n: 1 });
     copy.close();
+  });
+
+  it('grava as categorias padrão e cadastra as que já estavam nos lançamentos', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 2)).migrate(db);
+    db.exec(`INSERT INTO cash_transactions (id, type, category, description, amount_cents, date, position) VALUES
+      ('t1', 'saida',   'Filamento PLA/PETG', 'Rolo',    10890, '2026-11-27', 1),
+      ('t2', 'saida',   'Frete',              'Sedex',    2290, '2026-11-28', 2),
+      ('t3', 'saida',   'frete',              'PAC',      1890, '2026-11-29', 3),
+      ('t4', 'entrada', 'Venda de Peça / Kit', 'Rótulo', 3800, '2026-11-30', 4),
+      ('t5', 'entrada', 'Frete',              'Repasse',  2290, '2026-12-01', 5)`);
+    new Migrator(MIGRATIONS).migrate(db);
+
+    const rows = db.prepare('SELECT type, name, label, is_default FROM cash_categories ORDER BY position').all();
+    expect(rows).toEqual([
+      { type: 'entrada', name: 'Venda de Peça', label: 'Venda de Peça / Kit', is_default: 1 },
+      { type: 'entrada', name: 'Sinal / Encomenda', label: 'Sinal / Encomenda', is_default: 1 },
+      { type: 'entrada', name: 'Outras Entradas', label: 'Outras Entradas', is_default: 1 },
+      { type: 'saida', name: 'Filamento PLA/PETG', label: 'Filamento PLA/PETG', is_default: 1 },
+      { type: 'saida', name: 'Peças & Manutenção', label: 'Peças & Manutenção (Bico / Placa PEI)', is_default: 1 },
+      { type: 'saida', name: 'Argolas/Embalagens/Insumos', label: 'Argolas / Embalagens / Insumos', is_default: 1 },
+      { type: 'saida', name: 'Energia/Outros', label: 'Energia / Outros', is_default: 1 },
+      { type: 'saida', name: expect.stringMatching(/^frete$/i), label: expect.stringMatching(/^frete$/i), is_default: 0 },
+      { type: 'entrada', name: 'Frete', label: 'Frete', is_default: 0 }
+    ]);
   });
 
   it('não faz nada (nem cópia) quando o banco já está atualizado', () => {

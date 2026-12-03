@@ -40,6 +40,10 @@ export class SqliteCashTransactionRepository implements CashTransactionRepositor
   deleteAll(): void {
     this.db.execute('DELETE FROM cash_transactions');
   }
+
+  renameCategory(type: TransactionType, from: string, to: string): void {
+    this.db.execute('UPDATE cash_transactions SET category = ? WHERE type = ? AND category = ?', to, type, from);
+  }
 }
 
 function toEntity(row: TransactionRow): CashTransaction {
