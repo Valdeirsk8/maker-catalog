@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "electron-vite build && playwright test",
-    "dist": "electron-vite build && electron-builder --win --x64"
+    "dist": "electron-vite build && electron-builder --win --x64 --publish never",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@fontsource/inter": "^5.3.0",
@@ -67,7 +68,15 @@
       "createStartMenuShortcut": true,
       "shortcutName": "nessadaia Maker 3D",
       "deleteAppDataOnUninstall": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Valdeirsk8",
+        "repo": "maker-catalog",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
     "electron-log": "^5.4.4",
