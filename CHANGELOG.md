@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.3.0] - 2026-12-03
 
 ### Adicionado
 - **Categorias Financeiras** (em Configurações ou pelo link **Gerenciar categorias** no lançamento rápido): cadastre categorias próprias de entrada e de saída, renomeie e exclua. Renomear atualiza os lançamentos que usam a categoria; excluir mantém os lançamentos antigos com o nome que tinham. As 7 categorias que já existiam continuam e vêm como padrão na instalação; elas não podem ser alteradas nem excluídas.
