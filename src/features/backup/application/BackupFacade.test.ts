@@ -99,7 +99,7 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 2, isDemo: false });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 3, isDemo: false, categories: [] });
     expect(exported.products).toEqual([
       legacyBackup.products[0],
       { ...legacyBackup.products[1], price: 12.5 }
@@ -110,5 +110,55 @@ describe('Backup', () => {
     const fresh = setup().app;
     fresh.backup.importFromJson(ctx.saved[0]!.content);
     expect(fresh.catalog.list()).toEqual(app.catalog.list());
+  });
+
+  it('leva as categorias da usuária no backup e as restaura', async () => {
+    app.backup.seedDemoOnFirstRun();
+    const frete = app.cashflow.addCategory({ type: 'saida', name: 'Frete' });
+    app.cashflow.add({ type: 'saida', category: 'Frete', description: 'Sedex', amountCents: 2290, date: '2026-12-02' });
+    await app.backup.exportToFile();
+    const exported = JSON.parse(ctx.saved[0]!.content);
+    expect(exported.categories).toEqual([{ id: frete.id, type: 'saida', name: 'Frete' }]);
+
+    const fresh = setup().app;
+    fresh.cashflow.addCategory({ type: 'entrada', name: 'Aulas' }); // some: o backup traz a lista completa
+    fresh.backup.importFromJson(ctx.saved[0]!.content);
+    expect(fresh.cashflow.listCategories()).toEqual(app.cashflow.listCategories());
+    expect(fresh.cashflow.categories('saida').at(-1)).toEqual({ value: 'Frete', label: 'Frete' });
+  });
+
+  it('backup antigo mantém as categorias atuais e cadastra as que os lançamentos usam', () => {
+    app.cashflow.addCategory({ type: 'entrada', name: 'Aulas' });
+    const old = {
+      ...legacyBackup,
+      transactions: [...legacyBackup.transactions, { id: 't3', type: 'saida', category: 'Frete', desc: 'Sedex', amount: 22.9, date: '2026-12-01' }]
+    };
+    app.backup.importFromJson(JSON.stringify(old));
+    expect(app.cashflow.categories('entrada').map((c) => c.value)).toContain('Aulas');
+    expect(app.cashflow.listCategories().find((c) => c.name === 'Frete')).toMatchObject({ type: 'saida', isDefault: false, transactionCount: 1 });
+  });
+
+  it('ignora no backup categorias repetidas ou que imitam as padrão', () => {
+    const doc = {
+      ...legacyBackup,
+      categories: [
+        { id: 'cat_filamento', type: 'saida', name: 'Outro nome' },
+        { id: 'c1', type: 'saida', name: 'energia/outros' },
+        { id: 'c2', type: 'saida', name: 'Frete' },
+        { id: 'c3', type: 'saida', name: 'FRETE' }
+      ]
+    };
+    app.backup.importFromJson(JSON.stringify(doc));
+    const custom = app.cashflow.listCategories().filter((c) => !c.isDefault);
+    expect(custom.map((c) => [c.id, c.name])).toEqual([['c2', 'Frete']]);
+    expect(app.cashflow.listCategories().find((c) => c.id === 'cat_filamento')).toMatchObject({ name: 'Filamento PLA/PETG', isDefault: true });
+    expect(() => app.backup.importFromJson(JSON.stringify({ ...legacyBackup, categories: [{ type: 'saida', name: '' }] }))).toThrow('Categoria 1');
+  });
+
+  it('"Limpar Exemplos" mantém as categorias cadastradas', () => {
+    app.backup.seedDemoOnFirstRun();
+    app.cashflow.addCategory({ type: 'saida', name: 'Frete' });
+    app.backup.clearDemoData();
+    expect(app.cashflow.categories('saida').map((c) => c.value)).toContain('Frete');
   });
 });

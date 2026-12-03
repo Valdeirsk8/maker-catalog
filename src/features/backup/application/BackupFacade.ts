@@ -47,6 +47,7 @@ export class BackupFacade implements BackupService {
 
   /** "Limpar Exemplos": apaga tudo para começar o cadastro real do zero. */
   clearDemoData(): AppStatusDTO {
+    // As categorias financeiras são cadastro da usuária, não exemplo: ficam.
     this.store.replaceAll({ isDemo: false, products: [], orders: [], transactions: [] });
     return this.status();
   }

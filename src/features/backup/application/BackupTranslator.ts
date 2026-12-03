@@ -4,6 +4,7 @@ import { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
 import { Product } from '@features/catalog/domain/Product';
 import type { ProductCategory } from '@features/catalog/domain/ProductCategory';
+import { CashCategory } from '@features/cashflow/domain/CashCategory';
 import { CashTransaction } from '@features/cashflow/domain/CashTransaction';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
 import { Order } from '@features/orders/domain/Order';
@@ -15,6 +16,8 @@ export interface BackupContents {
   products: Product[];
   orders: Order[];
   transactions: CashTransaction[];
+  /** Categorias criadas pela usuária. `undefined` (backup antigo) mantém as atuais. */
+  categories?: CashCategory[];
 }
 
 type Raw = Record<string, unknown>;
@@ -40,6 +43,9 @@ export class BackupTranslator {
       throw new DomainError('Erro ao ler o arquivo JSON.');
     }
     if (!doc || !Array.isArray(doc.products) || !Array.isArray(doc.orders) || !Array.isArray(doc.transactions)) {
+      throw new DomainError('Arquivo de backup inválido.');
+    }
+    if (doc.categories !== undefined && !Array.isArray(doc.categories)) {
       throw new DomainError('Arquivo de backup inválido.');
     }
 
@@ -85,6 +91,15 @@ export class BackupTranslator {
             date: LocalDate.parse(str(t.date))
           })
         )
+      ),
+      categories: (doc.categories as Raw[] | undefined)?.map((c, i) =>
+        this.guard(`Categoria ${i + 1}`, () =>
+          CashCategory.create({
+            id: str(c.id) || this.ids.next(),
+            type: str(c.type) as TransactionType,
+            name: str(c.name)
+          })
+        )
       )
     };
   }
@@ -123,7 +138,8 @@ export class BackupTranslator {
         desc: t.description,
         amount: t.amount.reais,
         date: t.date.iso
-      }))
+      })),
+      categories: (contents.categories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, type: c.type, name: c.name }))
     };
     return JSON.stringify(doc, null, 2);
   }

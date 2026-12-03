@@ -35,6 +35,13 @@ export interface BackupTransactionV1 {
   date: string;
 }
 
+/** Categoria financeira criada pela usuária (as padrão não vão no arquivo). */
+export interface BackupCategoryV3 {
+  id: string;
+  type: string;
+  name: string;
+}
+
 export interface BackupDocument {
   app?: string;
   version?: number;
@@ -43,7 +50,9 @@ export interface BackupDocument {
   products: BackupProductV1[];
   orders: BackupOrderV1[];
   transactions: BackupTransactionV1[];
+  /** Desde a versão 3. Ausente em backups antigos: as categorias atuais são mantidas. */
+  categories?: BackupCategoryV3[];
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 2;
+export const BACKUP_VERSION = 3;
