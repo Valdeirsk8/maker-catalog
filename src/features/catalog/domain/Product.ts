@@ -31,6 +31,8 @@ export interface ProductFilter {
   tags?: readonly string[];
   /** Só os produtos sem nenhuma etiqueta. */
   untaggedOnly?: boolean;
+  /** Só os produtos até este preço, em centavos (inclusive). */
+  maxPriceCents?: number | null;
 }
 
 const ALLOWED_IMAGE = /^(data:image\/[a-z0-9.+-]+;base64,|https?:\/\/)/i;
@@ -99,6 +101,7 @@ export class Product {
     const category = filter.category ?? 'Todas';
     if (category !== 'Todas' && this.props.category !== category) return false;
     if (filter.untaggedOnly && this.props.tags.length > 0) return false;
+    if (typeof filter.maxPriceCents === 'number' && this.props.price.cents > filter.maxPriceCents) return false;
     if (filter.tags && !filter.tags.every((key) => this.hasTag(key))) return false;
     const term = normalizeSearchText(filter.search ?? '');
     return [this.props.name, this.props.description, ...this.props.tags].some((text) => normalizeSearchText(text).includes(term));

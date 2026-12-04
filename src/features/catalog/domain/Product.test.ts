@@ -42,6 +42,15 @@ describe('Product', () => {
     expect(p.matches()).toBe(true);
   });
 
+  it('filtro de preço: "Até R$ X" inclui o próprio valor e soma com os outros filtros', () => {
+    const p = Product.create(base); // R$ 12,00
+    expect(p.matches({ maxPriceCents: 1200 })).toBe(true);
+    expect(p.matches({ maxPriceCents: 1199 })).toBe(false);
+    expect(p.matches({ maxPriceCents: 2000, search: 'chaveiro', category: 'Chaveiros' })).toBe(true);
+    expect(p.matches({ maxPriceCents: 2000, category: 'Kits' })).toBe(false);
+    expect(p.matches({ maxPriceCents: null })).toBe(true);
+  });
+
   describe('etiquetas', () => {
     const tagged = (tags: string[]) => Product.create({ ...base, tags });
 

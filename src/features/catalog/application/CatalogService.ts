@@ -41,6 +41,8 @@ export interface CatalogFilter {
   tags?: string[];
   /** Só os produtos sem etiqueta. Não combina com `tags`. */
   untaggedOnly?: boolean;
+  /** "Até R$ 20" / "Até R$ 50": preço máximo em centavos (inclusive). Vazio = qualquer preço. */
+  maxPriceCents?: number | null;
 }
 
 /** Uma etiqueta em uso no catálogo. */
