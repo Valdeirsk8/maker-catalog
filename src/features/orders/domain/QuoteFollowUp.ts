@@ -23,7 +23,7 @@ export interface QuoteFollowUpState {
 export const QuoteFollowUp = {
   /**
    * Só vale para pedido em Orçamento já enviado. Orçamento nunca enviado (ou já aprovado) → `null`.
-   * `events` podem ser de vários pedidos e em qualquer ordem.
+   * `events` podem ser de vários pedidos e em qualquer ordem (passar só os do pedido é mais rápido).
    */
   of(order: Order, events: readonly OrderEvent[], today: LocalDate): QuoteFollowUpState | null {
     if (order.status !== 'Orçamento') return null;

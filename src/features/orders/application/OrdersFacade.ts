@@ -56,7 +56,7 @@ export class OrdersFacade implements OrdersService {
     this.getSummary = new GetOrdersSummary(orders, clock);
     this.saveOrder = new SaveOrder(orders, customers, events, ids, clock, uow);
     this.changeOrderStatus = new ChangeOrderStatus(orders, customers, events, ids, clock, uow);
-    this.markOrderAsPaid = new MarkOrderAsPaid(orders, customers, clock);
+    this.markOrderAsPaid = new MarkOrderAsPaid(orders, customers, events, clock);
     this.composeMessage = new ComposeOrderMessage(orders, customers, atelier, clock);
     this.recordMessageOpened = new RecordMessageOpened(orders, events, atelier, ids, clock);
     this.approveOrder = new ApproveOrder(orders, customers, events, atelier, ids, clock, uow);

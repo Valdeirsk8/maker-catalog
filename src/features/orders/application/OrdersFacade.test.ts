@@ -391,6 +391,23 @@ describe.each<[string, () => Repos]>([
       expect(result).toMatchObject({ depositCents: 0, nextStage: 'approved', pix: { kind: 'none' } });
     });
 
+    it('pago em parte (menos que o sinal) cobra só a diferença; brinde de R$ 0,00 vai para o aviso de Aprovado, sem Pix', () => {
+      profile(7, 50);
+      const partial = orders.approve({ orderId: quote({ paidCents: 2000 }).id });
+      expect(partial).toMatchObject({ depositCents: 3400, nextStage: 'charge', pix: { kind: 'deposit' } });
+      const gift = orders.approve({ orderId: quote({ client: 'Paula Lima', totalCents: 0 }).id });
+      expect(gift).toMatchObject({ depositCents: 0, nextStage: 'approved', pix: { kind: 'none' } });
+    });
+
+    it('"Receber" devolve o pedido com o último envio (o mesmo que a lista mostra)', () => {
+      profile(7, 50);
+      const o = quote();
+      send(o.id);
+      const paid = orders.markAsPaid(o.id).order;
+      expect(paid.followUp).not.toBeNull();
+      expect(paid.followUp).toEqual(orders.list().find((x) => x.id === o.id)!.followUp);
+    });
+
     it('recusa aprovar fora do Orçamento ou com data inválida, sem gravar nada', () => {
       const o = orders.save(input({ status: 'Imprimindo' })).order;
       expect(() => orders.approve({ orderId: o.id })).toThrow('Só um pedido em Orçamento pode ser aprovado.');

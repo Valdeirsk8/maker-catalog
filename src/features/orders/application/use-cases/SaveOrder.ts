@@ -3,6 +3,7 @@ import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import { DomainError } from '@shared/domain/DomainError';
 import { LocalDate } from '@shared/domain/LocalDate';
+import { LocalDateTime } from '@shared/domain/LocalDateTime';
 import { Money } from '@shared/domain/Money';
 import { Customer } from '@features/customers/domain/Customer';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
@@ -31,7 +32,9 @@ export class SaveOrder {
   execute(input: SaveOrderInput): SaveOrderResultDTO {
     const due = String(input.dueDate ?? '').trim();
     if (due && !LocalDate.isValid(due)) throw new DomainError('Informe um prazo de entrega válido ou marque "A definir".');
-    const today = this.clock.today();
+    // Uma leitura só do relógio para o dia dos itens e a hora da linha do tempo.
+    const now = this.clock.now();
+    const today = LocalDateTime.dateOf(now);
     const newId = () => this.ids.next();
 
     return this.uow.run(() => {
@@ -70,7 +73,7 @@ export class SaveOrder {
       this.orders.save(order);
       // Mudança de status pelo formulário também entra na linha do tempo.
       if (statusBefore && statusBefore !== order.status) {
-        this.events.add(OrderEvent.statusChanged(this.ids.next(), order.id, this.clock.now(), order.status));
+        this.events.add(OrderEvent.statusChanged(this.ids.next(), order.id, now, order.status));
       }
       return {
         order: toOrderDTO(order, today, { name: customer.name, phone: customer.phone }, this.events.forOrder(order.id)),

@@ -8,6 +8,7 @@ import './styles.css';
 import { initConfirmDialog } from '@shared/ui/confirmDialog';
 import { initDropdownMenu } from '@shared/ui/dropdownMenu';
 import { onDataChanged } from '@shared/ui/events';
+import { formatBRL } from '@shared/ui/format';
 import { initTabs, onTabActivated, switchTab } from '@shared/ui/tabs';
 import { AboutModal } from '@features/about/ui/AboutModal';
 import { AtelierProfileModal } from '@features/atelier/ui/AtelierProfileModal';
@@ -111,7 +112,7 @@ function bootstrap(): void {
       void orderModal.open(null, {
         status: 'Orçamento',
         dueToBeDefined: true,
-        items: [{ productId: null, description: 'Peça 3D sob encomenda', quantity: 1, unitPriceCents: draft.priceCents }],
+        items: [{ productId: null, description: 'Peça 3D sob encomenda', quantity: 1, unitPriceCents: draft.priceCents, hint: `Preço sugerido da Calculadora: ${formatBRL(draft.priceCents)} cada` }],
         notes: `Calculadora: ${draft.internalNotes}`
       });
     }

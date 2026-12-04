@@ -121,9 +121,13 @@ export class OrderMessageModal {
     hideModal(MODAL);
   }
 
+  /**
+   * A escolha de Pix em uso, para refazer a prévia. Sem chave cadastrada ainda vale a intenção
+   * (ex.: o sinal pedido pelo "Cliente aprovou"): ao cadastrar a chave, continua o sinal.
+   */
   private currentPix(): PixChoice | undefined {
     const m = this.message;
-    if (!m || !m.pix.offered) return undefined;
+    if (!m || (!m.pix.offered && !m.pix.missingKey)) return undefined;
     return m.pix.kind === 'custom' ? { kind: 'custom', amountCents: m.pix.amountCents } : { kind: m.pix.kind };
   }
 

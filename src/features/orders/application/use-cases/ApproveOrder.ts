@@ -3,6 +3,7 @@ import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import { DomainError } from '@shared/domain/DomainError';
 import { LocalDate } from '@shared/domain/LocalDate';
+import { LocalDateTime } from '@shared/domain/LocalDateTime';
 import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import { OrderEvent } from '../../domain/OrderEvent';
@@ -32,17 +33,18 @@ export class ApproveOrder {
   execute(input: ApproveOrderInput): ApproveOrderResultDTO {
     const due = String(input.dueDate ?? '').trim();
     if (due && !LocalDate.isValid(due)) throw new DomainError('Informe um prazo de entrega válido ou deixe "A definir".');
+    const now = this.clock.now();
     return this.uow.run(() => {
       const order = this.orders.findById(input.orderId);
       if (!order) throw new DomainError('Pedido não encontrado. Ele pode ter sido excluído.');
       order.approve(due ? LocalDate.parse(due) : null);
       this.orders.save(order);
-      this.events.add(OrderEvent.approved(this.ids.next(), order.id, this.clock.now(), order.status));
+      this.events.add(OrderEvent.approved(this.ids.next(), order.id, now, order.status));
 
       const deposit = OrderMessages.depositFor(order, this.atelier.get().depositPercent);
       const contact = OrderContacts.of(this.customers, order).contactOf(order);
       return {
-        order: toOrderDTO(order, this.clock.today(), contact, this.events.forOrder(order.id)),
+        order: toOrderDTO(order, LocalDateTime.dateOf(now), contact, this.events.forOrder(order.id)),
         depositCents: deposit.cents,
         nextStage: deposit.isPositive() ? 'charge' : 'approved',
         pix: { kind: deposit.isPositive() ? 'deposit' : 'none' }

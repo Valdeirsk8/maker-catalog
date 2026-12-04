@@ -35,9 +35,7 @@ export class OrderEvent {
   private constructor(private readonly props: OrderEventProps) {}
 
   static whatsAppOpened(id: string, orderId: string, at: string, stage: MessageStage, amount: Money | null, validUntil: LocalDate | null): OrderEvent {
-    assertDomain(isMessageStage(stage), 'Etapa da mensagem inválida.');
-    const quote = QUOTE_STAGES.includes(stage);
-    return OrderEvent.create({ id, orderId, at, kind: 'whatsapp_opened', stage, amount: amount?.isPositive() ? amount : null, validUntil: quote ? validUntil : null });
+    return OrderEvent.create({ id, orderId, at, kind: 'whatsapp_opened', stage, amount, validUntil });
   }
 
   static approved(id: string, orderId: string, at: string, status: ProductionStatus): OrderEvent {
@@ -48,15 +46,26 @@ export class OrderEvent {
     return OrderEvent.create({ id, orderId, at, kind: 'status_changed', stage: status, amount: null, validUntil: null });
   }
 
+  /**
+   * Valida e normaliza (também o que vem de um backup): Pix zero vira "sem Pix", e a validade
+   * só fica nas aberturas de Orçamento ou Retomada.
+   */
   static create(props: OrderEventProps): OrderEvent {
-    const p = { ...props, at: LocalDateTime.parse(props.at) };
-    assertDomain(p.id, 'Evento sem identificador.');
-    assertDomain(p.orderId, 'Evento sem pedido.');
-    assertDomain(isOrderEventKind(p.kind), 'Tipo de evento inválido.');
-    if (p.kind === 'whatsapp_opened') assertDomain(isMessageStage(p.stage), 'Etapa da mensagem inválida.');
-    else assertDomain(isProductionStatus(p.stage), 'Status de produção inválido.');
-    assertDomain(!p.amount || !p.amount.isNegative(), 'O valor do Pix não pode ser negativo.');
-    return new OrderEvent(p);
+    const at = LocalDateTime.parse(props.at);
+    assertDomain(props.id, 'Evento sem identificador.');
+    assertDomain(props.orderId, 'Evento sem pedido.');
+    assertDomain(isOrderEventKind(props.kind), 'Tipo de evento inválido.');
+    if (props.kind === 'whatsapp_opened') assertDomain(isMessageStage(props.stage), 'Etapa da mensagem inválida.');
+    else assertDomain(isProductionStatus(props.stage), 'Status de produção inválido.');
+    assertDomain(!props.amount || !props.amount.isNegative(), 'O valor do Pix não pode ser negativo.');
+    const opened = props.kind === 'whatsapp_opened';
+    const quote = opened && QUOTE_STAGES.includes(props.stage as MessageStage);
+    return new OrderEvent({
+      ...props,
+      at,
+      amount: opened && props.amount?.isPositive() ? props.amount : null,
+      validUntil: quote ? props.validUntil : null
+    });
   }
 
   /** Do banco: sem validar (o que foi gravado continua aparecendo). */

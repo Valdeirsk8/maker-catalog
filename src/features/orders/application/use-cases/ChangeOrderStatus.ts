@@ -1,6 +1,7 @@
 import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import { LocalDateTime } from '@shared/domain/LocalDateTime';
 import { DomainError } from '@shared/domain/DomainError';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import { OrderEvent } from '../../domain/OrderEvent';
@@ -23,14 +24,15 @@ export class ChangeOrderStatus {
   ) {}
 
   execute(id: string, status: ProductionStatus): OrderDTO {
+    const now = this.clock.now();
     return this.uow.run(() => {
       const order = this.orders.findById(id);
       if (!order) throw new DomainError('Pedido não encontrado.');
       const before = order.status;
       order.changeStatus(status);
       this.orders.save(order);
-      if (order.status !== before) this.events.add(OrderEvent.statusChanged(this.ids.next(), order.id, this.clock.now(), order.status));
-      return toOrderDTO(order, this.clock.today(), OrderContacts.of(this.customers, order).contactOf(order), this.events.forOrder(order.id));
+      if (order.status !== before) this.events.add(OrderEvent.statusChanged(this.ids.next(), order.id, now, order.status));
+      return toOrderDTO(order, LocalDateTime.dateOf(now), OrderContacts.of(this.customers, order).contactOf(order), this.events.forOrder(order.id));
     });
   }
 }

@@ -512,7 +512,8 @@ describe('Backup', () => {
       ]);
       expect(exported.orders.filter((o: { id: string }) => o.id !== quote.id).every((o: { events: unknown[] }) => o.events.length === 0)).toBe(true);
 
-      const fresh = setup('outro-pc').app;
+      const other = setup('outro-pc');
+      const fresh = other.app;
       fresh.backup.importFromJson(ctx.saved[0]!.content);
       expect(fresh.orders.timeline(quote.id)).toEqual(timeline);
 
@@ -524,6 +525,21 @@ describe('Backup', () => {
       fresh.backup.importFromJson(ctx.saved[0]!.content);
       const broken = { ...exported, orders: exported.orders.map((o: { id: string; events: object[] }) => (o.id === quote.id ? { ...o, events: [{ ...o.events[0], kind: 'lido' }] } : o)) };
       expect(() => fresh.backup.importFromJson(JSON.stringify(broken))).toThrow('contato 1: Tipo de evento inválido.');
+      const withEvents = (events: unknown) => JSON.stringify({ ...exported, orders: exported.orders.map((o: { id: string }) => (o.id === quote.id ? { ...o, events } : o)) });
+      expect(() => fresh.backup.importFromJson(withEvents('ontem'))).toThrow('linha do tempo inválida');
+      expect(() => fresh.backup.importFromJson(withEvents([{ ...order.events[0], amount: -5 }]))).toThrow('contato 1:');
+      expect(fresh.orders.timeline(quote.id)).toEqual(timeline);
+
+      // Ids repetidos ganham id novo; Pix zero vira "sem Pix" e a validade só fica no orçamento.
+      fresh.backup.importFromJson(withEvents([{ ...order.events[0], amount: 0 }, { ...order.events[0], stage: 'charge' }]));
+      await fresh.backup.exportToFile();
+      const again = JSON.parse(other.saved.at(-1)!.content).orders.find((o: { id: string }) => o.id === quote.id).events;
+      expect(new Set(again.map((e: { id: string }) => e.id)).size).toBe(2);
+      expect(again.map((e: { stage: string; amount: number | null; validUntil: string }) => [e.stage, e.amount, e.validUntil])).toEqual([
+        ['quote', null, '2026-12-09'],
+        ['charge', 54, '']
+      ]);
+      fresh.backup.importFromJson(ctx.saved[0]!.content);
       expect(fresh.orders.timeline(quote.id)).toEqual(timeline);
 
       app.backup.clearDemoData();

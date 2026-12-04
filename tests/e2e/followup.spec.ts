@@ -97,6 +97,7 @@ test('"Cliente aprovou": pergunta o prazo, vai para Aprovado / Na Fila e já ofe
   const card = orderCard('Bianca Souza');
   await expect(card.locator('[data-order-action="approve"]')).toBeVisible();
   await expect(card.locator('[data-order-followup]')).toHaveCount(0); // ainda não enviado
+  await expect(card.locator('[data-order-action="notify"]')).toHaveText('Enviar orçamento');
 
   // Enviar o orçamento: o card mostra quando e até quando vale.
   await sendFromCard(card);
@@ -128,6 +129,7 @@ test('"Cliente aprovou": pergunta o prazo, vai para Aprovado / Na Fila e já ofe
   await expect(card).toContainText('12/12/2026');
   await expect(card.locator('[data-order-action="approve"]')).toHaveCount(0);
   await expect(card.locator('[data-order-followup]')).toHaveCount(0);
+  await expect(card.locator('[data-order-action="notify"]')).toHaveText('Cobrar / Avisar no WhatsApp');
 
   // Linha do tempo no pedido; mudar o status pelo formulário também entra.
   await card.locator('[data-order-action="edit"]').click();
@@ -171,6 +173,42 @@ test('"Cliente aprovou" com o sinal já pago e prazo "A Definir": abre o aviso d
   await expect(card.locator('[data-due-tbd]')).toBeVisible();
 });
 
+test('"Cliente aprovou" com prazo já combinado e sem chave Pix: não pergunta a data e, ao cadastrar a chave pela prévia, continua o sinal', async () => {
+  await start('2026-12-04T14:20');
+  await page.evaluate(() =>
+    window.nessadaia.orders.save({
+      newCustomer: { name: 'Marta Reis', phone: '(11) 94444-3333', address: '' },
+      items: [{ description: 'Kit Dino', quantity: 2, amountCents: 10800 }],
+      paidCents: 0,
+      dueDate: '2026-12-20',
+      status: 'Orçamento',
+      notes: ''
+    })
+  );
+  await openOrders();
+  const card = orderCard('Marta Reis');
+  await card.locator('[data-order-action="approve"]').click();
+  // Prazo já combinado: aprova direto, sem perguntar.
+  await expect(preview()).toBeVisible();
+  await expect(page.locator('#modal-approve-order')).toBeHidden();
+  await expect(page.locator('#order-message-stage')).toHaveValue('charge');
+  await expect(page.locator('#order-message-pix-missing')).toBeVisible();
+
+  await page.click('#order-message-pix-missing [data-action="open-atelier"]');
+  await expect(page.locator('#modal-atelier')).toBeVisible();
+  await page.fill('#atelier-pix-key', '7f3c9a1e7b4d4c8e9a210d5e6f7a9a21');
+  await page.fill('#atelier-pix-name', 'nessadaia maker 3d');
+  await page.fill('#atelier-pix-city', 'Sinop');
+  await page.click('#atelier-form button[type="submit"]');
+  await expect(page.locator('#modal-atelier')).toBeHidden();
+  // Continua o sinal (50%), não o total.
+  await expect(page.locator('#order-message-pix-options [data-pix-kind="deposit"]')).toHaveAttribute('aria-pressed', 'true');
+  expect(brl(await page.locator('#order-message-text').inputValue())).toContain('O sinal é de *R$ 54,00* no Pix');
+  await page.keyboard.press('Escape');
+  await expect(card.locator('[data-order-status]')).toHaveValue('Aprovado / Na Fila');
+  await expect(card).toContainText('20/12/2026');
+});
+
 test('com NESSADAIA_NOW 3 dias depois do envio: "Orçamentos sem resposta", Retomar conversa e, depois da validade, "Vencido"', async () => {
   await start('2026-12-04T14:20');
   await withPix();
@@ -195,6 +233,9 @@ test('com NESSADAIA_NOW 3 dias depois do envio: "Orçamentos sem resposta", Reto
   const card = orderCard('Bianca Souza');
   await expect(card.locator('[data-order-no-reply]')).toHaveText('Sem resposta há 3 dias');
   await expect(card.locator('[data-order-expired]')).toHaveCount(0);
+  // O botão do WhatsApp vira "Retomar conversa" (um só no card).
+  await expect(card.locator('[data-order-action="follow-up"]')).toHaveText('↻ Retomar conversa');
+  await expect(card.locator('[data-order-action="notify"]')).toHaveCount(0);
   await expect(page.locator('#orders-result-info')).toContainText('orçamentos sem resposta');
   await shot('sem-resposta');
 
@@ -217,6 +258,7 @@ test('com NESSADAIA_NOW 3 dias depois do envio: "Orçamentos sem resposta", Reto
   await expect(later.locator('[data-order-expired]')).toHaveText('Vencido');
   await expect(later.locator('[data-order-no-reply]')).toHaveText('Sem resposta há 8 dias');
   await expect(orderCard('Nunca Enviado').locator('[data-order-followup]')).toHaveCount(0);
+  await later.scrollIntoViewIfNeeded();
   await shot('vencido');
 });
 

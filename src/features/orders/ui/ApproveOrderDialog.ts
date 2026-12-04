@@ -38,9 +38,7 @@ export class ApproveOrderDialog {
   }
 
   private refresh(): void {
-    const button = byId<HTMLButtonElement>('approve-order-ok');
-    button.disabled = !inputValue('approve-order-date');
-    button.classList.toggle('opacity-50', button.disabled);
+    byId<HTMLButtonElement>('approve-order-ok').disabled = !inputValue('approve-order-date');
   }
 
   private finish(answer: string | null): void {

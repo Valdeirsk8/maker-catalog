@@ -1,6 +1,7 @@
 import type { Clock } from '@shared/application/Clock';
 import { DomainError } from '@shared/domain/DomainError';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
+import type { OrderEventRepository } from '../../domain/OrderEventRepository';
 import type { OrderRepository } from '../../domain/OrderRepository';
 import { OrderContacts } from '../OrderContacts';
 import type { MarkAsPaidResultDTO } from '../OrdersService';
@@ -14,6 +15,7 @@ export class MarkOrderAsPaid {
   constructor(
     private readonly orders: OrderRepository,
     private readonly customers: CustomerRepository,
+    private readonly events: OrderEventRepository,
     private readonly clock: Clock
   ) {}
 
@@ -24,7 +26,7 @@ export class MarkOrderAsPaid {
     const receipt = order.markAsPaid(contact.name);
     this.orders.save(order);
     return {
-      order: toOrderDTO(order, this.clock.today(), contact),
+      order: toOrderDTO(order, this.clock.today(), contact, this.events.forOrder(order.id)),
       receivedCents: receipt.amountReceived.cents,
       cashDescription: receipt.description
     };
