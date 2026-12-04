@@ -10,6 +10,7 @@ import { CustomersFacade } from '@features/customers/application/CustomersFacade
 import { SqliteCustomerRepository } from '@features/customers/infrastructure/SqliteCustomerRepository';
 import { CustomerOrderStatsReader } from '@features/orders/application/CustomerOrderStats';
 import { OrdersFacade } from '@features/orders/application/OrdersFacade';
+import { SqliteOrderEventRepository } from '@features/orders/infrastructure/SqliteOrderEventRepository';
 import { SqliteOrderRepository } from '@features/orders/infrastructure/SqliteOrderRepository';
 import { CashFlowFacade } from '@features/cashflow/application/CashFlowFacade';
 import { SqliteCashCategoryRepository } from '@features/cashflow/infrastructure/SqliteCashCategoryRepository';
@@ -58,6 +59,7 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
   const productCategories = new SqliteCatalogCategoryRepository(db);
   const customers = new SqliteCustomerRepository(db);
   const orders = new SqliteOrderRepository(db);
+  const orderEvents = new SqliteOrderEventRepository(db);
   const transactions = new SqliteCashTransactionRepository(db);
   const cashCategories = new SqliteCashCategoryRepository(db);
   const appState = new SqliteAppStateRepository(db);
@@ -66,14 +68,14 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
 
   const store = new DataStore(
     db,
-    { products, productCategories, customers, orders, transactions, cashCategories, appState, selections, atelier },
+    { products, productCategories, customers, orders, orderEvents, transactions, cashCategories, appState, selections, atelier },
     platform.ids
   );
 
   return {
     catalog: new CatalogFacade(products, productCategories, platform.ids, db),
     customers: new CustomersFacade(customers, new CustomerOrderStatsReader(orders), platform.ids),
-    orders: new OrdersFacade(orders, customers, platform.ids, platform.clock, db, atelier),
+    orders: new OrdersFacade(orders, customers, platform.ids, platform.clock, db, atelier, orderEvents),
     cashflow: new CashFlowFacade(transactions, cashCategories, platform.ids, platform.clock, db),
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),

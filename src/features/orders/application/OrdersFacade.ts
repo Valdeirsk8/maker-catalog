@@ -3,10 +3,15 @@ import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
+import type { OrderEventRepository } from '../domain/OrderEventRepository';
 import type { OrderRepository } from '../domain/OrderRepository';
 import type { ProductionStatus } from '../domain/OrderStatus';
 import type {
+  ApproveOrderInput,
+  ApproveOrderResultDTO,
   MarkAsPaidResultDTO,
+  MessageOpenedInput,
+  OrderEventDTO,
   OrderDTO,
   OrderFilter,
   OrderMessageDTO,
@@ -17,7 +22,10 @@ import type {
   SaveOrderResultDTO
 } from './OrdersService';
 import { OrderContacts } from './OrderContacts';
+import { orderEventText } from './orderEventText';
 import { toOrderDTO } from './orderMapper';
+import { ApproveOrder } from './use-cases/ApproveOrder';
+import { RecordMessageOpened } from './use-cases/RecordMessageOpened';
 import { ChangeOrderStatus } from './use-cases/ChangeOrderStatus';
 import { ComposeOrderMessage } from './use-cases/ComposeOrderMessage';
 import { GetOrdersSummary } from './use-cases/GetOrdersSummary';
@@ -32,21 +40,26 @@ export class OrdersFacade implements OrdersService {
   private readonly changeOrderStatus: ChangeOrderStatus;
   private readonly markOrderAsPaid: MarkOrderAsPaid;
   private readonly composeMessage: ComposeOrderMessage;
+  private readonly recordMessageOpened: RecordMessageOpened;
+  private readonly approveOrder: ApproveOrder;
 
   constructor(
     private readonly orders: OrderRepository,
     private readonly customers: CustomerRepository,
     ids: IdGenerator,
     private readonly clock: Clock,
-    uow: UnitOfWork,
-    atelier: AtelierProfileRepository
+    private readonly uow: UnitOfWork,
+    atelier: AtelierProfileRepository,
+    private readonly events: OrderEventRepository
   ) {
-    this.listOrders = new ListOrders(orders, customers, clock);
+    this.listOrders = new ListOrders(orders, customers, events, clock);
     this.getSummary = new GetOrdersSummary(orders, clock);
-    this.saveOrder = new SaveOrder(orders, customers, ids, clock, uow);
-    this.changeOrderStatus = new ChangeOrderStatus(orders, customers, clock);
+    this.saveOrder = new SaveOrder(orders, customers, events, ids, clock, uow);
+    this.changeOrderStatus = new ChangeOrderStatus(orders, customers, events, ids, clock, uow);
     this.markOrderAsPaid = new MarkOrderAsPaid(orders, customers, clock);
     this.composeMessage = new ComposeOrderMessage(orders, customers, atelier, clock);
+    this.recordMessageOpened = new RecordMessageOpened(orders, events, atelier, ids, clock);
+    this.approveOrder = new ApproveOrder(orders, customers, events, atelier, ids, clock, uow);
   }
 
   list(filter?: OrderFilter): OrderDTO[] {
@@ -59,15 +72,21 @@ export class OrdersFacade implements OrdersService {
 
   get(id: string): OrderDTO | null {
     const order = this.orders.findById(id);
-    return order ? toOrderDTO(order, this.clock.today(), OrderContacts.of(this.customers, order).contactOf(order)) : null;
+    return order
+      ? toOrderDTO(order, this.clock.today(), OrderContacts.of(this.customers, order).contactOf(order), this.events.forOrder(order.id))
+      : null;
   }
 
   save(input: SaveOrderInput): SaveOrderResultDTO {
     return this.saveOrder.execute(input);
   }
 
+  /** O pedido sai com a linha do tempo dele (no SQLite, também pelo ON DELETE CASCADE). */
   remove(id: string): void {
-    this.orders.delete(id);
+    this.uow.run(() => {
+      this.events.deleteForOrder(id);
+      this.orders.delete(id);
+    });
   }
 
   changeStatus(id: string, status: ProductionStatus): OrderDTO {
@@ -80,5 +99,20 @@ export class OrdersFacade implements OrdersService {
 
   message(input: OrderMessageInput): OrderMessageDTO {
     return this.composeMessage.execute(input);
+  }
+
+  messageOpened(input: MessageOpenedInput): void {
+    this.recordMessageOpened.execute(input);
+  }
+
+  approve(input: ApproveOrderInput): ApproveOrderResultDTO {
+    return this.approveOrder.execute(input);
+  }
+
+  timeline(orderId: string): OrderEventDTO[] {
+    return this.events
+      .forOrder(orderId)
+      .reverse()
+      .map((e) => ({ id: e.id, at: e.at, kind: e.kind, text: orderEventText(e) }));
   }
 }

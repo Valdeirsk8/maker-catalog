@@ -9,7 +9,10 @@ import { InMemoryAtelierProfileRepository } from '@features/atelier/infrastructu
 import { SqliteAtelierProfileRepository } from '@features/atelier/infrastructure/SqliteAtelierProfileRepository';
 import { SqliteCustomerRepository } from '@features/customers/infrastructure/SqliteCustomerRepository';
 import type { OrderRepository } from '../domain/OrderRepository';
+import { InMemoryOrderEventRepository } from '../infrastructure/InMemoryOrderEventRepository';
 import { InMemoryOrderRepository } from '../infrastructure/InMemoryOrderRepository';
+import { SqliteOrderEventRepository } from '../infrastructure/SqliteOrderEventRepository';
+import type { OrderEventRepository } from '../domain/OrderEventRepository';
 import { SqliteOrderRepository } from '../infrastructure/SqliteOrderRepository';
 import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
 import { Customer } from '@features/customers/domain/Customer';
@@ -54,6 +57,7 @@ const again = (saved: OrderDTO, over: Partial<SaveOrderInput> = {}): SaveOrderIn
 
 interface Repos {
   orders: OrderRepository;
+  events: OrderEventRepository;
   customers: CustomerRepository;
   atelier: AtelierProfileRepository;
   uow: UnitOfWork;
@@ -61,13 +65,14 @@ interface Repos {
 
 const inMemory = (): Repos => ({
   orders: new InMemoryOrderRepository(),
+  events: new InMemoryOrderEventRepository(),
   customers: new InMemoryCustomerRepository(),
   atelier: new InMemoryAtelierProfileRepository(),
   uow: new ImmediateUnitOfWork()
 });
 const sqlite = (): Repos => {
   const db = SqliteDatabase.open(':memory:');
-  return { orders: new SqliteOrderRepository(db), customers: new SqliteCustomerRepository(db), atelier: new SqliteAtelierProfileRepository(db), uow: db };
+  return { orders: new SqliteOrderRepository(db), events: new SqliteOrderEventRepository(db), customers: new SqliteCustomerRepository(db), atelier: new SqliteAtelierProfileRepository(db), uow: db };
 };
 
 describe.each<[string, () => Repos]>([
@@ -76,10 +81,12 @@ describe.each<[string, () => Repos]>([
 ])('OrdersFacade (%s)', (_name, makeRepos) => {
   let orders: OrdersFacade;
   let repos: Repos;
+  let clock: FixedClock;
 
   beforeEach(() => {
     repos = makeRepos();
-    orders = new OrdersFacade(repos.orders, repos.customers, new SequentialIdGenerator('ord'), new FixedClock('2026-12-02'), repos.uow, repos.atelier);
+    clock = new FixedClock('2026-12-02');
+    orders = new OrdersFacade(repos.orders, repos.customers, new SequentialIdGenerator('ord'), clock, repos.uow, repos.atelier, repos.events);
   });
 
   it('ordena a fila pelo prazo mais próximo', () => {
@@ -131,7 +138,7 @@ describe.each<[string, () => Repos]>([
   });
 
   describe('prévia da mensagem (atendimento guiado)', () => {
-    const plain = (s: string) => s.replace(/ /g, ' ');
+    const plain = (s: string) => s.replace(/\u00a0/g, ' ');
     const withPix = () =>
       repos.atelier.save(
         AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'Nessadaia@Gmail.com', pixName: 'Ateliê Nessa', pixCity: 'Sinop', signature: 'Vanessa' })
@@ -314,5 +321,114 @@ describe.each<[string, () => Repos]>([
     expect(() => orders.save(input({ paidCents: -1 }))).toThrow('negativo');
     expect(orders.list()).toEqual([]);
     expect(repos.customers.findAll()).toEqual([]);
+  });
+  describe('aprovação, linha do tempo e "sem resposta"', () => {
+    const profile = (validity = 7, depositPercent = 50) =>
+      repos.atelier.save(
+        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: validity, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixName: 'Nessa', pixCity: 'Sinop', depositPercent })
+      );
+    const quote = (over: TestInput = {}) => orders.save(input({ client: 'Camila Andrade', status: 'Orçamento', dueDate: null, totalCents: 10800, ...over })).order;
+    const send = (orderId: string, stage: 'quote' | 'followUp' | 'charge' = 'quote', amountCents = 5400) => orders.messageOpened({ orderId, stage, amountCents });
+    /** Linha do tempo com espaços comuns no lugar do espaço fixo do R$. */
+    const timeline = (orderId: string) => orders.timeline(orderId).map((e) => ({ ...e, text: e.text.replace(/\u00a0/g, ' ') }));
+
+    it('"Abrir no WhatsApp" grava o envio com a hora e a validade de agora; mudar a configuração depois não muda a promessa', () => {
+      profile(7);
+      const o = quote();
+      clock.set('2026-12-04T14:20');
+      send(o.id);
+      profile(15);
+      expect(timeline(o.id)).toEqual([
+        { id: expect.any(String), at: '2026-12-04T14:20:00', kind: 'whatsapp_opened', text: 'Orçamento aberto no WhatsApp · Pix R$ 54,00 · válido até 11/12' }
+      ]);
+      expect(orders.get(o.id)!.followUp).toEqual({ lastSentAt: '2026-12-04T14:20:00', validUntil: '2026-12-11', expired: false, daysSinceSent: 0, awaitingReply: false });
+      // A prévia de antes do próximo envio já usa a configuração nova.
+      expect(orders.message({ orderId: o.id }).image.validUntil).toBe('2026-12-19');
+    });
+
+    it('com 3 dias sem resposta, o orçamento aparece em "Sem resposta"; nunca enviado e já aprovado ficam de fora', () => {
+      profile(7);
+      const sent = quote();
+      const neverSent = quote({ client: 'Paula Lima' });
+      const approved = quote({ client: 'Rafael Costa' });
+      clock.set('2026-12-04T14:20');
+      send(sent.id);
+      send(approved.id);
+      orders.approve({ orderId: approved.id });
+
+      clock.set('2026-12-06T09:00');
+      expect(orders.list({ status: 'Sem resposta' })).toEqual([]);
+      clock.set('2026-12-07T09:00');
+      const list = orders.list({ status: 'Sem resposta' });
+      expect(list.map((o) => o.id)).toEqual([sent.id]);
+      expect(list[0]!.followUp).toMatchObject({ daysSinceSent: 3, awaitingReply: true, expired: false });
+      expect(orders.list().find((o) => o.id === neverSent.id)!.followUp).toBeNull();
+
+      // Retomar a conversa reinicia a contagem; depois da validade, o selo "Vencido" (só aviso).
+      send(sent.id, 'followUp');
+      expect(orders.list({ status: 'Sem resposta' })).toEqual([]);
+      clock.set('2026-12-15T09:00');
+      expect(orders.get(sent.id)!.followUp).toMatchObject({ validUntil: '2026-12-14', expired: true, awaitingReply: true, daysSinceSent: 8 });
+    });
+
+    it('"Cliente aprovou": Aprovado / Na Fila com o prazo combinado, o evento gravado e a cobrança do sinal oferecida', () => {
+      profile(7, 50);
+      const o = quote();
+      clock.set('2026-12-05T11:00');
+      const result = orders.approve({ orderId: o.id, dueDate: '2026-12-12' });
+      expect(result.order).toMatchObject({ status: 'Aprovado / Na Fila', dueDate: '2026-12-12', followUp: null });
+      expect(result).toMatchObject({ depositCents: 5400, nextStage: 'charge', pix: { kind: 'deposit' } });
+      expect(orders.timeline(o.id).map((e) => [e.at, e.kind, e.text])).toEqual([['2026-12-05T11:00:00', 'approved', 'Cliente aprovou']]);
+      // A prévia oferecida é a da cobrança com o sinal.
+      expect(orders.message({ orderId: o.id, stage: result.nextStage, pix: result.pix }).pix).toMatchObject({ kind: 'deposit', amountCents: 5400 });
+    });
+
+    it('sinal já pago (ou prazo mantido): oferece o aviso de Aprovado / Na Fila, sem Pix', () => {
+      profile(7, 50);
+      const o = quote({ paidPercent: 50, dueDate: '2026-12-09' });
+      const result = orders.approve({ orderId: o.id });
+      expect(result.order.dueDate).toBe('2026-12-09');
+      expect(result).toMatchObject({ depositCents: 0, nextStage: 'approved', pix: { kind: 'none' } });
+    });
+
+    it('recusa aprovar fora do Orçamento ou com data inválida, sem gravar nada', () => {
+      const o = orders.save(input({ status: 'Imprimindo' })).order;
+      expect(() => orders.approve({ orderId: o.id })).toThrow('Só um pedido em Orçamento pode ser aprovado.');
+      const q = quote();
+      expect(() => orders.approve({ orderId: q.id, dueDate: '31/12/2026' })).toThrow('prazo de entrega válido');
+      expect(orders.get(q.id)!.status).toBe('Orçamento');
+      expect(orders.timeline(o.id)).toEqual([]);
+      expect(orders.timeline(q.id)).toEqual([]);
+    });
+
+    it('mudanças de status pelo card e pelo formulário entram na linha do tempo (a mais recente primeiro)', () => {
+      const o = orders.save(input()).order;
+      clock.set('2026-12-03T08:00');
+      orders.changeStatus(o.id, 'Imprimindo');
+      orders.changeStatus(o.id, 'Imprimindo'); // sem mudança: nada novo
+      clock.set('2026-12-03T17:30');
+      orders.save(again(orders.get(o.id)!, { status: 'Pronto' }));
+      orders.save(again(orders.get(o.id)!, { notes: 'Embalar para presente' })); // sem mudança de status
+      clock.set('2026-12-04T09:15');
+      send(o.id, 'charge', 10000);
+      expect(timeline(o.id).map((e) => [e.at, e.text])).toEqual([
+        ['2026-12-04T09:15:00', 'Cobrança aberta no WhatsApp · Pix R$ 100,00'],
+        ['2026-12-03T17:30:00', 'Status mudou para “Pronto”'],
+        ['2026-12-03T08:00:00', 'Status mudou para “Imprimindo”']
+      ]);
+    });
+
+    it('excluir o pedido apaga a linha do tempo dele', () => {
+      const o = quote();
+      const other = quote({ client: 'Paula Lima' });
+      send(o.id);
+      send(other.id);
+      orders.remove(o.id);
+      expect(repos.events.findAll().map((e) => e.orderId)).toEqual([other.id]);
+    });
+
+    it('envio de um pedido que não existe é recusado', () => {
+      expect(() => send('nao-existe')).toThrow('Pedido não encontrado');
+    });
   });
 });

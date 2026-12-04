@@ -7,6 +7,7 @@ import { CustomerOrderStatsReader } from '@features/orders/application/CustomerO
 import { OrdersFacade } from '@features/orders/application/OrdersFacade';
 import type { SaveOrderInput } from '@features/orders/application/OrdersService';
 import type { OrderRepository } from '@features/orders/domain/OrderRepository';
+import { InMemoryOrderEventRepository } from '@features/orders/infrastructure/InMemoryOrderEventRepository';
 import { InMemoryOrderRepository } from '@features/orders/infrastructure/InMemoryOrderRepository';
 import { SqliteOrderRepository } from '@features/orders/infrastructure/SqliteOrderRepository';
 import type { CustomerRepository } from '../domain/CustomerRepository';
@@ -49,7 +50,7 @@ describe.each<[string, () => Repos]>([
     const r = makeRepos();
     const ids = new SequentialIdGenerator('id');
     customers = new CustomersFacade(r.customers, new CustomerOrderStatsReader(r.orders), ids);
-    orders = new OrdersFacade(r.orders, r.customers, ids, new FixedClock('2026-12-02'), r.uow, new InMemoryAtelierProfileRepository());
+    orders = new OrdersFacade(r.orders, r.customers, ids, new FixedClock('2026-12-02'), r.uow, new InMemoryAtelierProfileRepository(), new InMemoryOrderEventRepository());
   });
 
   it('cadastra, edita e devolve o telefone formatado', () => {

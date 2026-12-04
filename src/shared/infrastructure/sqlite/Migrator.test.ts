@@ -51,7 +51,7 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections', '10_order_events'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
@@ -64,7 +64,8 @@ describe('Migrator', () => {
       { version: 6, name: 'customers', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 7, name: 'order_items', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 8, name: 'product_tags', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 9, name: 'selections', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 9, name: 'selections', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 10, name: 'order_events', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -75,10 +76,10 @@ describe('Migrator', () => {
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
     expect(db.migrationReport).toMatchObject({
       from: 1,
-      to: 9,
-      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections']
+      to: 10,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections', '10_order_events']
     });
-    expect(db.schemaVersion).toBe(9);
+    expect(db.schemaVersion).toBe(10);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
@@ -89,7 +90,8 @@ describe('Migrator', () => {
       { version: 6, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 7, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 8, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 9, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 9, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 10, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -245,7 +247,7 @@ describe('Migrator', () => {
     db.exec(`INSERT INTO app_settings (key, value) VALUES ('initialized', 'true')`);
     const before = ['products', 'product_tags', 'app_settings', 'orders', 'customers'].map((t) => db.prepare(`SELECT * FROM ${t}`).all());
 
-    new Migrator(MIGRATIONS).migrate(db);
+    new Migrator(MIGRATIONS.slice(0, 9)).migrate(db);
 
     expect(version(db)).toBe(9);
     expect(['products', 'product_tags', 'app_settings', 'orders', 'customers'].map((t) => db.prepare(`SELECT * FROM ${t}`).all())).toEqual(before);
@@ -261,6 +263,37 @@ describe('Migrator', () => {
     expect(() => db.exec(`INSERT INTO selection_items (id, selection_id, position, product_name, price_cents) VALUES ('i2', 'nao-existe', 1, 'x', 1)`)).toThrow(/FOREIGN KEY/);
     db.exec("DELETE FROM selections WHERE id = 's1'");
     expect(db.prepare('SELECT COUNT(*) AS n FROM selection_items').get()).toEqual({ n: 0 });
+  });
+
+  it('migração 10: cria a linha do tempo num banco da v1.8.0 com dados, sem tocar neles; o evento sai com o pedido', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 9)).migrate(db);
+    db.exec(`INSERT INTO customers (id, name, phone, address, position) VALUES ('c1', 'Camila', '11988887777', '', 1)`);
+    db.exec(`INSERT INTO orders (id, customer_id, due_date, production_status, paid_cents, notes, position) VALUES
+      ('o1', 'c1', NULL, 'Orçamento', 0, '', 1), ('o2', 'c1', '2026-12-10', 'Imprimindo', 3800, 'Azul', 2)`);
+    db.exec(`INSERT INTO order_items (id, order_id, position, product_id, description, quantity, amount_cents, added_on) VALUES
+      ('i1', 'o1', 1, NULL, 'Kit Dino', 2, 7600, '2026-12-01'), ('i2', 'o2', 1, NULL, 'Topo', 1, 3200, NULL)`);
+    db.exec(`INSERT INTO selections (id, code, title, valid_until, created_at) VALUES ('s1', 12, 'Natal', '2026-12-11', '2026-12-04')`);
+    db.exec(`INSERT INTO app_settings (key, value) VALUES ('atelier.whatsapp', '66996329017')`);
+    const tables = ['customers', 'orders', 'order_items', 'selections', 'app_settings'];
+    const before = tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all());
+
+    new Migrator(MIGRATIONS).migrate(db);
+
+    expect(version(db)).toBe(10);
+    expect(tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all())).toEqual(before);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM order_events').get()).toEqual({ n: 0 });
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'order_events' AND name NOT LIKE 'sqlite_%'").all()).toEqual([
+      { name: 'idx_order_events_order' }
+    ]);
+    db.exec('PRAGMA foreign_keys = ON');
+    db.exec(`INSERT INTO order_events (id, order_id, at, kind, stage, amount_cents, valid_until) VALUES
+      ('e1', 'o1', '2026-12-04T14:20:00', 'whatsapp_opened', 'quote', 5400, '2026-12-11'),
+      ('e2', 'o2', '2026-12-04T15:00:00', 'status_changed', 'Imprimindo', NULL, NULL)`);
+    expect(() => db.exec(`INSERT INTO order_events (id, order_id, at, kind) VALUES ('e3', 'o1', '2026-12-04T16:00:00', 'enviado')`)).toThrow(/CHECK/);
+    expect(() => db.exec(`INSERT INTO order_events (id, order_id, at, kind) VALUES ('e4', 'nao-existe', '2026-12-04T16:00:00', 'approved')`)).toThrow(/FOREIGN KEY/);
+    db.exec("DELETE FROM orders WHERE id = 'o1'");
+    expect(db.prepare('SELECT id FROM order_events').all()).toEqual([{ id: 'e2' }]);
   });
 
   it('migração 6 em banco sem pedidos só cria a tabela de clientes', () => {

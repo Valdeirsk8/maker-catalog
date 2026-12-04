@@ -177,6 +177,16 @@ export class Order {
     this.props.status = status;
   }
 
+  /**
+   * "Cliente aprovou": o orçamento vai para Aprovado / Na Fila, e o prazo combinado
+   * (se vier) entra junto. Só um pedido em Orçamento pode ser aprovado.
+   */
+  approve(dueDate?: LocalDate | null): void {
+    if (this.props.status !== 'Orçamento') throw new DomainError('Só um pedido em Orçamento pode ser aprovado.');
+    this.props.status = 'Aprovado / Na Fila';
+    if (dueDate) this.props.dueDate = dueDate;
+  }
+
   /** Quita o pedido e devolve o valor que entrou agora, para lançar no caixa. */
   markAsPaid(clientName: string): PaymentReceipt {
     const amountReceived = this.pendingAmount();

@@ -1,3 +1,4 @@
+import type { OrderEventKind } from '../domain/OrderEvent';
 import type { MessageImageTitle, MessageStage, PixKind } from '../domain/OrderMessages';
 import type { OrderSort } from '../domain/OrderSorting';
 import type { DueState, PaymentStatus, ProductionStatus } from '../domain/OrderStatus';
@@ -37,6 +38,53 @@ export interface OrderDTO {
   status: ProductionStatus;
   notes: string;
   dueState: DueState;
+  /** Orçamento já aberto no WhatsApp: validade prometida e dias sem resposta. `null` fora do Orçamento ou nunca enviado. */
+  followUp: OrderFollowUpDTO | null;
+}
+
+export interface OrderFollowUpDTO {
+  /** AAAA-MM-DDTHH:mm:ss do último envio do orçamento (ou da retomada). */
+  lastSentAt: string;
+  /** AAAA-MM-DD prometido nesse envio. */
+  validUntil: string | null;
+  expired: boolean;
+  daysSinceSent: number;
+  /** Há 3 dias corridos ou mais sem resposta: oferece "Retomar conversa". */
+  awaitingReply: boolean;
+}
+
+/** Um passo da linha do tempo de contato, já em texto. */
+export interface OrderEventDTO {
+  id: string;
+  /** AAAA-MM-DDTHH:mm:ss. */
+  at: string;
+  kind: OrderEventKind;
+  /** "Orçamento aberto no WhatsApp · Pix R$ 54,00 · válido até 11/12". */
+  text: string;
+}
+
+export interface ApproveOrderInput {
+  orderId: string;
+  /** Prazo combinado na aprovação (AAAA-MM-DD); vazio/ausente mantém o atual. */
+  dueDate?: string | null;
+}
+
+export interface ApproveOrderResultDTO {
+  order: OrderDTO;
+  /** Sinal sugerido a cobrar agora (0 = nada a cobrar de sinal). */
+  depositCents: number;
+  /** Prévia a oferecer: Cobrança do sinal, ou o aviso de Aprovado / Na Fila. */
+  nextStage: MessageStage;
+  /** Pix da prévia oferecida. */
+  pix: PixChoice;
+}
+
+/** "Abrir no WhatsApp" da prévia: entra na linha do tempo. */
+export interface MessageOpenedInput {
+  orderId: string;
+  stage: MessageStage;
+  /** Valor do Pix deste envio (0 = sem Pix). */
+  amountCents: number;
 }
 
 /** Item como o formulário envia: sem `id` é item novo (entra com a data de hoje). */
@@ -80,8 +128,8 @@ export interface SaveOrderResultDTO {
 }
 
 export interface OrderFilter {
-  /** 'Ativos' = tudo que ainda não foi entregue. */
-  status?: 'Todos' | 'Ativos' | ProductionStatus;
+  /** 'Ativos' = tudo que ainda não foi entregue; 'Sem resposta' = orçamentos enviados há 3+ dias. */
+  status?: 'Todos' | 'Ativos' | 'Sem resposta' | ProductionStatus;
   payment?: 'Todos' | PaymentStatus;
   /** Só os pedidos desta cliente ("Ver pedidos" da aba Clientes). */
   customerId?: string;
@@ -182,6 +230,12 @@ export interface OrdersService {
   markAsPaid(id: string): MarkAsPaidResultDTO;
   /** Prévia da mensagem de uma etapa, com o Pix do valor escolhido. */
   message(input: OrderMessageInput): OrderMessageDTO;
+  /** A conversa foi aberta no WhatsApp pela prévia: grava na linha do tempo (com a validade, no orçamento). */
+  messageOpened(input: MessageOpenedInput): void;
+  /** "Cliente aprovou": Aprovado / Na Fila (e o prazo, se vier), com o evento na linha do tempo. */
+  approve(input: ApproveOrderInput): ApproveOrderResultDTO;
+  /** Linha do tempo de contato do pedido, do mais recente para o mais antigo. */
+  timeline(orderId: string): OrderEventDTO[];
 }
 
 export const ORDERS_FEATURE = 'orders';
@@ -193,5 +247,8 @@ export const ORDERS_METHODS = [
   'remove',
   'changeStatus',
   'markAsPaid',
-  'message'
+  'message',
+  'messageOpened',
+  'approve',
+  'timeline'
 ] as const satisfies readonly (keyof OrdersService)[];

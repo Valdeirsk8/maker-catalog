@@ -1,8 +1,11 @@
 import type { LocalDate } from '@shared/domain/LocalDate';
 import type { Order, OrderContact } from '../domain/Order';
-import type { OrderDTO } from './OrdersService';
+import type { OrderEvent } from '../domain/OrderEvent';
+import { QuoteFollowUp } from '../domain/QuoteFollowUp';
+import type { OrderDTO, OrderFollowUpDTO } from './OrdersService';
 
-export function toOrderDTO(order: Order, today: LocalDate, contact: OrderContact): OrderDTO {
+/** `events`: a linha do tempo (de um ou de vários pedidos), para a validade e o "sem resposta". */
+export function toOrderDTO(order: Order, today: LocalDate, contact: OrderContact, events: readonly OrderEvent[] = []): OrderDTO {
   const p = order.toProps();
   return {
     id: p.id,
@@ -25,6 +28,12 @@ export function toOrderDTO(order: Order, today: LocalDate, contact: OrderContact
     dueDate: p.dueDate?.iso ?? null,
     status: p.status,
     notes: p.notes,
-    dueState: order.dueState(today)
+    dueState: order.dueState(today),
+    followUp: followUpDTO(order, events, today)
   };
+}
+
+function followUpDTO(order: Order, events: readonly OrderEvent[], today: LocalDate): OrderFollowUpDTO | null {
+  const state = QuoteFollowUp.of(order, events, today);
+  return state && { ...state, validUntil: state.validUntil?.iso ?? null };
 }

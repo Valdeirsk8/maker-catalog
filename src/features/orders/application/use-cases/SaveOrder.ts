@@ -7,6 +7,8 @@ import { Money } from '@shared/domain/Money';
 import { Customer } from '@features/customers/domain/Customer';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import { Order, type OrderChanges } from '../../domain/Order';
+import { OrderEvent } from '../../domain/OrderEvent';
+import type { OrderEventRepository } from '../../domain/OrderEventRepository';
 import type { OrderRepository } from '../../domain/OrderRepository';
 import type { SaveOrderInput, SaveOrderResultDTO } from '../OrdersService';
 import { toOrderDTO } from '../orderMapper';
@@ -20,6 +22,7 @@ export class SaveOrder {
   constructor(
     private readonly orders: OrderRepository,
     private readonly customers: CustomerRepository,
+    private readonly events: OrderEventRepository,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
     private readonly uow: UnitOfWork
@@ -50,10 +53,12 @@ export class SaveOrder {
 
       let order: Order;
       let paidBefore = Money.ZERO;
+      let statusBefore: Order['status'] | null = null;
       if (input.id) {
         const existing = this.orders.findById(input.id);
         if (!existing) throw new DomainError('Pedido não encontrado. Ele pode ter sido excluído.');
         paidBefore = existing.paid;
+        statusBefore = existing.status;
         existing.update(changes, today, newId);
         order = existing;
       } else {
@@ -63,8 +68,12 @@ export class SaveOrder {
       // Tudo validado: só agora grava (a cliente nova antes, por causa da chave estrangeira).
       if (!this.customers.findById(customer.id)) this.customers.save(customer);
       this.orders.save(order);
+      // Mudança de status pelo formulário também entra na linha do tempo.
+      if (statusBefore && statusBefore !== order.status) {
+        this.events.add(OrderEvent.statusChanged(this.ids.next(), order.id, this.clock.now(), order.status));
+      }
       return {
-        order: toOrderDTO(order, today, { name: customer.name, phone: customer.phone }),
+        order: toOrderDTO(order, today, { name: customer.name, phone: customer.phone }, this.events.forOrder(order.id)),
         receivedDeltaCents: order.paid.subtract(paidBefore).cents,
         cashDescription: order.cashDescription(customer.name)
       };
