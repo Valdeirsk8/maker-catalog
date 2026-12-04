@@ -225,8 +225,8 @@ export class CatalogView {
   /** Produtos excluídos (ou trocados por um backup) saem da seleção. */
   private async pruneSelection(): Promise<void> {
     if (!this.selection || this.selection.size === 0) return;
-    const all = await attempt(() => api.catalog.list());
-    if (!all) return;
+    const all = this.hasFilters ? await attempt(() => api.catalog.list()) : this.products;
+    if (!all || !this.selection) return; // a seleção pode ter sido fechada durante a consulta
     const existing = new Set(all.map((p) => p.id));
     for (const id of [...this.selection]) if (!existing.has(id)) this.selection.delete(id);
   }
@@ -315,6 +315,7 @@ export class CatalogView {
     if (!overflows()) return;
     // Não coube: o "Mais" aparece, já com a contagem, e as menos usadas saem até caber.
     const hideable = chips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
+    if (hideable.length === 0) return; // todas marcadas: nada a esconder em "Mais"
     let hidden = 0;
     more.classList.remove('hidden');
     do {

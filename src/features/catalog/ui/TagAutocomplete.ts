@@ -77,13 +77,17 @@ export class TagAutocomplete {
     const used = this.o.catalogTags().filter((t) => !excluded.has(t.key) && t.key.includes(key));
     const usedKeys = new Set(this.o.catalogTags().map((t) => t.key));
     const suggested = SUGGESTED_PRODUCT_TAGS.filter((t) => !excluded.has(tagKey(t)) && !usedKeys.has(tagKey(t)) && tagKey(t).includes(key));
-    // A igual ao texto digitado vem primeiro, depois as que começam com ele; dentro de cada grupo, a ordem de uso.
-    const rank = (name: string) => (tagKey(name) === key ? 0 : tagKey(name).startsWith(key) ? 1 : 2);
-    const first = <T>(items: T[], name: (item: T) => string) => [...items].sort((a, b) => rank(name(a)) - rank(name(b)));
-    return [
-      ...first(used, (t) => t.name).map((t) => ({ name: t.name, count: t.productCount })),
-      ...first(suggested, (t) => t).map((name) => ({ name, count: null }))
-    ].slice(0, MAX_OPTIONS);
+    const options: TagOption[] = [
+      ...used.map((t) => ({ name: t.name, count: t.productCount })),
+      ...suggested.map((name) => ({ name, count: null }))
+    ];
+    // A igual ao texto digitado vem primeiro (em uso ou sugestão), depois as que começam com ele, depois o resto;
+    // em cada nível, as em uso antes das sugestões, na ordem de uso (o sort é estável).
+    const rank = (o: TagOption) => {
+      const k = tagKey(o.name);
+      return (k === key ? 0 : k.startsWith(key) ? 2 : 4) + (o.count === null ? 1 : 0);
+    };
+    return options.sort((a, b) => rank(a) - rank(b)).slice(0, MAX_OPTIONS);
   }
 
   private onKey(e: KeyboardEvent): void {

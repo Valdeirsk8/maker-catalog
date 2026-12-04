@@ -123,7 +123,7 @@ export class BulkTagPanel {
     const list = byId('bulk-tags-list');
     list.innerHTML =
       this.rows.length === 0
-        ? '<li class="text-xs text-slate-400 py-2">Os selecionados ainda não têm etiquetas. Adicione pelo campo acima.</li>'
+        ? `<li class="text-xs text-slate-400 py-2">${n === 1 ? 'Este produto ainda não tem etiquetas' : 'Os selecionados ainda não têm etiquetas'}. Adicione pelo campo acima.</li>`
         : this.rows
             .map((r) => {
               const checked = r.state === 'all' ? 'true' : r.state === 'some' ? 'mixed' : 'false';
@@ -168,23 +168,29 @@ export class BulkTagPanel {
     const all = n === 1 ? 'o selecionado' : `todos os ${n}`;
     if (r.state === 'all') return r.initial === 'all' ? `· ${n === 1 ? 'já tem' : all}` : r.initial === 'none' ? `· nova: entra ${n === 1 ? 'no selecionado' : `nos ${n}`}` : `· entra em ${all}`;
     if (r.state === 'some') return `· ${r.count} de ${n} (fica como está)`;
-    return r.initial === 'none' ? '· não entra' : `· sai de ${r.count === n ? all : `${r.count}`}`;
+    if (r.initial === 'none') return '· não entra';
+    return n === 1 ? '· sai do selecionado' : `· sai de ${r.count === n ? all : `${r.count}`}`;
   }
 
   private async apply(): Promise<void> {
     // Texto digitado e não confirmado também entra (nada se perde).
     const pending = byId<HTMLInputElement>('bulk-tags-input').value.trim() !== '';
     const before = this.rows.length;
+    this.warning = '';
     this.autocomplete.flush();
-    // O texto digitado era só uma etiqueta longa demais: o aviso já está na tela, nada é aplicado.
-    if (pending && this.warning && this.rows.length === before) return;
     const { add, remove } = this.changes();
-    if (add.length === 0 && remove.length === 0) return;
+    // O texto digitado era só uma etiqueta longa demais (ou nada aproveitável): o aviso fica na tela.
+    if ((pending && this.warning && this.rows.length === before) || (add.length === 0 && remove.length === 0)) {
+      this.render();
+      return;
+    }
+    const leftOut = this.warning;
     const result = await attempt(() => api.catalog.bulkTag({ productIds: this.products.map((p) => p.id), add, remove }));
     if (!result) return;
     const updated = result.updated === 1 ? '1 produto atualizado' : `${result.updated} produtos atualizados`;
     const skipped = result.skipped === 0 ? '' : ` · ${result.skipped} ${result.skipped === 1 ? 'ficou' : 'ficaram'} de fora`;
     showToast(`${updated}${skipped}`, result.skipped > 0 ? 'amber' : 'emerald');
+    if (leftOut) showToast(leftOut, 'amber');
     this.close();
     await notifyDataChanged();
   }

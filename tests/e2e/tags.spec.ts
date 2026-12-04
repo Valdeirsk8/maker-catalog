@@ -162,6 +162,18 @@ test('autocompletar: a etiqueta igual ao texto digitado vem primeiro', async () 
   await expect(chips()).toHaveText([/^\s*Natal×$/]);
 });
 
+test('autocompletar: sugestão pronta exata antes de etiqueta em uso parecida', async () => {
+  await seed([
+    ...Array.from({ length: 9 }, (_, i) => ({ id: `n${i}`, name: `Anjo ${i}`, tags: [`Natal ${i + 1}`] })),
+    { id: 'novo', name: 'Sino' }
+  ]);
+  await card('novo').locator('[data-product-action="edit"]').click();
+  await page.fill('#prod-tags-input', 'natal');
+  await expect(page.locator('#prod-tags-options [role="option"]').first()).toContainText(/Natal\s*sugestão/);
+  await page.press('#prod-tags-input', 'Enter');
+  await expect(chips()).toHaveText([/^\s*Natal×$/]);
+});
+
 test('filtra por etiquetas, "Sem etiqueta", busca e categoria; chips do card e Modo Vitrine', async () => {
   await seed([
     { id: 'rena', name: 'Chaveiro Rena', category: 'Chaveiros', tags: ['Natal', 'Lembrancinha'] },
@@ -353,11 +365,15 @@ test('Selecionar → Etiquetar em lote: novas, ciclo "alguns → todos → nenhu
   await card('c').click();
   await page.click('#catalog-selection-tag');
   await expect(page.locator('#bulk-tags-title')).toHaveText('Etiquetas do produto selecionado');
-  await page.fill('#bulk-tags-input', 'Anjos');
+  await page.locator('[data-bulk-tag="infantil"]').click();
+  await expect(page.locator('[data-bulk-tag="infantil"]')).toContainText('sai do selecionado');
+  // Uma válida e uma longa demais: a válida entra, a longa avisa.
+  await page.fill('#bulk-tags-input', `Anjos, ${'y'.repeat(31)}`);
   await expect(page.locator('#bulk-tags-apply')).toHaveText('Aplicar ao selecionado');
   await page.click('#bulk-tags-apply');
   await expect(page.locator('#toast-container')).toContainText('1 produto atualizado');
-  expect(await tagsOf('c')).toEqual(['Lembrancinha', 'Infantil', 'Anjos']);
+  await expect(page.locator('#toast-container')).toContainText('passa de 30 caracteres');
+  expect(await tagsOf('c')).toEqual(['Lembrancinha', 'Anjos']);
 
   // "Sair do modo" volta aos cards normais.
   await page.click('#catalog-selection-exit');
