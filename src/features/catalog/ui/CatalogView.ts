@@ -154,7 +154,7 @@ function productCard(prod: ProductDTO, activeTags: readonly string[]): string {
 /** Tela 1: Catálogo & Vitrine. */
 export class CatalogView {
   private category = 'Todas';
-  /** Chaves das etiquetas marcadas no filtro (o produto precisa ter todas). */
+  /** Chaves das etiquetas marcadas no filtro (basta o produto ter uma delas). */
   private selectedTags: string[] = [];
   private untaggedOnly = false;
   private tagInfo: ProductTagsDTO = { tags: [], untaggedCount: 0 };

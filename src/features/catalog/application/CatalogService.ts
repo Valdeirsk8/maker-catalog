@@ -37,7 +37,7 @@ export interface ProductCategoryDTO {
 export interface CatalogFilter {
   search?: string;
   category?: ProductCategory | 'Todas';
-  /** Chaves das etiquetas (sem acento e sem maiúscula): o produto precisa ter todas. */
+  /** Chaves das etiquetas (sem acento e sem maiúscula): basta o produto ter uma delas. */
   tags?: string[];
   /** Só os produtos sem etiqueta. Não combina com `tags`. */
   untaggedOnly?: boolean;

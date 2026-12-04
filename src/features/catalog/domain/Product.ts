@@ -27,7 +27,7 @@ export type ProductInput = Omit<ProductProps, 'tags'> & { tags?: readonly string
 export interface ProductFilter {
   search?: string;
   category?: ProductCategory | 'Todas';
-  /** Exige todas estas etiquetas. */
+  /** Basta ter uma destas etiquetas (OU). */
   tags?: readonly string[];
   /** Só os produtos sem nenhuma etiqueta. */
   untaggedOnly?: boolean;
@@ -95,14 +95,15 @@ export class Product {
 
   /**
    * Regra de busca do catálogo: categoria exata, texto no nome, na descrição ou
-   * nas etiquetas, todas as etiquetas pedidas (ou nenhuma, em "Sem etiqueta").
+   * nas etiquetas, pelo menos uma das etiquetas pedidas (ou nenhuma, em "Sem etiqueta").
+   * Os filtros diferentes somam entre si (E).
    */
   matches(filter: ProductFilter = {}): boolean {
     const category = filter.category ?? 'Todas';
     if (category !== 'Todas' && this.props.category !== category) return false;
     if (filter.untaggedOnly && this.props.tags.length > 0) return false;
     if (typeof filter.maxPriceCents === 'number' && this.props.price.cents > filter.maxPriceCents) return false;
-    if (filter.tags && !filter.tags.every((key) => this.hasTag(key))) return false;
+    if (filter.tags?.length && !filter.tags.some((key) => this.hasTag(key))) return false;
     const term = normalizeSearchText(filter.search ?? '');
     return [this.props.name, this.props.description, ...this.props.tags].some((text) => normalizeSearchText(text).includes(term));
   }
