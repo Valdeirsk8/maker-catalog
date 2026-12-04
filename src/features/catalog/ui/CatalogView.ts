@@ -472,8 +472,9 @@ export class CatalogView {
     await this.render();
   }
 
-  /** "Reusar" gera uma lista nova: o "Ajustando L12" deixa de valer. */
-  cancelAdjusting(): void {
+  /** "Reusar" gera uma lista nova (e excluir a lista em ajuste): o "Ajustando L12" deixa de valer. */
+  cancelAdjusting(selectionId?: string): void {
+    if (selectionId && this.adjusting?.id !== selectionId) return;
     this.adjusting = null;
     this.renderSelectionBar();
   }

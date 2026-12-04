@@ -15,6 +15,8 @@ export interface SelectionsDrawerLinks {
   reuse(request: { productIds: string[]; title: string; orderBy: string | null; removedCount: number; label: string }): void;
   /** "Abrir orçamento": troca para Pedidos e abre um pedido novo já preenchido. */
   openQuote(draft: QuoteDraftDTO): void;
+  /** A seleção foi excluída (se estava em ajuste, o aviso "Ajustando" sai). */
+  removed(selectionId: string): void;
 }
 
 const itemsText = (n: number) => (n === 1 ? '1 item' : `${n} itens`);
@@ -118,11 +120,11 @@ export class SelectionsDrawer {
         const product = item.productId ? this.products.get(item.productId) : undefined;
         const fallback = product?.category ?? item.productName;
         return product?.image
-          ? `<img src="${escapeHtml(product.image)}" alt="" data-fallback="${escapeHtml(fallback)}" class="w-12 h-12 shrink-0 rounded-lg object-cover bg-slate-100" />`
+          ? `<img src="${escapeHtml(product.image)}" alt="" data-fallback="${escapeHtml(fallback)}" class="w-11 h-11 shrink-0 rounded-lg object-cover bg-slate-100" />`
           : `<span class="${placeholderClass}">${escapeHtml(fallback)}</span>`;
       })
       .join('');
-    const more = s.items.length > THUMBS ? `<span class="w-12 h-12 shrink-0 rounded-lg bg-slate-100 text-xs font-bold text-slate-500 flex items-center justify-center">+${s.items.length - THUMBS}</span>` : '';
+    const more = s.items.length > THUMBS ? `<span class="w-11 h-11 shrink-0 rounded-lg bg-slate-100 text-xs font-bold text-slate-500 flex items-center justify-center">+${s.items.length - THUMBS}</span>` : '';
     const allGone = s.missingCount === s.items.length;
     const warnings = [
       s.expired ? `<span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-semibold">vencida</span>` : '',
@@ -220,6 +222,7 @@ export class SelectionsDrawer {
         });
         if (!ok || !(await attempt(async () => (await api.selections.remove(id), true)))) return;
         showToast(`Seleção ${selection.label} excluída.`);
+        this.links.removed(id);
         await this.render();
         return;
       }
@@ -228,4 +231,4 @@ export class SelectionsDrawer {
 }
 
 const placeholderClass =
-  'w-12 h-12 shrink-0 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 text-[8px] leading-tight font-semibold text-slate-500 flex items-center justify-center text-center p-1 overflow-hidden';
+  'w-11 h-11 shrink-0 rounded-lg bg-gradient-to-br from-slate-100 to-slate-200 text-[8px] leading-tight font-semibold text-slate-500 flex items-center justify-center text-center p-1 overflow-hidden';

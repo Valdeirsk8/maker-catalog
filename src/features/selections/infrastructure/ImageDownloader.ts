@@ -77,10 +77,15 @@ export class ImageDownloader implements ImageResolver {
   }
 
   /** Só http(s) para endereço público: nem pelo nome, nem pelo IP para onde o nome aponta. */
-  private async allowed(url: URL): Promise<boolean> {
+  private async allowed(url: URL, signal: AbortSignal): Promise<boolean> {
     if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isPrivateHost(url.hostname)) return false;
     if (!this.o.lookup || /^[\d.]+$|:/.test(url.hostname)) return true;
-    const addresses = await this.o.lookup(url.hostname.replace(/^\[|\]$/g, ''));
+    // Um DNS que não responde não passa do tempo limite da foto.
+    const timedOut = new Promise<string[]>((resolve) => {
+      if (signal.aborted) resolve([]);
+      signal.addEventListener('abort', () => resolve([]));
+    });
+    const addresses = await Promise.race([this.o.lookup(url.hostname.replace(/^\[|\]$/g, '')), timedOut]);
     return addresses.length > 0 && !addresses.some(isPrivateHost);
   }
 
@@ -92,7 +97,7 @@ export class ImageDownloader implements ImageResolver {
       let url = start;
       let response: Response | null = null;
       for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        if (!(await this.allowed(url))) return null;
+        if (!(await this.allowed(url, controller.signal))) return null;
         response = await this.o.fetch(url, { signal: controller.signal, redirect: 'manual' });
         const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
         if (!location) break;

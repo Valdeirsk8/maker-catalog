@@ -44,6 +44,7 @@ function bootstrap(): void {
   });
   const selectionModal = new SelectionModal({
     generated: () => catalog.exitSelection(),
+    adjustingGone: () => catalog.cancelAdjusting(),
     adjust: (request) => {
       switchTab('catalogo');
       void catalog.enterSelectionMode(request);
@@ -71,6 +72,7 @@ function bootstrap(): void {
           : undefined
       });
     },
+    removed: (selectionId) => catalog.cancelAdjusting(selectionId),
     openQuote: (draft) => {
       switchTab('pedidos');
       void orderModal.open(null, {

@@ -412,4 +412,13 @@ test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou
   const path = join(folder, 'Seleção de produtos - L1.pdf');
   if (SHOTS) copyFileSync(path, join(SHOTS, 'selection-30.pdf'));
   expect(readPdf(path).pages).toBe(17); // capa + 15 páginas (a última com 1 produto) + página final
+
+  // Excluir pela gaveta a lista que está em ajuste tira o aviso "Ajustando".
+  await page.click('#selection-adjust');
+  await expect(page.locator('#catalog-adjusting')).toHaveText('Ajustando L1: ao gerar, a mesma lista é refeita');
+  await page.click('[data-action="open-selections"]');
+  await drawerCard('L1').locator('[data-selection-action="remove"]').click();
+  await page.click('#confirm-ok-btn');
+  await expect(page.locator('#selections-list')).toContainText('Nenhuma seleção ainda.');
+  await expect(page.locator('#catalog-adjusting')).toBeHidden();
 });

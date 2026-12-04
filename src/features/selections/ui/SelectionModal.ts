@@ -17,6 +17,8 @@ const MAX_CUSTOMER_OPTIONS = 8;
 export interface SelectionModalLinks {
   /** O PDF foi gerado: o catálogo sai do modo seleção. */
   generated(): void;
+  /** A lista em ajuste não existe mais: o catálogo tira o aviso "Ajustando". */
+  adjustingGone(): void;
   /** "Ajustar seleção": volta ao catálogo com os itens marcados e o aviso "Ajustando L12". */
   adjust(request: { productIds: string[]; adjusting: { id: string; label: string } }): void;
 }
@@ -115,6 +117,7 @@ export class SelectionModal {
     // A lista em ajuste foi excluída pela gaveta: vira uma lista nova.
     const gone = request.adjustingId !== null && !previous;
     this.request = gone ? { ...request, adjustingId: null } : request;
+    if (gone) this.links.adjustingGone();
     this.profile = profile;
     this.editingPhone = !profile.whatsappPhone;
     this.generated = null;
