@@ -13,7 +13,7 @@ const MAX_AMOUNT_CENTS = 9_999_999_999_99; // campo 54: até 13 caracteres
 export function pixText(raw: unknown, max: number): string {
   return String(raw ?? '')
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toUpperCase()
     .replace(/\s+/g, ' ')
     .replace(/[^A-Z0-9 .\-/&]/g, '')

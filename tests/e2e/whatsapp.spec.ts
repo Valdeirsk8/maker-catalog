@@ -174,7 +174,7 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   expect(await clipboardHasImage()).toBe(true);
   await expect(modal()).toBeVisible();
   await expect(page.locator('#order-message-status')).toContainText('Imagem copiada: cole na conversa com Ctrl+V.');
-  await expect(page.locator('#order-message-copy-pix')).toHaveClass(/ring-emerald-300/);
+  await expect(page.locator('#order-message-copy-pix')).toHaveClass(/bg-emerald-600/);
   await shot('whatsapp-preview-aberto');
 
   await page.click('#order-message-copy-pix');
@@ -185,10 +185,27 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   expect(code).toContain('0119nessadaia@gmail.com');
   expect(code).toContain('5918NESSADAIA MAKER 3D');
   expect(crcOk(code)).toBe(true);
-  await expect(page.locator('#order-message-copy-pix')).not.toHaveClass(/ring-emerald-300/);
+  await expect(page.locator('#order-message-copy-pix')).not.toHaveClass(/bg-emerald-600/);
+
+  // Trocar o QR (ou a etapa, ou o valor) tira o aviso do passo 1: a imagem copiada já não vale.
+  await page.uncheck('#order-message-qr');
+  await expect(page.locator('#order-message-status')).toBeHidden();
+  await expect.poll(() => page.locator('#order-message-preview').evaluate((img: HTMLImageElement) => img.naturalHeight)).toBeLessThan(700);
+  await saveImage('imagem-sem-qr');
+  await page.check('#order-message-qr');
+
+  // Desistir de refazer o texto mantém a edição, a etapa e o valor.
+  await page.locator('#order-message-text').press('Control+End');
+  await page.locator('#order-message-text').pressSequentially(' Fico no aguardo.');
+  await page.selectOption('#order-message-stage', 'charge');
+  await page.click('#confirm-cancel-btn');
+  await expect(page.locator('#order-message-stage')).toHaveValue('quote');
+  await expect(page.locator('#order-message-text')).toHaveValue(/Fico no aguardo\.$/);
+  await pixChip('none').click();
+  await page.click('#confirm-cancel-btn');
+  await expect(pixChip('deposit')).toHaveAttribute('aria-pressed', 'true');
 
   // O valor é escolhido na hora; o texto editado só é refeito depois de confirmar.
-  await page.locator('#order-message-text').press('End');
   await page.locator('#order-message-text').pressSequentially(' Beijos!');
   await pixChip('remaining').click();
   await expect(page.locator('#modal-confirm')).toBeVisible();
@@ -204,6 +221,14 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   await page.fill('#order-message-pix-custom', '0');
   await page.locator('#order-message-pix-custom').press('Enter');
   await expect(page.locator('#toast-container')).toContainText('Informe um valor maior que zero para o Pix.');
+  // O campo volta ao valor em uso: o que se vê é o que vai.
+  await expect(page.locator('#order-message-pix-custom')).toHaveValue('150.00');
+
+  // Digitou outro valor e clicou direto em "Copiar Pix": o valor novo vale antes de copiar.
+  await page.fill('#order-message-pix-custom', '30');
+  await page.click('#order-message-copy-pix');
+  await expect.poll(clipboardText).toContain('540530.00');
+  expect(brl(await page.locator('#order-message-text').inputValue())).toContain('o Pix é de *R$ 30,00*');
 
   await page.click('#order-message-copy-text');
   await expect.poll(clipboardText).toBe(await page.locator('#order-message-text').inputValue());
@@ -218,6 +243,7 @@ test('aviso ao mudar o status pela troca rápida: abre a prévia no roteiro Pron
   await orderCard('Camila Andrade').locator('[data-order-status]').selectOption('Pronto');
   const toast = page.locator('#toast-container [role="status"]');
   await expect(toast).toContainText('Status atualizado para “Pronto”. Avisar Camila no WhatsApp?');
+  await expect(toast).toHaveCSS('opacity', '1');
   await shot('whatsapp-aviso-status');
 
   // Mudar vários status em sequência não empilha avisos.
@@ -269,6 +295,7 @@ test('cliente sem WhatsApp: abrir fica desativado, as cópias funcionam e "Edita
   await expect(page.locator('#order-message-title')).toHaveText('Enviar cobrança');
   await expect(page.locator('#order-message-open')).toBeDisabled();
   await expect(page.locator('#order-message-no-phone')).toBeVisible();
+  await expect(page.locator('#order-message-howto')).toContainText('use os botões de copiar');
   await expect(page.locator('#order-message-recipient-name')).toHaveText('Bia Souza');
   await shot('whatsapp-sem-telefone');
 

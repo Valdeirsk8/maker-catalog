@@ -81,6 +81,7 @@ describe('PixKey', () => {
     expect(PixKey.normalize('phone', '(66) 99632-9017')).toBe('+5566996329017');
     expect(PixKey.normalize('phone', '+55 66 99632-9017')).toBe('+5566996329017');
     expect(() => PixKey.normalize('phone', '(66) 3532-9017')).toThrow('Número fixo');
+    expect(() => PixKey.normalize('phone', '+55 66 3532-9017')).toThrow('Número fixo');
     expect(() => PixKey.normalize('phone', '(66) 89632-9017')).toThrow('Chave Celular');
     expect(() => PixKey.normalize('phone', '99632-9017')).toThrow('Chave Celular');
   });

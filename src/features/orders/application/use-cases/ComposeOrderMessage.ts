@@ -35,8 +35,10 @@ export class ComposeOrderMessage {
     const pending = order.pendingAmount();
     const deposit = OrderMessages.depositFor(order, profile.depositPercent);
     const defaults = OrderMessages.defaults(stage, order, deposit);
-    const kind: PixKind = input.pix?.kind ?? defaults.pix;
+    let kind: PixKind = input.pix?.kind ?? defaults.pix;
     assertDomain(PIX_KINDS.includes(kind), 'Escolha do Pix inválida.');
+    // Sinal já pago (ou o % mudou): não há mais sinal a pedir.
+    if (kind === 'deposit' && !deposit.isPositive()) kind = 'none';
 
     // Sem saldo, nunca há Pix (pedido quitado ou brinde de R$ 0,00).
     let amount = Money.ZERO;
@@ -61,7 +63,7 @@ export class ComposeOrderMessage {
       orderId: order.id,
       stage,
       stageLabel: MESSAGE_STAGE_LABEL[stage],
-      recipient: { customerId: order.customerId, name: contact.name, firstName, phone: contact.phone, phoneFormatted: PhoneNumber.format(contact.phone) },
+      recipient: { customerId: order.customerId, name: contact.name, firstName, phone: contact.phone, phoneFormatted: PhoneNumber.format(contact.phone), hasWhatsApp: PhoneNumber.key(contact.phone).length >= 10 },
       text,
       pix: {
         offered: pending.isPositive() && profile.hasPix,

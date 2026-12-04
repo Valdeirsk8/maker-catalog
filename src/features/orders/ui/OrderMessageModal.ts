@@ -8,7 +8,15 @@ import { MESSAGE_STAGE_LABEL, MESSAGE_STAGES, type MessageStage, type PixKind } 
 import { generateOrderImage } from './orderMessageImage';
 
 const MODAL = 'modal-order-message';
-const HIGHLIGHT = ['ring-4', 'ring-emerald-300', 'bg-emerald-50'];
+/** "Copiar Pix" vira o botão principal no passo 2 (depois de abrir a conversa). */
+const COPY_PIX_NORMAL = ['bg-white', 'text-emerald-700', 'border-emerald-300'];
+const COPY_PIX_HIGHLIGHT = ['bg-emerald-600', 'text-white', 'border-emerald-600', 'ring-4', 'ring-emerald-200'];
+
+function highlightCopyPix(on: boolean): void {
+  const button = byId('order-message-copy-pix');
+  button.classList.remove(...(on ? COPY_PIX_NORMAL : COPY_PIX_HIGHLIGHT));
+  button.classList.add(...(on ? COPY_PIX_HIGHLIGHT : COPY_PIX_NORMAL));
+}
 
 export interface OrderMessageLinks {
   /** Abre o cadastro da cliente por cima da prévia; devolve a cliente salva ou null. */
@@ -31,6 +39,8 @@ export class OrderMessageModal {
   private request = 0;
   private imageRequest = 0;
   private imageUrl: string | null = null;
+  /** Ações em fila: a troca de valor (blur do "Outro valor") termina antes de copiar ou abrir. */
+  private queue: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly links: OrderMessageLinks) {}
 
@@ -46,24 +56,30 @@ export class OrderMessageModal {
       this.close();
     });
     byId('order-message-text').addEventListener('input', () => (this.edited = true));
-    byId('order-message-stage').addEventListener('change', () => void this.changeStage());
+    byId('order-message-stage').addEventListener('change', () => void this.run(() => this.changeStage()));
     byId('order-message-pix-options').addEventListener('click', (e) => {
       const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-pix-kind]');
-      if (chip) void this.choosePix(chip.dataset.pixKind as PixKind);
+      if (chip) void this.run(() => this.choosePix(chip.dataset.pixKind as PixKind));
     });
-    byId('order-message-pix-custom').addEventListener('change', () => void this.choosePix('custom'));
+    byId('order-message-pix-custom').addEventListener('change', () => void this.run(() => this.choosePix('custom')));
     byId('order-message-pix-custom').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        void this.choosePix('custom');
+        void this.run(() => this.choosePix('custom'));
       }
     });
-    byId('order-message-image').addEventListener('change', () => this.renderImageOptions());
-    byId('order-message-qr').addEventListener('change', () => void this.renderImage());
-    byId('order-message-open').addEventListener('click', () => void this.openWhatsApp());
-    byId('order-message-copy-pix').addEventListener('click', () => void this.copyPix());
-    byId('order-message-copy-text').addEventListener('click', () => void this.copyText());
-    byId('order-message-copy-image').addEventListener('click', () => void this.copyImage());
+    byId('order-message-image').addEventListener('change', () => {
+      this.hideStatus();
+      this.renderImageOptions();
+    });
+    byId('order-message-qr').addEventListener('change', () => {
+      this.hideStatus();
+      void this.renderImage();
+    });
+    byId('order-message-open').addEventListener('click', () => void this.run(() => this.whenSynced(() => this.openWhatsApp())));
+    byId('order-message-copy-pix').addEventListener('click', () => void this.run(() => this.whenSynced(() => this.copyPix())));
+    byId('order-message-copy-text').addEventListener('click', () => void this.run(() => this.whenSynced(() => this.copyText())));
+    byId('order-message-copy-image').addEventListener('click', () => void this.run(() => this.whenSynced(() => this.copyImage())));
     byId('order-message-edit-customer').addEventListener('click', () => void this.editCustomer());
   }
 
@@ -74,7 +90,6 @@ export class OrderMessageModal {
     this.visible = true;
     showModal(MODAL);
     this.apply(message, { resetText: true, resetImage: true });
-    byId('order-message-status').classList.add('hidden');
     // A mensagem é lida de cima: o cursor fica no começo.
     const text = byId<HTMLTextAreaElement>('order-message-text');
     text.focus();
@@ -110,6 +125,28 @@ export class OrderMessageModal {
     });
   }
 
+  /** Uma ação por vez, na ordem em que a Vanessa fez. */
+  private run(action: () => Promise<unknown>): Promise<unknown> {
+    const next = this.queue.then(action, action);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  /**
+   * "Outro valor" digitado e ainda não aplicado (ela clicou direto num botão): aplica antes.
+   * Se o valor for inválido ou ela não quiser refazer o texto, a ação não acontece.
+   */
+  private async whenSynced(action: () => Promise<void>): Promise<void> {
+    const m = this.message;
+    const input = byId<HTMLInputElement>('order-message-pix-custom');
+    if (m && m.pix.kind === 'custom' && reaisToCents(input.value) !== m.pix.amountCents && !(await this.choosePix('custom'))) return;
+    await action();
+  }
+
+  private hideStatus(): void {
+    byId('order-message-status').classList.add('hidden');
+  }
+
   private async changeStage(): Promise<void> {
     const select = byId<HTMLSelectElement>('order-message-stage');
     if (!this.message) return;
@@ -120,31 +157,43 @@ export class OrderMessageModal {
     await this.load({ stage: select.value as MessageStage }, { resetImage: true, resetText: true });
   }
 
-  private async choosePix(kind: PixKind): Promise<void> {
+  /** Troca o valor do Pix. Devolve false se nada mudou por erro ou desistência (o campo volta ao valor em uso). */
+  private async choosePix(kind: PixKind): Promise<boolean> {
     const m = this.message;
-    if (!m) return;
+    if (!m) return false;
     const customInput = byId<HTMLInputElement>('order-message-pix-custom');
+    const restore = () => {
+      if (this.message?.pix.kind === 'custom') customInput.value = (this.message.pix.amountCents / 100).toFixed(2);
+    };
     if (kind === 'custom' && m.pix.kind !== 'custom' && !customInput.value) {
       customInput.value = ((m.pix.amountCents || m.pix.remainingCents) / 100).toFixed(2);
     }
     const pix: PixChoice = kind === 'custom' ? { kind, amountCents: reaisToCents(customInput.value) } : { kind };
-    if (kind === m.pix.kind && (kind !== 'custom' || pix.amountCents === m.pix.amountCents)) return;
-    if (!(await this.confirmRewrite())) return;
-    await this.load({ stage: m.stage, pix }, { resetImage: false, resetText: true });
+    if (kind === m.pix.kind && (kind !== 'custom' || pix.amountCents === m.pix.amountCents)) return true;
+    if (!(await this.confirmRewrite())) {
+      restore();
+      return false;
+    }
+    const loaded = await this.load({ stage: m.stage, pix }, { resetImage: false, resetText: true });
+    if (!loaded) restore();
     if (kind === 'custom') customInput.focus();
+    return loaded;
   }
 
-  private async load(change: { stage: MessageStage; pix?: PixChoice }, reset: { resetImage: boolean; resetText: boolean }): Promise<void> {
-    if (!this.message) return;
+  private async load(change: { stage: MessageStage; pix?: PixChoice }, reset: { resetImage: boolean; resetText: boolean }): Promise<boolean> {
+    if (!this.message) return false;
     const request = ++this.request;
     const orderId = this.message.orderId;
     const message = await attempt(() => api.orders.message({ orderId, ...change }));
-    if (!message || request !== this.request || !this.visible) return;
+    if (!message || request !== this.request || !this.visible) return false;
     this.apply(message, reset);
+    return true;
   }
 
   private apply(message: OrderMessageDTO, { resetText, resetImage }: { resetText: boolean; resetImage: boolean }): void {
     this.message = message;
+    // A imagem copiada antes pode não valer mais: o aviso do passo 1 sai.
+    this.hideStatus();
     byId('order-message-title').textContent = TITLE[message.stage] ?? 'Avisar no WhatsApp';
     setInputValue('order-message-stage', message.stage);
     byId('order-message-text-hint').textContent = `(roteiro de “${message.stageLabel}”, pode editar só neste envio)`;
@@ -160,7 +209,7 @@ export class OrderMessageModal {
     avatarEl.textContent = avatar.initials;
     avatarEl.className = `w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${avatar.className}`;
     byId('order-message-recipient-name').textContent = recipient.phone ? `${recipient.name} · ${recipient.phoneFormatted}` : recipient.name;
-    const noPhone = !recipient.phone;
+    const noPhone = !recipient.hasWhatsApp;
     byId('order-message-recipient').className = `flex items-center gap-3 p-3 rounded-xl border ${noPhone ? 'border-amber-300 bg-amber-50' : 'border-emerald-200 bg-emerald-50'}`;
     byId('order-message-no-phone').classList.toggle('hidden', !noPhone);
     byId('order-message-edit-customer').classList.toggle('hidden', !noPhone);
@@ -201,7 +250,7 @@ export class OrderMessageModal {
 
     const copyPix = byId<HTMLButtonElement>('order-message-copy-pix');
     copyPix.classList.toggle('hidden', !pix.code);
-    copyPix.classList.remove(...HIGHLIGHT);
+    highlightCopyPix(false);
   }
 
   private renderImageOptions(): void {
@@ -209,13 +258,15 @@ export class OrderMessageModal {
     if (!m) return;
     const withImage = byId<HTMLInputElement>('order-message-image').checked;
     const hasPix = m.pix.code !== '';
+    const canOpen = m.recipient.hasWhatsApp;
     byId('order-message-qr-box').classList.toggle('hidden', !withImage || !hasPix);
     byId('order-message-preview-box').classList.toggle('hidden', !withImage);
 
     // A área de transferência guarda um item por vez: primeiro a imagem, depois o Pix.
     const howto = byId('order-message-howto');
-    const steps =
-      withImage && hasPix
+    const steps = !canOpen
+      ? '<b>Como enviar:</b> use os botões de copiar e cole na conversa, ou clique em <b>Editar cliente</b> para informar o WhatsApp dela.'
+      : withImage && hasPix
         ? '<b>Como enviar:</b> 1) Abrir no WhatsApp e colar a imagem (Ctrl+V). 2) Copiar Pix e colar numa mensagem separada, para a cliente copiar com um toque.'
         : withImage
           ? '<b>Como enviar:</b> Abrir no WhatsApp e colar a imagem na conversa (Ctrl+V).'
@@ -259,7 +310,7 @@ export class OrderMessageModal {
   /** Copia a imagem (se marcada) e abre a conversa da cliente com o texto. A prévia continua aberta. */
   private async openWhatsApp(): Promise<void> {
     const m = this.message;
-    if (!m || !m.recipient.phone) return;
+    if (!m || !m.recipient.hasWhatsApp) return;
     const withImage = byId<HTMLInputElement>('order-message-image').checked;
     const done = await attempt(async () => {
       if (withImage) await api.sharing.copyImage(this.imageUrl ?? (await this.buildImage(m)));
@@ -270,7 +321,7 @@ export class OrderMessageModal {
     const hasPix = m.pix.code !== '';
     const next = hasPix ? ' Depois, clique em <b>Copiar Pix</b> e cole numa mensagem separada.' : '';
     this.status(withImage ? `Imagem copiada: cole na conversa com Ctrl+V.${next}` : `Conversa aberta com a mensagem.${next}`);
-    if (hasPix) byId('order-message-copy-pix').classList.add(...HIGHLIGHT);
+    if (hasPix) highlightCopyPix(true);
   }
 
   /** Só o código, sem nenhum outro caractere. */
@@ -278,7 +329,7 @@ export class OrderMessageModal {
     const code = this.message?.pix.code;
     if (!code) return;
     if (await attempt(async () => (await api.sharing.copyText(code), true))) {
-      byId('order-message-copy-pix').classList.remove(...HIGHLIGHT);
+      highlightCopyPix(false);
       showToast('Pix copiado: cole numa mensagem separada.', 'emerald');
     }
   }

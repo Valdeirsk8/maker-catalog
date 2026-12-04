@@ -144,6 +144,8 @@ export interface OrderMessageDTO {
     /** Só os dígitos; vazio = cliente sem WhatsApp. */
     phone: string;
     phoneFormatted: string;
+    /** Telefone completo, com DDD: dá para abrir a conversa (um número antigo sem DDD não serve). */
+    hasWhatsApp: boolean;
   };
   /** Roteiro da etapa, já com a assinatura. */
   text: string;

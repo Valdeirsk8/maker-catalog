@@ -60,10 +60,14 @@ export function showActionToast({ message, actionLabel, onAction, durationMs = 8
     clearTimeout(timer);
     fadeOut(toast);
   };
-  button.addEventListener('click', () => {
-    close();
-    onAction();
-  });
+  button.addEventListener(
+    'click',
+    () => {
+      close();
+      onAction();
+    },
+    { once: true }
+  );
   toast.append(span, button);
   const timer = setTimeout(close, durationMs);
   return close;

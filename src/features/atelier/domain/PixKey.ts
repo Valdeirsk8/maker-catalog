@@ -43,7 +43,7 @@ function isCnpj(c: string): boolean {
 /** Celular brasileiro como chave Pix: +55, DDD (11 a 99) e 9 dígitos começando por 9. */
 function phoneKey(raw: string): string {
   let d = raw.replace(/\D/g, '');
-  if (d.length === 13 && d.startsWith('55')) d = d.slice(2);
+  if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2);
   if (d.length === 10) throw new DomainError('Número fixo não serve como chave Pix: use o celular com DDD e o 9 na frente.');
   if (!/^[1-9][1-9]9\d{8}$/.test(d)) throw new DomainError('Chave Celular: informe o celular com DDD, como (66) 99632-9017.');
   return `+55${d}`;

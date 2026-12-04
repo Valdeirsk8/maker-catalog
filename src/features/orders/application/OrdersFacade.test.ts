@@ -12,6 +12,7 @@ import type { OrderRepository } from '../domain/OrderRepository';
 import { InMemoryOrderRepository } from '../infrastructure/InMemoryOrderRepository';
 import { SqliteOrderRepository } from '../infrastructure/SqliteOrderRepository';
 import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
+import { Customer } from '@features/customers/domain/Customer';
 import { PixPayload } from '@features/atelier/domain/PixPayload';
 import { OrdersFacade } from './OrdersFacade';
 import type { OrderDTO, SaveOrderInput } from './OrdersService';
@@ -125,7 +126,7 @@ describe.each<[string, () => Repos]>([
   it('devolve a mensagem com o telefone da cliente', () => {
     const created = orders.save(input()).order;
     const msg = orders.message({ orderId: created.id, stage: 'charge' });
-    expect(msg.recipient).toEqual({ customerId: created.customerId, name: 'Rafael Costa', firstName: 'Rafael', phone: '11977776666', phoneFormatted: '(11) 97777-6666' });
+    expect(msg.recipient).toEqual({ customerId: created.customerId, name: 'Rafael Costa', firstName: 'Rafael', phone: '11977776666', phoneFormatted: '(11) 97777-6666', hasWhatsApp: true });
     expect(msg.text).toContain('*Status:* Aprovado / Na Fila');
   });
 
@@ -212,9 +213,20 @@ describe.each<[string, () => Repos]>([
       expect(ready.pix).toMatchObject({ kind: 'remaining', amountCents: 3800 });
     });
 
-    it('cliente sem WhatsApp: a prévia sai, com o telefone vazio', () => {
+    it('cliente sem WhatsApp (ou com número antigo sem DDD): a prévia sai, mas sem abrir a conversa', () => {
       const o = orders.save(input({ phone: '' })).order;
-      expect(orders.message({ orderId: o.id }).recipient).toMatchObject({ phone: '', phoneFormatted: '' });
+      expect(orders.message({ orderId: o.id }).recipient).toMatchObject({ phone: '', phoneFormatted: '', hasWhatsApp: false });
+      const old = orders.save(input({ client: 'Antiga', phone: '' })).order;
+      // Dado antigo, sem DDD (o cadastro só recusa ao editar).
+      repos.customers.save(Customer.restore({ ...repos.customers.findById(old.customerId)!.toProps(), phone: '99998888' }));
+      expect(orders.message({ orderId: old.id }).recipient).toMatchObject({ phone: '99998888', hasWhatsApp: false });
+    });
+
+    it('sinal já pago: o pedido de sinal vira "sem Pix" (não sobra chip de sinal)', () => {
+      withPix();
+      const o = quote({ paidPercent: 50 });
+      const msg = orders.message({ orderId: o.id, pix: { kind: 'deposit' } });
+      expect(msg.pix).toMatchObject({ depositCents: 0, kind: 'none', amountCents: 0, code: '' });
     });
   });
 

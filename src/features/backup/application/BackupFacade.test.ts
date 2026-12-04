@@ -492,9 +492,10 @@ describe('Backup', () => {
 
     it('"Limpar Exemplos" apaga as seleções e mantém os Dados do ateliê', async () => {
       await withSelections(app);
+      app.atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 10, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixCity: 'Sinop', depositPercent: 40, signature: 'Vanessa' });
       app.backup.clearDemoData();
       expect(app.selections.list()).toEqual([]);
-      expect(app.atelier.profile().whatsappPhone).toBe('66996329017');
+      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', pixKey: 'nessa@gmail.com', hasPix: true, depositPercent: 40, signature: 'Vanessa' });
     });
 
     it('um arquivo com seleções fora do formato é recusado com mensagem amigável (e nada muda)', async () => {

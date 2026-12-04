@@ -77,6 +77,8 @@ export class AtelierProfileModal {
   }
 
   private scheduleCheck(): void {
+    // O Pix de teste mostrado era dos dados de antes: some até testar de novo.
+    byId('atelier-pix-test-box').classList.add('hidden');
     clearTimeout(this.checkTimer);
     this.checkTimer = setTimeout(() => void this.check(), CHECK_DELAY_MS);
   }
@@ -93,9 +95,10 @@ export class AtelierProfileModal {
     error.textContent = result.error ?? '';
     error.classList.toggle('hidden', !result.error);
     const hasKey = input.pixKey.trim() !== '';
+    // Avisa já ao escolher CPF ou Celular, antes de digitar a chave inteira.
     const warning = byId('atelier-pix-warning');
     warning.textContent = result.warning ?? '';
-    warning.classList.toggle('hidden', !result.warning || !hasKey);
+    warning.classList.toggle('hidden', !result.warning);
     byId<HTMLButtonElement>('atelier-pix-test').disabled = !hasKey || !!result.error;
     byId('atelier-pix-test').classList.toggle('opacity-50', !hasKey || !!result.error);
   }

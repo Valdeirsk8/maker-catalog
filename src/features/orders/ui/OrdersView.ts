@@ -317,7 +317,8 @@ export class OrdersView {
     const updated = await attempt(() => api.orders.changeStatus(id, status));
     await this.render();
     if (!updated) return;
-    if (!updated.phone) {
+    // Sem WhatsApp completo (com DDD), não há conversa para abrir.
+    if (updated.phone.length < 10) {
       showToast(`Status atualizado para "${status}"!`, 'success');
       return;
     }
