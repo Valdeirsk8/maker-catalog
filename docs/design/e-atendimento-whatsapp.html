@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Prévia — Atendimento guiado no WhatsApp</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, 'Segoe UI', sans-serif; }
+  .pin { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; box-shadow:0 0 0 3px #fff; }
+  .qr { background-image: linear-gradient(90deg,#000 50%,transparent 0), linear-gradient(#000 50%,transparent 0); background-size: 12px 12px; }
+  .wa-bg { background:#efeae2; }
+</style>
+</head>
+<body class="bg-slate-200 p-8 w-[1500px]">
+  <h1 class="text-2xl font-extrabold text-slate-900">Prévia: Atendimento guiado no WhatsApp (orçamento visual, Pix e mensagens por etapa)</h1>
+  <p class="text-sm text-slate-600 mb-6">Tudo acontece no app e no WhatsApp da dona: nada vai para a internet e nenhuma mensagem é enviada sozinha. Os números vermelhos remetem às notas no rodapé. Dados fictícios.</p>
+
+  <div class="grid grid-cols-12 gap-8 items-start">
+    <!-- ===================== PRÉVIA DE ENVIO ===================== -->
+    <div class="col-span-5">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 1: Prévia antes de abrir o WhatsApp</p>
+      <div class="bg-slate-900/50 rounded-2xl p-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">Enviar orçamento</h3><span class="text-slate-400">✕</span>
+          </div>
+          <div class="relative flex items-center gap-3 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <span class="pin absolute -top-2 -right-2">1</span>
+            <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center">CA</div>
+            <div class="text-sm"><p class="text-[11px] font-bold uppercase text-emerald-700">Para</p><p class="font-bold text-slate-900">Camila Andrade · (11) 98888-7777</p></div>
+          </div>
+          <div class="relative">
+            <span class="pin absolute -top-2 -right-2">2</span>
+            <label class="text-xs font-semibold text-slate-700">Mensagem <span class="text-slate-400 font-normal">(roteiro de “Orçamento”, pode editar)</span></label>
+            <div class="mt-1 border border-slate-200 rounded-xl p-3 text-sm text-slate-700 leading-relaxed bg-slate-50">
+              Olá, <b>Camila</b>! Tudo bem? 😊<br/>Segue o orçamento do seu pedido na <b>nessadaia Maker 3D</b> (imagem acima):<br/>• 2x Kit de Colorir (4 Peças + Giz): R$ 76,00<br/>• 1x Topo de Bolo Dinossauro: R$ 32,00<br/><b>Total: R$ 108,00</b> · válido até 11/12<br/>Para reservar a vaga na fila, o sinal é de <b>R$ 54,00</b> no Pix (mando o código logo abaixo).<br/>Qualquer dúvida estou à disposição!
+            </div>
+          </div>
+          <div class="relative border border-slate-200 rounded-xl p-3 space-y-2">
+            <span class="pin absolute -top-2 -right-2">3</span>
+            <p class="text-xs font-semibold text-slate-700">Pix deste envio</p>
+            <div class="flex gap-2 text-xs font-semibold">
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white">Sinal sugerido (50%) · R$ 54,00</span>
+              <span class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600">Restante · R$ 108,00</span>
+              <span class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600">Outro valor</span>
+            </div>
+            <label class="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked class="rounded" /> Incluir a imagem do orçamento (copiada para colar com Ctrl+V)</label>
+            <label class="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked class="rounded" /> Incluir QR Code do Pix na imagem</label>
+          </div>
+          <div class="relative bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+            <span class="pin absolute -top-2 -right-2">4</span>
+            <b>Como enviar:</b> 1) Abrir no WhatsApp e colar a imagem (Ctrl+V). 2) Clicar em <b>Copiar Pix</b> e colar numa mensagem separada, para a cliente copiar com um toque.
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+            <button class="px-4 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-sm font-semibold">Copiar Pix</button>
+            <button class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold">Abrir no WhatsApp</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== CELULAR DA CLIENTE ===================== -->
+    <div class="col-span-3">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 2: O que a cliente recebe</p>
+      <div class="relative bg-slate-900 rounded-[2.2rem] p-2.5 shadow-2xl">
+        <span class="pin absolute -top-2 -right-2 z-10">5</span>
+        <div class="rounded-[1.8rem] overflow-hidden">
+          <div class="bg-emerald-800 text-white px-4 py-3 text-sm font-semibold">nessadaia Maker 3D</div>
+          <div class="wa-bg p-3 space-y-2 h-[640px]">
+            <div class="bg-white rounded-xl p-1.5 shadow-sm w-[88%] ml-auto">
+              <div class="rounded-lg border border-slate-200 p-3 text-[10px] text-slate-700 bg-white">
+                <p class="font-extrabold text-indigo-700 text-xs">nessadaia Maker 3D</p>
+                <p class="font-bold text-slate-900 mt-1">ORÇAMENTO · Camila</p>
+                <div class="mt-1.5 space-y-0.5"><div class="flex justify-between"><span>2x Kit de Colorir</span><span>R$ 76,00</span></div><div class="flex justify-between"><span>1x Topo de Bolo Dino</span><span>R$ 32,00</span></div></div>
+                <div class="flex justify-between font-extrabold border-t mt-1.5 pt-1"><span>Total</span><span>R$ 108,00</span></div>
+                <p class="mt-1">📅 Entrega: A Definir · válido até 11/12</p>
+                <div class="flex items-center gap-2 mt-2"><div class="qr w-14 h-14 border-4 border-white outline outline-1 outline-slate-200"></div><p>Sinal <b>R$ 54,00</b><br/>Pix copia e cola na próxima mensagem</p></div>
+              </div>
+            </div>
+            <div class="bg-[#d9fdd3] rounded-xl p-2 text-[11px] text-slate-800 shadow-sm w-[88%] ml-auto">Olá, <b>Camila</b>! Segue o orçamento… Total R$ 108,00 · sinal R$ 54,00 no Pix 👇</div>
+            <div class="bg-[#d9fdd3] rounded-xl p-2 text-[10px] font-mono text-slate-800 shadow-sm w-[88%] ml-auto break-all">00020126…5303986540554.005802BR5918NESSADAIA MAKER 3D…6304A1F3</div>
+            <div class="bg-white rounded-xl p-2 text-[11px] text-slate-800 shadow-sm w-[70%]">Fechado! Paguei o sinal 🥰</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== FILA ===================== -->
+    <div class="col-span-4 space-y-5">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 3: Card do pedido em Orçamento</p>
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <span class="pin absolute -top-2 -right-2">6</span>
+          <div class="flex items-center gap-2"><h3 class="font-bold text-slate-900">Camila Andrade</h3><span class="px-2 py-0.5 rounded-md border border-dashed border-slate-300 bg-slate-100 text-xs font-semibold text-slate-600">📅 A Definir</span><span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-bold">Sem resposta há 3 dias</span></div>
+          <ul class="text-sm text-slate-700"><li><b class="text-indigo-600">2x</b> Kit de Colorir</li><li><b class="text-indigo-600">1x</b> Topo de Bolo Dinossauro</li></ul>
+          <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-lg p-2 space-y-0.5">
+            <p>🕑 Orçamento aberto no WhatsApp em 04/12 14:20 · válido até 11/12</p>
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">✓ Cliente aprovou</span>
+            <span class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold">Enviar orçamento</span>
+            <span class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">Retomar conversa</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 4: Ao mudar o status para “Pronto”</p>
+        <div class="relative bg-slate-900 text-white rounded-xl p-3 text-sm shadow-lg flex items-center justify-between gap-3">
+          <span class="pin absolute -top-2 -right-2">7</span>
+          <span>Status atualizado para “Pronto”. Avisar a <b>Camila</b>?</span>
+          <span class="px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-bold whitespace-nowrap">Avisar no WhatsApp</span>
+        </div>
+      </div>
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 5: Configurações → Dados do ateliê</p>
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-2 text-xs">
+          <span class="pin absolute -top-2 -right-2">8</span>
+          <div class="grid grid-cols-3 gap-2">
+            <div><p class="font-semibold text-slate-700">Tipo da chave</p><div class="border rounded-lg px-2 py-1.5 mt-1">Aleatória ▾</div></div>
+            <div class="col-span-2"><p class="font-semibold text-slate-700">Chave Pix</p><div class="border rounded-lg px-2 py-1.5 mt-1 font-mono">7f3c…-9a21</div></div>
+            <div class="col-span-2"><p class="font-semibold text-slate-700">Nome do recebedor (até 25)</p><div class="border rounded-lg px-2 py-1.5 mt-1">NESSADAIA MAKER 3D</div></div>
+            <div><p class="font-semibold text-slate-700">Cidade (até 15)</p><div class="border rounded-lg px-2 py-1.5 mt-1">SAO PAULO</div></div>
+            <div><p class="font-semibold text-slate-700">Sinal sugerido</p><div class="border rounded-lg px-2 py-1.5 mt-1">50%</div></div>
+            <div><p class="font-semibold text-slate-700">Validade do orçamento</p><div class="border rounded-lg px-2 py-1.5 mt-1">7 dias</div></div>
+            <div><p class="font-semibold text-slate-700">&nbsp;</p><div class="rounded-lg px-2 py-1.5 mt-1 bg-indigo-50 text-indigo-700 font-semibold text-center">Testar Pix de R$ 0,01</div></div>
+          </div>
+          <p class="text-slate-500">💡 A chave vai em todas as cobranças: prefira chave aleatória, e-mail ou CNPJ.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-8 bg-white rounded-2xl border border-slate-200 p-5 grid grid-cols-2 gap-x-8 gap-y-2 text-sm text-slate-700">
+    <p><span class="pin">1</span> Destinatário sempre visível antes de abrir o WhatsApp: nome e telefone do cadastro.</p>
+    <p><span class="pin">5</span> A cliente recebe a imagem, o texto e uma mensagem só com o Pix copia e cola (um toque para copiar no celular). O QR serve para pagar de outro aparelho.</p>
+    <p><span class="pin">2</span> Roteiro pronto da etapa (Orçamento, Aprovado, Imprimindo, Pronto, Entregue, Cobrança, Retomada), editável só neste envio.</p>
+    <p><span class="pin">6</span> Linha do tempo de contato, validade do orçamento, selo “sem resposta há 3+ dias”, “Cliente aprovou” e “Retomar conversa”.</p>
+    <p><span class="pin">3</span> O valor do Pix é escolhido na hora: sinal sugerido, restante ou outro. Nada de percentual fixo gravado no pedido.</p>
+    <p><span class="pin">7</span> Ao mudar o status no card, um aviso com botão oferece a mensagem certa da etapa (e o Pix do restante, se houver).</p>
+    <p><span class="pin">4</span> A área de transferência guarda um item por vez: primeiro a imagem, depois o Pix, em passos explícitos.</p>
+    <p><span class="pin">8</span> Dados do ateliê para o Pix, sinal sugerido e validade, incluídos no backup. Nome e cidade sem acentos (limite do Pix).</p>
+  </div>
+</body>
+</html>
