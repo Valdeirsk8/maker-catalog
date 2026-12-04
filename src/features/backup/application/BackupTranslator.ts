@@ -4,6 +4,7 @@ import { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
 import { CatalogCategory } from '@features/catalog/domain/CatalogCategory';
 import { Product } from '@features/catalog/domain/Product';
+import { MAX_TAGS_PER_PRODUCT, normalizeTagName, PRODUCT_TAG_MAX_LENGTH, tagKey, uniqueTags } from '@features/catalog/domain/ProductTag';
 import { CashCategory } from '@features/cashflow/domain/CashCategory';
 import { CashTransaction } from '@features/cashflow/domain/CashTransaction';
 import { Customer } from '@features/customers/domain/Customer';
@@ -36,6 +37,25 @@ const num = (v: unknown): number => {
 const reais = (v: unknown): Money => Money.fromReais(num(v));
 /** Backups até a versão 5 guardavam o status do pagamento; o recebido sai do percentual de cada status. */
 const LEGACY_PAID_PERCENT: Record<string, number> = { Pendente: 0, 'Sinal 50% Pago': 50, 'Pago Total': 100 };
+
+/**
+ * Etiquetas de um produto do backup, limpas antes de chegar ao domínio (que recusaria
+ * o arquivo inteiro): o que não é lista vira nenhuma; itens que não são texto, vazios
+ * ou longos demais saem; depois de tirar as repetidas, ficam as 8 primeiras. A grafia
+ * de cada etiqueta é a da primeira vez que ela aparece no arquivo.
+ */
+function sanitizeTags(raw: unknown, spelling: Map<string, string>): string[] {
+  if (!Array.isArray(raw)) return [];
+  const tags = raw
+    .filter((t): t is string => typeof t === 'string')
+    .map(normalizeTagName)
+    .filter((t) => t.length > 0 && t.length <= PRODUCT_TAG_MAX_LENGTH)
+    .map((t) => {
+      if (!spelling.has(tagKey(t))) spelling.set(tagKey(t), t);
+      return spelling.get(tagKey(t))!;
+    });
+  return uniqueTags(tags).slice(0, MAX_TAGS_PER_PRODUCT);
+}
 
 const asObject = (v: unknown): Raw => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new DomainError('registro vazio ou fora do formato.');
@@ -73,6 +93,7 @@ export class BackupTranslator {
     const rawOrders = (doc.orders as unknown[]).map((o, i) => this.guard(`Pedido ${i + 1}`, () => asObject(o)));
     const { customers, customerOfOrder } = this.parseCustomers(doc.customers as Raw[] | undefined, rawOrders);
     const usedItemIds = new Set<string>();
+    const tagSpelling = new Map<string, string>();
 
     return {
       isDemo: doc.isDemo === true,
@@ -86,7 +107,8 @@ export class BackupTranslator {
             price: reais(p.price),
             image: str(p.image),
             description: str(p.desc),
-            internalNotes: str(p.internal)
+            internalNotes: str(p.internal),
+            tags: sanitizeTags(p.tags, tagSpelling)
           })
         )
       ),
@@ -209,7 +231,8 @@ export class BackupTranslator {
         price: p.price.reais,
         image: p.image,
         desc: p.description,
-        internal: p.internalNotes
+        internal: p.internalNotes,
+        tags: [...p.tags]
       })),
       customers: contents.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, address: c.address })),
       orders: contents.orders.map((o) => ({

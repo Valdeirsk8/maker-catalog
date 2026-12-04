@@ -1,16 +1,20 @@
 import type { LocalDate } from '@shared/domain/LocalDate';
 import type { BackupDocument } from './BackupDocument';
 
-/** Dados fictícios exibidos na primeira execução (os mesmos do protótipo). */
+/**
+ * Dados fictícios exibidos na primeira execução (os mesmos do protótipo).
+ * Os produtos vêm etiquetados para mostrar a diferença entre categoria (o que é)
+ * e etiqueta (para quem ou quando); o Topo de Bolo fica sem etiqueta de propósito.
+ */
 export function buildDemoDocument(today: LocalDate): BackupDocument {
   const day = (offset: number) => today.addDays(offset).iso;
   return {
     isDemo: true,
     products: [
-      { id: 'prod_1', name: 'Chaveiro Nome Personalizado 3D', category: 'Chaveiros', price: 12, image: '', desc: 'Chaveiro bicolor em relevo com argola reforçada. Escolha 2 cores!', internal: '35min | 12g PLA' },
-      { id: 'prod_2', name: 'Kit de Colorir Reutilizável (4 Peças + Giz)', category: 'Kits', price: 38, image: '', desc: 'Kit completo lavável: 4 personagens 3D + caixinha de giz de cera + saquinho.', internal: '2h10m | 68g PLA' },
+      { id: 'prod_1', name: 'Chaveiro Nome Personalizado 3D', category: 'Chaveiros', price: 12, image: '', desc: 'Chaveiro bicolor em relevo com argola reforçada. Escolha 2 cores!', internal: '35min | 12g PLA', tags: ['Lembrancinha', 'Aniversário'] },
+      { id: 'prod_2', name: 'Kit de Colorir Reutilizável (4 Peças + Giz)', category: 'Kits', price: 38, image: '', desc: 'Kit completo lavável: 4 personagens 3D + caixinha de giz de cera + saquinho.', internal: '2h10m | 68g PLA', tags: ['Infantil'] },
       { id: 'prod_3', name: 'Topo de Bolo Temático Personalizado', category: 'Decoração', price: 32, image: '', desc: 'Nome e idade com acabamento impecável e haste para bolo. Reutilizável como decoração.', internal: '1h25m | 38g PLA' },
-      { id: 'prod_4', name: 'Porta-Joias Organizador Minimalista', category: 'Utilidades', price: 45, image: '', desc: 'Porta-anéis e brincos com divisórias internas e tampa texturizada.', internal: '3h15m | 95g PLA' }
+      { id: 'prod_4', name: 'Porta-Joias Organizador Minimalista', category: 'Utilidades', price: 45, image: '', desc: 'Porta-anéis e brincos com divisórias internas e tampa texturizada.', internal: '3h15m | 95g PLA', tags: ['Dia das Mães'] }
     ],
     customers: [
       { id: 'cli_1', name: 'Camila Andrade', phone: '11988887777', address: 'Rua das Acácias, 120, apto 32 - Vila Mariana, São Paulo' },

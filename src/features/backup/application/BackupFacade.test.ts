@@ -113,11 +113,12 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 6, isDemo: false, categories: [], productCategories: [] });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 7, isDemo: false, categories: [], productCategories: [] });
     expect(exported.customers).toEqual([{ id: expect.any(String), name: 'Camila', phone: '11988887777', address: '' }]);
+    // Backup antigo, sem etiquetas: os produtos entram sem nenhuma.
     expect(exported.products).toEqual([
-      legacyBackup.products[0],
-      { ...legacyBackup.products[1], price: 12.5 }
+      { ...legacyBackup.products[0], tags: [] },
+      { ...legacyBackup.products[1], price: 12.5, tags: [] }
     ]);
     // O pedido antigo vira um item; "Sinal 50% Pago" vira metade do total já recebida.
     // Continua com nome e telefone da cliente (leitura humana).
@@ -334,6 +335,55 @@ describe('Backup', () => {
       expect(app.orders.list().map((o) => o.client).sort()).toEqual(['Camila Andrade', 'Juliana Mendes', 'Rafael Costa']);
       app.backup.clearDemoData();
       expect(app.customers.list()).toEqual([]);
+    });
+  });
+
+  describe('etiquetas (versão 7)', () => {
+    const withTags = (tags: unknown, more: Record<string, unknown> = {}) => ({
+      ...legacyBackup,
+      version: 7,
+      products: [{ ...legacyBackup.products[0], tags }, { ...legacyBackup.products[1], ...more }]
+    });
+
+    it('saem no backup e voltam na importação', async () => {
+      app.backup.importFromJson(JSON.stringify(withTags(['Natal', 'Lembrancinha'])));
+      await app.backup.exportToFile();
+      const exported = JSON.parse(ctx.saved[0]!.content);
+      expect(exported.products[0].tags).toEqual(['Natal', 'Lembrancinha']);
+      expect(exported.products[1].tags).toEqual([]);
+
+      const fresh = setup().app;
+      fresh.backup.importFromJson(ctx.saved[0]!.content);
+      expect(fresh.catalog.get('id_2')?.tags).toEqual(['Natal', 'Lembrancinha']);
+      expect(fresh.catalog.tags()).toEqual(app.catalog.tags());
+    });
+
+    it('um backup editado à mão entra limpo, sem falhar', () => {
+      const twelve = Array.from({ length: 12 }, (_, i) => `Etiqueta ${i + 1}`);
+      app.backup.importFromJson(JSON.stringify(withTags(twelve, { tags: 'Natal' })));
+      expect(app.catalog.get('id_2')?.tags).toEqual(twelve.slice(0, 8));
+      expect(app.catalog.get('id_1')?.tags).toEqual([]);
+
+      app.backup.importFromJson(JSON.stringify(withTags(['#natal', 42, null, '   ', 'x'.repeat(31), 'NATAL', 'Infantil'], { tags: ['Natal', 'infantil'] })));
+      expect(app.catalog.get('id_2')?.tags).toEqual(['natal', 'Infantil']);
+      // A grafia é unificada pela primeira vez que a etiqueta aparece no arquivo.
+      expect(app.catalog.get('id_1')?.tags).toEqual(['natal', 'Infantil']);
+    });
+
+    it('os exemplos vêm etiquetados (o Topo de Bolo sem etiqueta), e "Limpar Exemplos" não deixa etiquetas soltas', () => {
+      app.backup.seedDemoOnFirstRun();
+      const tagsByName = Object.fromEntries(app.catalog.list().map((p) => [p.name, p.tags]));
+      expect(tagsByName).toEqual({
+        'Chaveiro Nome Personalizado 3D': ['Lembrancinha', 'Aniversário'],
+        'Kit de Colorir Reutilizável (4 Peças + Giz)': ['Infantil'],
+        'Topo de Bolo Temático Personalizado': [],
+        'Porta-Joias Organizador Minimalista': ['Dia das Mães']
+      });
+      expect(app.catalog.tags().untaggedCount).toBe(1);
+      expect(app.catalog.list({ untaggedOnly: true }).map((p) => p.name)).toEqual(['Topo de Bolo Temático Personalizado']);
+
+      app.backup.clearDemoData();
+      expect(app.catalog.tags()).toEqual({ tags: [], untaggedCount: 0 });
     });
   });
 });

@@ -11,6 +11,8 @@ export interface BackupProductV1 {
   image: string;
   desc: string;
   internal: string;
+  /** Etiquetas do produto (desde a versão 7). Ausente em backups antigos: sem etiquetas. */
+  tags?: string[];
 }
 
 /** Pedido até a versão 5: um item e o status do pagamento. Ainda é lido nos backups antigos. */
@@ -103,4 +105,4 @@ export interface BackupDocument {
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 6;
+export const BACKUP_VERSION = 7;
