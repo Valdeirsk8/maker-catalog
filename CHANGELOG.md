@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.9.0] - 2026-12-04
+
 ### Adicionado
 - **Atendimento guiado no WhatsApp** ([#6](https://github.com/Valdeirsk8/maker-catalog/issues/6)): o botão **Cobrar / Avisar no WhatsApp** abre uma **prévia** antes da conversa, com a cliente em destaque, a etapa e a mensagem pronta (editável só neste envio). São 7 roteiros, um por etapa (**Orçamento**, **Retomada**, **Aprovado / Na Fila**, **Imprimindo**, **Pronto**, **Entregue** e **Cobrança**), que cumprimentam pelo primeiro nome e tratam um item ou vários, nada pago, parcial, quitado e brinde.
 - **Pix copia e cola gerado no app**, sem internet: o valor é escolhido na hora (**sinal sugerido**, **restante**, **outro valor** ou **sem Pix**) e **Copiar Pix** copia só o código, para colar numa mensagem separada. Pedido quitado ou de R$ 0,00 não tem Pix.
