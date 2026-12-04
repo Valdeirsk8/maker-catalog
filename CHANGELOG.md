@@ -4,6 +4,9 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+### Alterado
+- **Filtro por etiquetas** ([#9](https://github.com/Valdeirsk8/maker-catalog/issues/9)): com várias etiquetas marcadas, o catálogo mostra os produtos que têm **qualquer uma** delas (antes, só os que tinham todas). Continua somando com a categoria, o preço e a busca.
+
 ## [1.9.0] - 2026-12-04
 
 ### Adicionado
