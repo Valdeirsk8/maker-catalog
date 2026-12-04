@@ -33,6 +33,10 @@ const num = (v: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 const reais = (v: unknown): Money => Money.fromReais(num(v));
+const asObject = (v: unknown): Raw => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) throw new DomainError('registro vazio ou fora do formato.');
+  return v as Raw;
+};
 
 /**
  * Camada anticorrupção: traduz o JSON de backup (formato do protótipo web)
@@ -62,7 +66,7 @@ export class BackupTranslator {
       throw new DomainError('Arquivo de backup inválido.');
     }
 
-    const rawOrders = doc.orders as Raw[];
+    const rawOrders = (doc.orders as unknown[]).map((o, i) => this.guard(`Pedido ${i + 1}`, () => asObject(o)));
     const { customers, customerOfOrder } = this.parseCustomers(doc.customers as Raw[] | undefined, rawOrders);
 
     return {
@@ -129,16 +133,19 @@ export class BackupTranslator {
    * anterior à versão 6) ganham clientes pela mesma regra da migração.
    */
   private parseCustomers(raw: Raw[] | undefined, orders: Raw[]): { customers: Customer[]; customerOfOrder: string[] } {
-    const customers = (raw ?? []).map((c) =>
-      Customer.restore({
-        id: str(c.id) || this.ids.next(),
-        name: str(c.name).trim() || 'Cliente sem nome',
-        phone: str(c.phone),
-        address: str(c.address)
+    const customers = (raw ?? []).map((value, i) =>
+      this.guard(`Cliente ${i + 1}`, () => {
+        const c = asObject(value);
+        return Customer.restore({
+          id: str(c.id).trim() || this.ids.next(),
+          name: str(c.name).trim() || 'Cliente sem nome',
+          phone: str(c.phone),
+          address: str(c.address)
+        });
       })
     );
     const known = new Set(customers.map((c) => c.id));
-    const customerOfOrder: string[] = orders.map((o) => (known.has(str(o.customerId)) ? str(o.customerId) : ''));
+    const customerOfOrder: string[] = orders.map((o) => (known.has(str(o.customerId).trim()) ? str(o.customerId).trim() : ''));
 
     const orphans = orders.map((o, i) => ({ o, i })).filter(({ i }) => !customerOfOrder[i]);
     if (orphans.length > 0) {

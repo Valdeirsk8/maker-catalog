@@ -23,6 +23,8 @@ export type CustomerSort = 'name' | 'recent';
 export interface CustomerFilter {
   /** Nome, endereço ou telefone (sem acentos e sem a máscara do telefone). */
   search?: string;
+  /** false: a busca olha só nome e telefone (campo "Cliente" do pedido, que não mostra o endereço). Padrão: true. */
+  includeAddress?: boolean;
   /** 'name' (padrão): A–Z. 'recent': quem fez pedido mais recentemente primeiro. */
   sort?: CustomerSort;
 }

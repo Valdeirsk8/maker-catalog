@@ -38,7 +38,7 @@ export class CustomersFacade implements CustomersService {
   list(filter: CustomerFilter = {}): CustomerDTO[] {
     const stats = this.orders.statsByCustomer();
     const statsOf = (c: Customer) => stats.get(c.id) ?? NO_ORDERS;
-    const found = this.customers.findAll().filter((c) => c.matches(filter.search ?? ''));
+    const found = this.customers.findAll().filter((c) => c.matches(filter.search ?? '', filter.includeAddress ?? true));
     found.sort((a, b) =>
       filter.sort === 'recent'
         ? statsOf(a).latestOrderRank - statsOf(b).latestOrderRank || byName.compare(a.name, b.name)

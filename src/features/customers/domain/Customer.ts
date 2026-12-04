@@ -1,6 +1,6 @@
 import { assertDomain } from '@shared/domain/DomainError';
 import { PhoneNumber } from '@shared/domain/PhoneNumber';
-import { digitsOnly, MIN_PHONE_SEARCH_DIGITS, normalizeSearchText } from '@shared/domain/SearchText';
+import { MIN_PHONE_SEARCH_DIGITS, normalizeSearchText } from '@shared/domain/SearchText';
 
 export const CUSTOMER_NAME_MAX_LENGTH = 80;
 export const CUSTOMER_ADDRESS_MAX_LENGTH = 300;
@@ -51,13 +51,14 @@ export class Customer {
     this.props = next;
   }
 
-  /** Busca por nome, endereço ou telefone (sem acentos e sem a máscara do telefone). */
-  matches(term: string): boolean {
+  /** Busca por nome, endereço ou telefone (sem acentos, sem a máscara e com ou sem o 55). */
+  matches(term: string, includeAddress = true): boolean {
     const text = normalizeSearchText(term);
     if (!text) return true;
-    if (normalizeSearchText(this.props.name).includes(text) || normalizeSearchText(this.props.address).includes(text)) return true;
-    const digits = digitsOnly(term);
-    return digits.length >= MIN_PHONE_SEARCH_DIGITS && this.props.phone.includes(digits);
+    if (normalizeSearchText(this.props.name).includes(text)) return true;
+    if (includeAddress && normalizeSearchText(this.props.address).includes(text)) return true;
+    const digits = PhoneNumber.key(term);
+    return digits.length >= MIN_PHONE_SEARCH_DIGITS && PhoneNumber.key(this.props.phone).includes(digits);
   }
 
   /** Mesmo telefone, escrito com ou sem o 55. */

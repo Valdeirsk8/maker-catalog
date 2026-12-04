@@ -15,6 +15,8 @@ export class CustomerModal {
   private visible = false;
   private resolve: ((customer: CustomerDTO | null) => void) | null = null;
   private resetWarning: () => void = () => undefined;
+  /** Quem tinha o foco antes (ex.: "Editar" no pedido): recebe o foco de volta ao fechar. */
+  private returnFocus: HTMLElement | null = null;
 
   constructor(private readonly onSaved: () => void) {}
 
@@ -37,6 +39,7 @@ export class CustomerModal {
 
   async open(id: string | null = null): Promise<CustomerDTO | null> {
     this.close(null);
+    this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setInputValue('customer-id', '');
     setInputValue('customer-name', '');
     setInputValue('customer-phone', '');
@@ -46,7 +49,8 @@ export class CustomerModal {
 
     if (id) {
       const customer = await attempt(() => api.customers.get(id));
-      if (!customer) {
+      if (customer === undefined) return null; // o erro já apareceu
+      if (customer === null) {
         showToast('Cliente não encontrada. Ela pode ter sido excluída.', 'rose');
         return null;
       }
@@ -67,6 +71,9 @@ export class CustomerModal {
     if (!this.visible) return;
     hideModal(MODAL);
     this.visible = false;
+    this.resetWarning();
+    if (this.returnFocus?.isConnected) this.returnFocus.focus();
+    this.returnFocus = null;
     const resolve = this.resolve;
     this.resolve = null;
     resolve?.(result);

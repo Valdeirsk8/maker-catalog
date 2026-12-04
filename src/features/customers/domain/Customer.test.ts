@@ -48,6 +48,14 @@ describe('Customer', () => {
     expect(c.matches('mariana')).toBe(false);
   });
 
+  it('busca o telefone colado do WhatsApp, com +55, e pode ignorar o endereço', () => {
+    const c = Customer.create(props({ name: 'Ana Silva', address: 'Vila Mariana' }));
+    expect(c.matches('+55 11 99999-8888')).toBe(true);
+    expect(c.matches('mariana')).toBe(true);
+    expect(c.matches('mariana', false)).toBe(false);
+    expect(c.matches('silva', false)).toBe(true);
+  });
+
   it('reconhece o mesmo telefone com ou sem 55', () => {
     const c = Customer.create(props());
     expect(c.hasPhone('+55 (11) 99999-8888')).toBe(true);

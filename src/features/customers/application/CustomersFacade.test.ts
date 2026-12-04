@@ -71,6 +71,9 @@ describe.each<[string, () => Repos]>([
     expect(customers.list({ search: 'julia' }).map((c) => c.name)).toEqual(['Ana Júlia']);
     expect(customers.list({ search: 'mariana' }).map((c) => c.name)).toEqual(['Bia']);
     expect(customers.list({ search: '9999-88' }).map((c) => c.name)).toEqual(['Ana Júlia']);
+    expect(customers.list({ search: '+55 (11) 99999-8888' }).map((c) => c.name)).toEqual(['Ana Júlia']);
+    expect(customers.list({ search: 'mariana', includeAddress: false })).toEqual([]);
+    expect(orders.list({ search: '+55 11 99999-8888' }).map((o) => o.client)).toEqual(['Ana Júlia']);
   });
 
   it('conta os pedidos e só exclui cliente sem pedidos', () => {
@@ -104,8 +107,11 @@ describe.each<[string, () => Repos]>([
     expect(customers.list().map((c) => c.name)).toEqual(['Paula Reis']);
   });
 
-  it('pedido precisa de cliente existente', () => {
+  it('pedido precisa de cliente existente, e não aceita cliente cadastrada e nova ao mesmo tempo', () => {
     expect(() => orders.save(order())).toThrow('Escolha a cliente do pedido');
+    const c = customers.save({ name: 'Ana', phone: '', address: '' });
+    expect(() => orders.save(order({ customerId: c.id, newCustomer: { name: 'Bia', phone: '', address: '' } }))).toThrow('não os dois');
+    expect(customers.list().map((x) => x.name)).toEqual(['Ana']);
     expect(() => orders.save(order({ customerId: 'sumiu' }))).toThrow('Cliente não encontrada');
   });
 

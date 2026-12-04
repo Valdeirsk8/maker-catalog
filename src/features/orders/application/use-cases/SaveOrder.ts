@@ -60,6 +60,9 @@ export class SaveOrder {
   }
 
   private resolveCustomer(input: SaveOrderInput): Customer {
+    if (input.customerId && input.newCustomer) {
+      throw new DomainError('Informe uma cliente cadastrada ou os dados da nova cliente, não os dois.');
+    }
     if (input.newCustomer) {
       return Customer.create({ id: this.ids.next(), ...input.newCustomer });
     }

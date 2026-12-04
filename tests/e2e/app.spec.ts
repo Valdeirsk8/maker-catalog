@@ -377,7 +377,9 @@ test('clientes: cadastra pela aba, avisa telefone repetido, busca, copia o ender
   await expect.poll(() => openedUrls(app)).toEqual(['https://api.whatsapp.com/send?phone=5511999998888&text=']);
 
   // Excluir: só sem pedidos.
-  await page.locator('[data-customer-id]', { hasText: 'Camila Andrade' }).locator('[data-customer-action="delete"]').click();
+  const camilaDelete = page.locator('[data-customer-id]', { hasText: 'Camila Andrade' }).locator('[data-customer-action="delete"]');
+  await expect(camilaDelete).toHaveAttribute('aria-disabled', 'true');
+  await camilaDelete.click({ force: true }); // esmaecida, mas o clique explica por que não exclui
   await expect(page.locator('#toast-container')).toContainText('A cliente Camila Andrade tem 1 pedido.');
   await mariana.locator('[data-customer-action="delete"]').click();
   await page.click('#confirm-ok-btn');
@@ -392,6 +394,10 @@ test('pedido com cliente nova pelo campo Cliente; a busca acha as cadastradas pe
   await page.click('#order-form button[type="submit"]');
   await expect(page.locator('#toast-container')).toContainText('Escolha a cliente do pedido ou cadastre uma nova.');
 
+  // O campo Cliente busca só nome e telefone: "vila" está só no endereço da Camila.
+  await page.fill('#order-customer-search', 'vila');
+  await expect(page.locator('#order-customer-options [role="option"]')).toHaveText(['+ Cadastrar “vila” como nova cliente']);
+
   // Cliente já cadastrada, pelo teclado: busca sem acento, seta e Enter.
   await page.fill('#order-customer-search', 'julia');
   await expect(page.locator('#order-customer-options [role="option"]').first()).toContainText('Juliana Mendes');
@@ -403,7 +409,12 @@ test('pedido com cliente nova pelo campo Cliente; a busca acha as cadastradas pe
 
   // Trocar por uma cliente nova, com WhatsApp e endereço.
   await page.click('#order-customer-summary [data-action="change-order-customer"]');
-  await newCustomerInOrder(page, 'Paula Reis', '(21) 98888-7777');
+  await newCustomerInOrder(page, 'Paula Reis', '(11) 98888-7777'); // o número da Camila
+  await expect(page.locator('#order-new-customer-warning')).toContainText('já está cadastrado para Camila Andrade');
+  // Com o bloco de cliente nova e o aviso, o modal passa da tela: o topo continua alcançável.
+  await page.locator('#modal-order').evaluate((el) => (el.scrollTop = 0));
+  expect((await page.locator('#modal-order-title').boundingBox())!.y).toBeGreaterThanOrEqual(0);
+  await page.fill('#order-new-customer-phone', '(21) 98888-7777');
   await page.fill('#order-new-customer-address', 'Retira no ateliê');
   await page.click('#order-form button[type="submit"]');
 

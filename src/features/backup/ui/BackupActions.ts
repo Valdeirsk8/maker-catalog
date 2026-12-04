@@ -25,7 +25,7 @@ export class BackupActions {
   private async import(): Promise<void> {
     const ok = await confirmAction({
       title: 'Importar Backup',
-      message: 'Os dados atuais (produtos, pedidos e lançamentos) serão substituídos pelos do arquivo escolhido. Deseja continuar?',
+      message: 'Os dados atuais (produtos, clientes, pedidos e lançamentos) serão substituídos pelos do arquivo escolhido. Deseja continuar?',
       confirmText: 'Escolher arquivo',
       confirmClass: 'bg-emerald-600 hover:bg-emerald-700'
     });
@@ -39,7 +39,7 @@ export class BackupActions {
   private async clearDemo(): Promise<void> {
     const ok = await confirmAction({
       title: 'Limpar Dados de Exemplo',
-      message: 'Isso vai apagar os produtos, pedidos e lançamentos de exemplo para você começar seu cadastro do zero. Deseja continuar?',
+      message: 'Isso vai apagar os produtos, clientes, pedidos e lançamentos de exemplo para você começar seu cadastro do zero. Deseja continuar?',
       confirmText: 'Limpar Tudo',
       confirmClass: 'bg-amber-600 hover:bg-amber-700'
     });

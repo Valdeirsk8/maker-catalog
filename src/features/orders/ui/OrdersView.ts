@@ -174,6 +174,12 @@ export class OrdersView {
   }
 
   async render(): Promise<void> {
+    if (this.customerFilter) {
+      // A cliente pode ter sido renomeada ou sumido (backup importado, exemplos apagados).
+      const customer = await attempt(() => api.customers.get(this.customerFilter!.id));
+      if (customer === null) this.customerFilter = null;
+      else if (customer && this.customerFilter) this.customerFilter = { id: customer.id, name: customer.name };
+    }
     const filter = this.currentFilter();
     const request = ++this.renderRequest;
     const [summary, orders] = await Promise.all([attempt(() => api.orders.summary()), attempt(() => api.orders.list(filter))]);

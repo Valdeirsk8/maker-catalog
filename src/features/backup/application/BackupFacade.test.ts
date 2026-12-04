@@ -255,6 +255,17 @@ describe('Backup', () => {
       expect(app.customers.list()).toEqual([expect.objectContaining({ id: 'c1', phone: '99998888', phoneFormatted: '99998888', orderCount: 1 })]);
     });
 
+    it('registro vazio vira erro amigável, e id em branco ganha um id novo', () => {
+      app.backup.seedDemoOnFirstRun();
+      expect(() => app.backup.importFromJson(JSON.stringify({ ...legacyBackup, customers: [null] }))).toThrow('Arquivo de backup inválido — Cliente 1');
+      expect(() => app.backup.importFromJson(JSON.stringify({ ...legacyBackup, orders: [null] }))).toThrow('Arquivo de backup inválido — Pedido 1');
+      expect(app.catalog.list()).toHaveLength(4);
+
+      const doc = { ...legacyBackup, customers: [{ id: '   ', name: 'Ana', phone: '', address: '' }], orders: [] };
+      app.backup.importFromJson(JSON.stringify(doc));
+      expect(app.customers.list()).toEqual([expect.objectContaining({ id: expect.stringMatching(/^gen_/), name: 'Ana' })]);
+    });
+
     it('pedido apontando para cliente que não veio no arquivo ganha cliente pelo nome', () => {
       const doc = { ...legacyBackup, version: 6, customers: [], orders: [{ ...order('o1', 'Camila', '11988887777'), customerId: 'sumiu' }] };
       app.backup.importFromJson(JSON.stringify(doc));

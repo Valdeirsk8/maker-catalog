@@ -47,7 +47,7 @@ export class OrderModal {
     this.picker = new Combobox<CustomerDTO>({
       input: byId<HTMLInputElement>('order-customer-search'),
       list: byId('order-customer-options'),
-      search: async (term) => ((await attempt(() => api.customers.list({ search: term, sort: term ? 'name' : 'recent' }))) ?? []).slice(0, MAX_CUSTOMER_OPTIONS),
+      search: async (term) => ((await attempt(() => api.customers.list({ search: term, includeAddress: false, sort: term ? 'name' : 'recent' }))) ?? []).slice(0, MAX_CUSTOMER_OPTIONS),
       render: customerOption,
       onPick: (customer) => this.chooseCustomer(customer),
       create: {

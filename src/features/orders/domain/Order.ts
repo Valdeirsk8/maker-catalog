@@ -1,7 +1,8 @@
 import { assertDomain, DomainError } from '@shared/domain/DomainError';
 import type { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
-import { digitsOnly, MIN_PHONE_SEARCH_DIGITS, normalizeSearchText } from '@shared/domain/SearchText';
+import { PhoneNumber } from '@shared/domain/PhoneNumber';
+import { MIN_PHONE_SEARCH_DIGITS, normalizeSearchText } from '@shared/domain/SearchText';
 import {
   isPaymentStatus,
   isProductionStatus,
@@ -103,8 +104,8 @@ export class Order {
     if (!text) return true;
     const { item, notes } = this.props;
     if ([contact.name, contact.phone, item, notes].some((field) => normalizeSearchText(field).includes(text))) return true;
-    const digits = digitsOnly(term);
-    return digits.length >= MIN_PHONE_SEARCH_DIGITS && digitsOnly(contact.phone).includes(digits);
+    const digits = PhoneNumber.key(term); // "+55 11 9..." colado do WhatsApp também acha
+    return digits.length >= MIN_PHONE_SEARCH_DIGITS && PhoneNumber.key(contact.phone).includes(digits);
   }
 
   isUrgent(today: LocalDate): boolean {
