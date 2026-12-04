@@ -10,6 +10,8 @@ import { SqliteCatalogCategoryRepository } from '../infrastructure/SqliteCatalog
 import { SqliteProductRepository } from '../infrastructure/SqliteProductRepository';
 import { CatalogFacade } from './CatalogFacade';
 import type { SaveProductInput } from './CatalogService';
+import { Money } from '@shared/domain/Money';
+import { Product } from '../domain/Product';
 
 const input = (over: Partial<SaveProductInput> = {}): SaveProductInput => ({
   name: 'Chaveiro Nome',
@@ -27,6 +29,9 @@ interface Repos {
   uow: UnitOfWork;
 }
 
+const stored = (id: string, tags: string[]) =>
+  Product.create({ id, name: 'Guardado', category: 'Chaveiros', price: Money.fromReais(10), image: '', description: '', internalNotes: '', tags });
+
 describe.each<[string, () => Repos]>([
   [
     'em memória',
@@ -41,9 +46,10 @@ describe.each<[string, () => Repos]>([
   ]
 ])('CatalogFacade (%s)', (_name, makeRepos) => {
   let catalog: CatalogFacade;
+  let repos: Repos;
 
   beforeEach(() => {
-    const repos = makeRepos();
+    repos = makeRepos();
     catalog = new CatalogFacade(repos.products, repos.categories, new SequentialIdGenerator('prod'), repos.uow);
   });
 
@@ -167,10 +173,13 @@ describe.each<[string, () => Repos]>([
     });
 
     it('corrigir "natal" para "Natal" no único produto que a usa grava "Natal"', () => {
-      const p = catalog.save(input({ tags: ['Infantil'] }));
-      catalog.save(input({ id: p.id, tags: ['natal'] }));
-      // "natal" vira a sugestão "Natal"; mesmo forçando a grafia minúscula, o próprio produto não conta.
-      expect(tagsOf(p.id)).toEqual(['Natal']);
+      // Grafia antiga gravada (por exemplo, vinda de um backup): o próprio produto não conta.
+      repos.products.save(stored('velho', ['natal', 'Infantil']));
+      catalog.save(input({ id: 'velho', tags: ['Natal', 'Infantil'] }));
+      expect(tagsOf('velho')).toEqual(['Natal', 'Infantil']);
+      // Com outro produto usando "natal", essa grafia é que vale.
+      repos.products.save(stored('outro', ['natal']));
+      expect(catalog.save(input({ tags: ['NATAL'] })).tags).toEqual(['natal']);
     });
 
     it('lista as etiquetas com a contagem do catálogo inteiro e quantos estão sem etiqueta', () => {

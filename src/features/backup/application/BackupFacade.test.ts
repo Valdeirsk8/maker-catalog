@@ -368,6 +368,10 @@ describe('Backup', () => {
       expect(app.catalog.get('id_2')?.tags).toEqual(['natal', 'Infantil']);
       // A grafia é unificada pela primeira vez que a etiqueta aparece no arquivo.
       expect(app.catalog.get('id_1')?.tags).toEqual(['natal', 'Infantil']);
+
+      // Uma etiqueta descartada (a 9ª) não define a grafia de outro produto.
+      app.backup.importFromJson(JSON.stringify(withTags([...twelve.slice(0, 8), 'natal'], { tags: ['Natal'] })));
+      expect(app.catalog.get('id_1')?.tags).toEqual(['Natal']);
     });
 
     it('os exemplos vêm etiquetados (o Topo de Bolo sem etiqueta), e "Limpar Exemplos" não deixa etiquetas soltas', () => {

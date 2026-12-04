@@ -46,15 +46,17 @@ const LEGACY_PAID_PERCENT: Record<string, number> = { Pendente: 0, 'Sinal 50% Pa
  */
 function sanitizeTags(raw: unknown, spelling: Map<string, string>): string[] {
   if (!Array.isArray(raw)) return [];
-  const tags = raw
-    .filter((t): t is string => typeof t === 'string')
-    .map(normalizeTagName)
-    .filter((t) => t.length > 0 && t.length <= PRODUCT_TAG_MAX_LENGTH)
-    .map((t) => {
-      if (!spelling.has(tagKey(t))) spelling.set(tagKey(t), t);
-      return spelling.get(tagKey(t))!;
-    });
-  return uniqueTags(tags).slice(0, MAX_TAGS_PER_PRODUCT);
+  const kept = uniqueTags(
+    raw
+      .filter((t): t is string => typeof t === 'string')
+      .map(normalizeTagName)
+      .filter((t) => t.length > 0 && t.length <= PRODUCT_TAG_MAX_LENGTH)
+  ).slice(0, MAX_TAGS_PER_PRODUCT);
+  // Só as que entraram definem a grafia (uma descartada não pode mudar a de outro produto).
+  return kept.map((t) => {
+    if (!spelling.has(tagKey(t))) spelling.set(tagKey(t), t);
+    return spelling.get(tagKey(t))!;
+  });
 }
 
 const asObject = (v: unknown): Raw => {

@@ -120,7 +120,7 @@ export class ProductTagsModal {
     if (target) {
       const ok = await confirmAction({
         title: 'Juntar etiquetas',
-        message: `Juntar os ${products(current.productCount)} de “${current.name}” em “${target.name}”? Quem já tinha as duas fica só com “${target.name}”.`,
+        message: `Juntar ${current.productCount === 1 ? 'o produto' : `os ${products(current.productCount)}`} de “${current.name}” em “${target.name}”? Quem já tinha as duas fica só com “${target.name}”.`,
         confirmText: 'Juntar',
         confirmClass: 'bg-amber-600 hover:bg-amber-700'
       });

@@ -47,9 +47,10 @@ export class TagAutocomplete {
       onPick: (item) => this.apply([item.name]),
       create: {
         label: (term) => `+ Criar etiqueta “${parseTagList(term)[0] ?? term}”`,
-        show: (term, items) => {
+        show: (term) => {
           const key = tagKey(term);
-          return key.length > 0 && !items.some((i) => tagKey(i.name) === key) && !this.o.exclude().has(key);
+          const exists = this.o.catalogTags().some((t) => t.key === key) || SUGGESTED_PRODUCT_TAGS.some((t) => tagKey(t) === key);
+          return key.length > 0 && !exists && !this.o.exclude().has(key);
         },
         onCreate: (term) => this.apply(parseTagList(term))
       }
@@ -76,9 +77,9 @@ export class TagAutocomplete {
     const used = this.o.catalogTags().filter((t) => !excluded.has(t.key) && t.key.includes(key));
     const usedKeys = new Set(this.o.catalogTags().map((t) => t.key));
     const suggested = SUGGESTED_PRODUCT_TAGS.filter((t) => !excluded.has(tagKey(t)) && !usedKeys.has(tagKey(t)) && tagKey(t).includes(key));
-    // Quem começa com o texto digitado vem antes; dentro de cada grupo, a ordem de uso.
-    const first = <T>(items: T[], name: (item: T) => string) =>
-      [...items].sort((a, b) => Number(!tagKey(name(a)).startsWith(key)) - Number(!tagKey(name(b)).startsWith(key)));
+    // A igual ao texto digitado vem primeiro, depois as que começam com ele; dentro de cada grupo, a ordem de uso.
+    const rank = (name: string) => (tagKey(name) === key ? 0 : tagKey(name).startsWith(key) ? 1 : 2);
+    const first = <T>(items: T[], name: (item: T) => string) => [...items].sort((a, b) => rank(name(a)) - rank(name(b)));
     return [
       ...first(used, (t) => t.name).map((t) => ({ name: t.name, count: t.productCount })),
       ...first(suggested, (t) => t).map((name) => ({ name, count: null }))

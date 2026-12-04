@@ -28,15 +28,18 @@ export class BulkTagPanel {
   private rows: Row[] = [];
   private visible = false;
   private warning = '';
+  private autocomplete!: TagAutocomplete;
 
   init(): void {
-    new TagAutocomplete({
+    this.autocomplete = new TagAutocomplete({
       input: byId<HTMLInputElement>('bulk-tags-input'),
       list: byId('bulk-tags-options'),
       catalogTags: () => this.catalogTags,
       exclude: () => new Set(this.rows.filter((r) => r.state === 'all').map((r) => r.key)),
       onApply: (names) => this.add(names)
     });
+    // Com texto digitado, "Aplicar" já vale (o texto entra como etiqueta, como no cadastro do produto).
+    byId('bulk-tags-input').addEventListener('input', () => this.renderApply());
     delegate(byId('bulk-tags-list'), 'click', '[data-bulk-tag]', (btn) => {
       const row = this.rows.find((r) => r.key === btn.dataset.bulkTag);
       if (!row) return;
@@ -148,20 +151,35 @@ export class BulkTagPanel {
     warning.textContent = [this.warning, limitWarning].filter(Boolean).join(' ');
     warning.classList.toggle('hidden', !warning.textContent);
 
+    this.renderApply();
+  }
+
+  private renderApply(): void {
+    const n = this.products.length;
+    const { add, remove } = this.changes();
+    const pending = byId<HTMLInputElement>('bulk-tags-input').value.trim() !== '';
     const apply = byId<HTMLButtonElement>('bulk-tags-apply');
-    apply.textContent = `Aplicar aos ${n}`;
-    apply.disabled = add.length === 0 && remove.length === 0;
+    apply.textContent = n === 1 ? 'Aplicar ao selecionado' : `Aplicar aos ${n}`;
+    apply.disabled = add.length === 0 && remove.length === 0 && !pending;
   }
 
   private stateText(r: Row): string {
     const n = this.products.length;
-    if (r.state === 'all') return r.initial === 'all' ? `· todos os ${n}` : r.initial === 'none' ? `· nova: entra nos ${n}` : `· entra em todos os ${n}`;
+    const all = n === 1 ? 'o selecionado' : `todos os ${n}`;
+    if (r.state === 'all') return r.initial === 'all' ? `· ${n === 1 ? 'já tem' : all}` : r.initial === 'none' ? `· nova: entra ${n === 1 ? 'no selecionado' : `nos ${n}`}` : `· entra em ${all}`;
     if (r.state === 'some') return `· ${r.count} de ${n} (fica como está)`;
-    return r.initial === 'none' ? '· não entra' : `· sai de ${r.count === n ? `todos os ${n}` : `${r.count}`}`;
+    return r.initial === 'none' ? '· não entra' : `· sai de ${r.count === n ? all : `${r.count}`}`;
   }
 
   private async apply(): Promise<void> {
+    // Texto digitado e não confirmado também entra (nada se perde).
+    const pending = byId<HTMLInputElement>('bulk-tags-input').value.trim() !== '';
+    const before = this.rows.length;
+    this.autocomplete.flush();
+    // O texto digitado era só uma etiqueta longa demais: o aviso já está na tela, nada é aplicado.
+    if (pending && this.warning && this.rows.length === before) return;
     const { add, remove } = this.changes();
+    if (add.length === 0 && remove.length === 0) return;
     const result = await attempt(() => api.catalog.bulkTag({ productIds: this.products.map((p) => p.id), add, remove }));
     if (!result) return;
     const updated = result.updated === 1 ? '1 produto atualizado' : `${result.updated} produtos atualizados`;

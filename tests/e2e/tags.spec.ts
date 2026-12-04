@@ -134,11 +134,32 @@ test('corrigir a grafia no único produto com a etiqueta grava a correção', as
   await seed([{ id: 'a', name: 'Anjo', tags: ['natalino'] }]);
   await card('a').locator('[data-product-action="edit"]').click();
   await page.locator('#prod-tags-box [data-tag-remove="0"]').click();
+  // A etiqueta que só este produto usa não aparece como existente: Enter cria com a grafia nova.
+  await expect(page.locator('#prod-tags-suggestions [data-tag-suggestion="natalino"]')).toHaveCount(0);
   await page.fill('#prod-tags-input', 'Natalino');
+  await expect(page.locator('#prod-tags-options [role="option"]')).toHaveText(['+ Criar etiqueta “Natalino”']);
+  await page.press('#prod-tags-input', 'Enter');
+  await expect(chips()).toHaveText([/Natalino/]);
+  // Etiqueta longa demais fica de fora, com aviso.
+  await page.fill('#prod-tags-input', 'x'.repeat(31));
   await page.press('#prod-tags-input', ',');
+  await expect(page.locator('#prod-tags-warning')).toContainText('passa de 30 caracteres e ficou de fora');
   await page.click('#product-form button[type="submit"]');
   await expect(page.locator('#modal-product')).toBeHidden();
   expect(await tagsOf('a')).toEqual(['Natalino']);
+});
+
+test('autocompletar: a etiqueta igual ao texto digitado vem primeiro', async () => {
+  await seed([
+    ...Array.from({ length: 5 }, (_, i) => ({ id: `n${i}`, name: `Anjo ${i}`, tags: ['Natalino'] })),
+    { id: 'r', name: 'Rena', tags: ['Natal'] },
+    { id: 'novo', name: 'Sino' }
+  ]);
+  await card('novo').locator('[data-product-action="edit"]').click();
+  await page.fill('#prod-tags-input', 'natal');
+  await expect(page.locator('#prod-tags-options [role="option"]')).toHaveText([/Natal\s*1 produto/, /Natalino\s*5 produtos/]);
+  await page.press('#prod-tags-input', 'Enter');
+  await expect(chips()).toHaveText([/^\s*Natal×$/]);
 });
 
 test('filtra por etiquetas, "Sem etiqueta", busca e categoria; chips do card e Modo Vitrine', async () => {
@@ -223,6 +244,15 @@ test('a faixa de etiquetas ocupa uma linha; "Mais (N)" guarda o resto e a marcad
   const strip = page.locator('#catalog-tag-filters');
   const box = await strip.boundingBox();
   expect(box!.height).toBeLessThan(40);
+  /** "Mais" e "Sem etiqueta" inteiros dentro da faixa (nada cortado pela direita). */
+  const insideStrip = async () => {
+    const s = (await strip.boundingBox())!;
+    for (const sel of ['[data-tag-more]', '[data-tag-untagged]']) {
+      const b = (await strip.locator(sel).boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(s.x + s.width + 1);
+    }
+  };
+  await insideStrip();
   const more = strip.locator('[data-tag-more]');
   await expect(more).toBeVisible();
   await expect(more).toHaveText(/Mais \(\d+\)/);
@@ -240,6 +270,13 @@ test('a faixa de etiquetas ocupa uma linha; "Mais (N)" guarda o resto e a marcad
   await expect(stripChip(key!)).toHaveAttribute('aria-pressed', 'true');
   await expect(cards()).toHaveCount(1);
   expect((await strip.boundingBox())!.height).toBeLessThan(40);
+  // Com um filtro ligado aparece "1 produto · Limpar filtros" na mesma linha, e a faixa se ajusta.
+  await expect(page.locator('#catalog-filter-summary')).toBeVisible();
+  await insideStrip();
+  // O painel "Mais" não sai da tela.
+  await strip.locator('[data-tag-more]').click();
+  const panelBox = (await panel.boundingBox())!;
+  expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(1366);
 });
 
 test('Selecionar → Etiquetar em lote: novas, ciclo "alguns → todos → nenhum" e o limite de 8', async () => {
@@ -300,7 +337,35 @@ test('Selecionar → Etiquetar em lote: novas, ciclo "alguns → todos → nenhu
   expect(await tagsOf('cheio')).toEqual(eight);
   expect(await tagsOf('a')).toEqual(['Lembrancinha', 'Infantil']);
 
+  // "Selecionar todos os visíveis" respeita o filtro de etiquetas; "Limpar" esvazia a seleção.
+  await page.click('#catalog-selection-clear');
+  await expect(page.locator('#catalog-selection-count')).toHaveText('0 selecionados');
+  await stripChip('infantil').click();
+  await expect(page.locator('#catalog-select-visible')).toHaveText('Selecionar todos os visíveis (4)');
+  await page.click('#catalog-select-visible');
+  await expect(page.locator('#catalog-selection-count')).toHaveText('4 selecionados');
+  await expect(card('cheio')).toHaveCount(0);
+  await page.locator('#catalog-filter-summary [data-action="clear-catalog-filters"]').click();
+  await expect(card('cheio')).toHaveAttribute('aria-checked', 'false');
+
+  // Com 1 selecionado, texto digitado e não confirmado entra ao aplicar.
+  await page.click('#catalog-selection-clear');
+  await card('c').click();
+  await page.click('#catalog-selection-tag');
+  await expect(page.locator('#bulk-tags-title')).toHaveText('Etiquetas do produto selecionado');
+  await page.fill('#bulk-tags-input', 'Anjos');
+  await expect(page.locator('#bulk-tags-apply')).toHaveText('Aplicar ao selecionado');
+  await page.click('#bulk-tags-apply');
+  await expect(page.locator('#toast-container')).toContainText('1 produto atualizado');
+  expect(await tagsOf('c')).toEqual(['Lembrancinha', 'Infantil', 'Anjos']);
+
+  // "Sair do modo" volta aos cards normais.
+  await page.click('#catalog-selection-exit');
+  await expect(page.locator('#catalog-selection-bar')).toBeHidden();
+  await expect(card('a').locator('[data-product-action="edit"]')).toBeVisible();
+
   // Ligar o Modo Vitrine sai do modo seleção.
+  await page.click('[data-action="toggle-selection"]');
   await fromSettings(page, 'toggle-vitrine');
   await exitVitrine();
   await expect(page.locator('#catalog-selection-bar')).toBeHidden();

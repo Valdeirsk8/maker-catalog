@@ -57,9 +57,10 @@ function cardTags(tags: readonly string[], active: readonly string[]): string {
 /** Card compacto do modo seleção: o card todo marca e desmarca. */
 function compactCard(prod: ProductDTO, selected: boolean): string {
   const c = categoryStyle(prod.category);
+  const swatch = `<div class="w-full h-24" style="background-color: ${c.bg}"></div>`;
   const photo = prod.image
-    ? `<img src="${escapeHtml(prod.image)}" alt="" class="w-full h-24 object-cover" />`
-    : `<div class="w-full h-24" style="background-color: ${c.bg}"></div>`;
+    ? `<img src="${escapeHtml(prod.image)}" alt="" data-fallback class="w-full h-24 object-cover" /><div style="display:none">${swatch}</div>`
+    : swatch;
   return `
     <button type="button" role="checkbox" aria-checked="${selected}" data-select-product="${escapeHtml(prod.id)}" data-product-id="${escapeHtml(prod.id)}"
       class="relative text-left bg-white rounded-2xl border-2 ${selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'} shadow-sm overflow-hidden transition">
@@ -212,10 +213,22 @@ export class CatalogView {
     const products = await attempt(() => api.catalog.list(this.filter()));
     if (!products) return;
     this.products = products;
-    this.renderTagStrip();
+    await this.pruneSelection();
+    // O resumo primeiro: ele ocupa espaço na linha da faixa, que é medida depois.
     this.renderSummary();
+    byId('catalog-tag-row').classList.toggle('hidden', this.tagInfo.tags.length === 0 && !this.hasFilters);
+    this.renderTagStrip();
     this.renderGrid();
     this.renderSelectionBar();
+  }
+
+  /** Produtos excluídos (ou trocados por um backup) saem da seleção. */
+  private async pruneSelection(): Promise<void> {
+    if (!this.selection || this.selection.size === 0) return;
+    const all = await attempt(() => api.catalog.list());
+    if (!all) return;
+    const existing = new Set(all.map((p) => p.id));
+    for (const id of [...this.selection]) if (!existing.has(id)) this.selection.delete(id);
   }
 
   private filter(): CatalogFilter {
@@ -294,16 +307,23 @@ export class CatalogView {
     const strip = byId('catalog-tag-filters');
     const chips = [...strip.querySelectorAll<HTMLElement>('[data-tag-strip]')];
     const more = strip.querySelector<HTMLElement>('[data-tag-more]');
-    if (!more) return;
+    // Sem largura (outra aba ou Modo Vitrine) não dá para medir: fica como está até a próxima vez.
+    if (!more || strip.clientWidth === 0) return;
     chips.forEach((c) => c.classList.remove('hidden'));
+    more.classList.add('hidden');
+    const overflows = () => strip.scrollWidth > strip.clientWidth;
+    if (!overflows()) return;
+    // Não coube: o "Mais" aparece, já com a contagem, e as menos usadas saem até caber.
+    const hideable = chips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
+    let hidden = 0;
     more.classList.remove('hidden');
-    if (strip.clientWidth > 0) {
-      const hideable = chips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
-      while (strip.scrollWidth > strip.clientWidth && hideable.length > 0) hideable.pop()!.classList.add('hidden');
-    }
-    const hidden = chips.filter((c) => c.classList.contains('hidden')).length;
-    more.textContent = `Mais (${hidden}) ▾`;
-    more.classList.toggle('hidden', hidden === 0);
+    do {
+      const chip = hideable.pop();
+      if (!chip) break;
+      chip.classList.add('hidden');
+      hidden += 1;
+      more.textContent = `Mais (${hidden}) ▾`;
+    } while (overflows());
   }
 
   private toggleMore(button: HTMLElement): void {
@@ -318,8 +338,10 @@ export class CatalogView {
           `<li><button type="button" data-tag-filter="${escapeHtml(t.key)}" class="w-full flex justify-between gap-3 px-3 py-1.5 text-left text-xs hover:bg-slate-50"><span class="font-medium text-slate-700">${escapeHtml(t.name)}</span><span class="text-slate-400">${t.productCount}</span></button></li>`
       )
       .join('');
-    panel.style.left = `${Math.max(0, button.offsetLeft)}px`;
     panel.classList.remove('hidden');
+    // Junto do botão, sem passar da borda direita da linha.
+    const row = byId('catalog-tag-row');
+    panel.style.left = `${Math.max(0, Math.min(button.offsetLeft, row.clientWidth - panel.offsetWidth))}px`;
     button.setAttribute('aria-expanded', 'true');
   }
 
@@ -426,6 +448,8 @@ export class CatalogView {
       switchTab('catalogo');
       window.scrollTo({ top: 0 });
       showToast('Modo Vitrine ativado! Tire print da tela para postar no Stories.', 'amber');
+    } else {
+      this.fitTagStrip(); // a faixa não pôde ser medida enquanto estava escondida
     }
   }
 

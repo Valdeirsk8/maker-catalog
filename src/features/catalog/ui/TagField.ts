@@ -61,9 +61,13 @@ export class TagField {
   /** Prepara o campo para um produto (as etiquetas dele e as do catálogo). */
   load(tags: readonly string[], catalogTags: readonly ProductTagDTO[]): void {
     this.tags = [...tags];
-    this.catalogTags = [...catalogTags];
+    // O produto editado não conta: uma etiqueta que só ele usa não aparece como "existente",
+    // e corrigir a grafia dela ("natalino" → "Natalino") vale.
     const own = new Set(tags.map(tagKey));
-    this.known = new Map(catalogTags.filter((t) => t.productCount - (own.has(t.key) ? 1 : 0) > 0).map((t) => [t.key, t.name]));
+    this.catalogTags = catalogTags
+      .map((t) => (own.has(t.key) ? { ...t, productCount: t.productCount - 1 } : t))
+      .filter((t) => t.productCount > 0);
+    this.known = new Map(this.catalogTags.map((t) => [t.key, t.name]));
     this.warning = '';
     byId<HTMLInputElement>('prod-tags-input').value = '';
     this.render();
