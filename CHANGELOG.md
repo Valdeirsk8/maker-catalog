@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.8.0] - 2026-12-04
+
 ### Adicionado
 - **Seleção de produtos em PDF** ([#7](https://github.com/Valdeirsk8/maker-catalog/issues/7)): para a cliente que "não sabe o que quer", marque alguns produtos e gere **um PDF no formato da tela do celular**, com capa em mosaico, uma página por produto com número grande e o botão **Quero este no WhatsApp**, e uma página final com **Escolher vários itens** e **Falar com o ateliê**. A cliente toca no botão e o WhatsApp do ateliê abre com a mensagem pronta ("Oi! Gostei do item 5 da lista L12 - Ideias de Natal: ... Quantidade: "). Com 9 itens ou mais, o PDF põe 2 produtos por página. Até 30 produtos por PDF.
 - No modo seleção, a ordem em que os produtos são marcados é a numeração do PDF (o número aparece no card); a barra mostra a faixa de preço e **Gerar PDF (N)**. O título é sugerido pelo filtro ("Ideias de Natal" com a etiqueta Natal filtrada), e o PDF é gravado sem perguntar nada em `Documentos\nessadaia Maker 3D\Seleções`, com um nome legível (`Ideias de Natal - Camila - L12.pdf`).

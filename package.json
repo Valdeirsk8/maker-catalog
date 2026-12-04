@@ -1,7 +1,7 @@
 {
   "name": "nessadaia-maker-3d",
   "productName": "nessadaia Maker 3D",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "Gestão de catálogo, pedidos, fluxo de caixa e precificação para o ateliê de impressão 3D nessadaia.",
   "main": "out/main/index.js",
