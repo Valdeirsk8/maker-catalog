@@ -676,7 +676,7 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
@@ -685,12 +685,13 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
     { version: 5 },
     { version: 6 },
     { version: 7 },
-    { version: 8 }
+    { version: 8 },
+    { version: 9 }
   ]);
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 8');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 9');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
@@ -729,7 +730,7 @@ test('avisa quando uma nova versão está pronta e some em "Depois"', async () =
   await expect(banner).toContainText('v1.3.0');
 });
 
-test('menu de Configurações reúne backup, Modo Vitrine e Sobre', async () => {
+test('menu de Configurações reúne backup, Modo Vitrine, Dados do ateliê e Sobre', async () => {
   const button = page.locator('#settings-menu-btn');
   const panel = page.locator('#settings-menu-panel');
   // Os botões saíram do topo e da barra do catálogo.
@@ -746,6 +747,7 @@ test('menu de Configurações reúne backup, Modo Vitrine e Sobre', async () => 
     /Categorias de Produtos/,
     /Etiquetas de Produtos/,
     /Categorias Financeiras/,
+    /Dados do ateliê/,
     /Sobre o app/
   ]);
   await expect(panel.getByRole('menuitem').first()).toBeFocused();

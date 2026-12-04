@@ -7,11 +7,11 @@ export const PROJECT = join(__dirname, '..', '..');
 export const brl = (text: string | null) => (text ?? '').replace(/ /g, ' ');
 
 /** Abre o app com os dados numa pasta própria, na tela do notebook da Vanessa (1366×768). */
-export async function launch(dataDir: string): Promise<{ app: ElectronApplication; page: Page }> {
+export async function launch(dataDir: string, env: Record<string, string> = {}): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
     args: [PROJECT],
     cwd: PROJECT,
-    env: { ...process.env, NESSADAIA_DATA_DIR: dataDir, NESSADAIA_NO_MAXIMIZE: '1' }
+    env: { ...process.env, NESSADAIA_DATA_DIR: dataDir, NESSADAIA_NO_MAXIMIZE: '1', ...env }
   });
   const page = await app.firstWindow();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1366, 707));
