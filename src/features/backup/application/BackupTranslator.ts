@@ -11,6 +11,7 @@ import { Customer } from '@features/customers/domain/Customer';
 import { groupLegacyCustomers } from '@features/customers/domain/LegacyCustomers';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
 import { Order } from '@features/orders/domain/Order';
+import { OrderEvent, type OrderEventKind } from '@features/orders/domain/OrderEvent';
 import type { AtelierProfileProps } from '@features/atelier/domain/AtelierProfile';
 import { Selection } from '@features/selections/domain/Selection';
 import type { OrderItemProps } from '@features/orders/domain/OrderItem';
@@ -23,6 +24,8 @@ export interface BackupContents {
   /** Clientes, na ordem de cadastro (a mais antiga primeiro). */
   customers: Customer[];
   orders: Order[];
+  /** Linha do tempo dos pedidos. `undefined` (backup antigo ou "Limpar Exemplos") = vazia. */
+  orderEvents?: OrderEvent[];
   transactions: CashTransaction[];
   /** Categorias financeiras. `undefined` (backup antigo) mantém as atuais. */
   cashCategories?: CashCategory[];
@@ -111,6 +114,18 @@ export class BackupTranslator {
     const { customers, customerOfOrder } = this.parseCustomers(doc.customers as Raw[] | undefined, rawOrders);
     const usedItemIds = new Set<string>();
     const tagSpelling = new Map<string, string>();
+    const orders = rawOrders.map((o, i) =>
+      this.guard(`Pedido ${i + 1}`, () =>
+        Order.create({
+          id: str(o.id) || this.ids.next(),
+          customerId: customerOfOrder[i]!,
+          ...this.parseItemsAndPayment(o, usedItemIds),
+          dueDate: str(o.due).trim() ? LocalDate.parse(str(o.due).trim()) : null,
+          status: str(o.status) as ProductionStatus,
+          notes: str(o.notes)
+        })
+      )
+    );
 
     return {
       isDemo: doc.isDemo === true,
@@ -129,18 +144,8 @@ export class BackupTranslator {
           })
         )
       ),
-      orders: rawOrders.map((o, i) =>
-        this.guard(`Pedido ${i + 1}`, () =>
-          Order.create({
-            id: str(o.id) || this.ids.next(),
-            customerId: customerOfOrder[i]!,
-            ...this.parseItemsAndPayment(o, usedItemIds),
-            dueDate: str(o.due).trim() ? LocalDate.parse(str(o.due).trim()) : null,
-            status: str(o.status) as ProductionStatus,
-            notes: str(o.notes)
-          })
-        )
-      ),
+      orders,
+      orderEvents: this.parseOrderEvents(rawOrders, orders),
       transactions: (doc.transactions as Raw[]).map((t, i) =>
         this.guard(`Lançamento ${i + 1}`, () =>
           CashTransaction.create({
@@ -207,6 +212,33 @@ export class BackupTranslator {
     );
     const counter = Math.trunc(num(lastCode));
     return { selections, lastSelectionCode: Math.max(counter > 0 ? counter : 0, ...selections.map((s) => s.code)) };
+  }
+
+  /** Linha do tempo de cada pedido (desde a versão 9). Ids repetidos ganham um id novo. */
+  private parseOrderEvents(rawOrders: Raw[], orders: Order[]): OrderEvent[] {
+    const usedIds = new Set<string>();
+    return rawOrders.flatMap((o, i) => {
+      if (o.events === undefined) return [];
+      if (!Array.isArray(o.events)) throw new DomainError(`Arquivo de backup inválido — Pedido ${i + 1}: linha do tempo inválida.`);
+      return (o.events as unknown[]).map((value, j) =>
+        this.guard(`Pedido ${i + 1}, contato ${j + 1}`, () => {
+          const e = asObject(value);
+          let id = str(e.id).trim();
+          while (!id || usedIds.has(id)) id = this.ids.next();
+          usedIds.add(id);
+          const validUntil = str(e.validUntil).trim();
+          return OrderEvent.create({
+            id,
+            orderId: orders[i]!.id,
+            at: str(e.at),
+            kind: str(e.kind) as OrderEventKind,
+            stage: str(e.stage),
+            amount: e.amount === null || e.amount === undefined ? null : reais(e.amount),
+            validUntil: validUntil ? LocalDate.parse(validUntil) : null
+          });
+        })
+      );
+    });
   }
 
   /**
@@ -293,6 +325,8 @@ export class BackupTranslator {
 
   serialize(contents: BackupContents, exportedAt: string): string {
     const customers = new Map(contents.customers.map((c) => [c.id, c]));
+    const eventsOf = new Map<string, OrderEvent[]>();
+    for (const e of contents.orderEvents ?? []) eventsOf.set(e.orderId, [...(eventsOf.get(e.orderId) ?? []), e]);
     const doc: BackupDocument = {
       app: BACKUP_APP_ID,
       version: BACKUP_VERSION,
@@ -325,7 +359,15 @@ export class BackupTranslator {
         paid: o.paid.reais,
         due: o.dueDate?.iso ?? '',
         status: o.status,
-        notes: o.notes
+        notes: o.notes,
+        events: (eventsOf.get(o.id) ?? []).map((e) => ({
+          id: e.id,
+          at: e.at,
+          kind: e.kind,
+          stage: e.stage ?? '',
+          amount: e.amount ? e.amount.reais : null,
+          validUntil: e.validUntil?.iso ?? ''
+        }))
       })),
       transactions: contents.transactions.map((t) => ({
         id: t.id,

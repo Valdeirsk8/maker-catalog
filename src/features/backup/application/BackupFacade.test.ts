@@ -144,7 +144,9 @@ describe('Backup', () => {
         paid: 38,
         due: '2026-12-02',
         status: 'Imprimindo',
-        notes: ''
+        notes: '',
+        // Backup antigo: a linha do tempo começa vazia.
+        events: []
       }
     ]);
     expect(exported.transactions).toEqual(legacyBackup.transactions);
@@ -488,6 +490,45 @@ describe('Backup', () => {
       // Versão 9 sem chave: o Pix sai. Chave fora do formato também (sem recusar o arquivo).
       fresh.backup.importFromJson(JSON.stringify({ ...legacyBackup, version: 9, atelier: { ...exported.atelier, pix: { type: 'cpf', key: '123', name: 'X', city: 'Y' } } }));
       expect(fresh.atelier.profile()).toMatchObject({ hasPix: false, pixKey: '', depositPercent: 40 });
+    });
+
+    it('a linha do tempo dos pedidos (versão 9) vai e volta, com o valor em reais; backup antigo e "Limpar Exemplos" deixam vazia', async () => {
+      app.backup.seedDemoOnFirstRun();
+      app.atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixCity: 'Sinop' });
+      const c = app.customers.save({ name: 'Camila Andrade', phone: '11988887777', address: '' });
+      const quote = app.orders.save({ customerId: c.id, items: [{ description: 'Kit Dino', quantity: 2, amountCents: 10800 }], paidCents: 0, dueDate: null, status: 'Orçamento', notes: '' }).order;
+      app.orders.messageOpened({ orderId: quote.id, stage: 'quote', amountCents: 5400 });
+      app.orders.approve({ orderId: quote.id, dueDate: '2026-12-10' });
+      app.orders.changeStatus(quote.id, 'Imprimindo');
+      const timeline = app.orders.timeline(quote.id);
+
+      await app.backup.exportToFile();
+      const exported = JSON.parse(ctx.saved[0]!.content);
+      const order = exported.orders.find((o: { id: string }) => o.id === quote.id);
+      expect(order.events).toEqual([
+        { id: expect.any(String), at: '2026-12-02T10:00:00', kind: 'whatsapp_opened', stage: 'quote', amount: 54, validUntil: '2026-12-09' },
+        { id: expect.any(String), at: '2026-12-02T10:00:00', kind: 'approved', stage: 'Aprovado / Na Fila', amount: null, validUntil: '' },
+        { id: expect.any(String), at: '2026-12-02T10:00:00', kind: 'status_changed', stage: 'Imprimindo', amount: null, validUntil: '' }
+      ]);
+      expect(exported.orders.filter((o: { id: string }) => o.id !== quote.id).every((o: { events: unknown[] }) => o.events.length === 0)).toBe(true);
+
+      const fresh = setup('outro-pc').app;
+      fresh.backup.importFromJson(ctx.saved[0]!.content);
+      expect(fresh.orders.timeline(quote.id)).toEqual(timeline);
+
+      // Versão 8 (sem linha do tempo): os pedidos entram com a linha do tempo vazia.
+      fresh.backup.importFromJson(JSON.stringify({ ...exported, version: 8, orders: exported.orders.map(({ events: _, ...o }: { events: unknown }) => o) }));
+      expect(fresh.orders.timeline(quote.id)).toEqual([]);
+
+      // Um contato fora do formato recusa o arquivo, sem mexer em nada.
+      fresh.backup.importFromJson(ctx.saved[0]!.content);
+      const broken = { ...exported, orders: exported.orders.map((o: { id: string; events: object[] }) => (o.id === quote.id ? { ...o, events: [{ ...o.events[0], kind: 'lido' }] } : o)) };
+      expect(() => fresh.backup.importFromJson(JSON.stringify(broken))).toThrow('contato 1: Tipo de evento inválido.');
+      expect(fresh.orders.timeline(quote.id)).toEqual(timeline);
+
+      app.backup.clearDemoData();
+      expect(app.orders.list()).toEqual([]);
+      expect(app.orders.timeline(quote.id)).toEqual([]);
     });
 
     it('"Limpar Exemplos" apaga as seleções e mantém os Dados do ateliê', async () => {

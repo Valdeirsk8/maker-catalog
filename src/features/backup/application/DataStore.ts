@@ -7,6 +7,7 @@ import { categoriesMissingFor, type CashCategory } from '@features/cashflow/doma
 import type { CashCategoryRepository } from '@features/cashflow/domain/CashCategoryRepository';
 import type { CashTransactionRepository } from '@features/cashflow/domain/CashTransactionRepository';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
+import type { OrderEventRepository } from '@features/orders/domain/OrderEventRepository';
 import type { OrderRepository } from '@features/orders/domain/OrderRepository';
 import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
 import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
@@ -18,6 +19,7 @@ export interface DataStoreRepositories {
   products: ProductRepository;
   productCategories: CatalogCategoryRepository;
   orders: OrderRepository;
+  orderEvents: OrderEventRepository;
   customers: CustomerRepository;
   transactions: CashTransactionRepository;
   cashCategories: CashCategoryRepository;
@@ -41,6 +43,7 @@ export class DataStore {
       products: r.products.findAll(),
       customers: r.customers.findAll(),
       orders: r.orders.findAll(),
+      orderEvents: r.orderEvents.findAll(),
       transactions: r.transactions.findAll(),
       cashCategories: r.cashCategories.findAll(),
       productCategories: r.productCategories.findAll(),
@@ -61,6 +64,7 @@ export class DataStore {
     const newId = () => this.ids.next();
     this.uow.run(() => {
       r.products.deleteAll();
+      r.orderEvents.deleteAll();
       // Pedidos apontam para clientes (chave estrangeira): apaga os pedidos antes e grava as clientes antes.
       r.orders.deleteAll();
       r.customers.deleteAll();
@@ -68,6 +72,9 @@ export class DataStore {
       [...contents.products].reverse().forEach((p) => r.products.save(p));
       contents.customers.forEach((c) => r.customers.save(c));
       [...contents.orders].reverse().forEach((o) => r.orders.save(o));
+      // A linha do tempo vem junto com os pedidos (backup antigo e "Limpar Exemplos": vazia).
+      const orderIds = new Set(contents.orders.map((o) => o.id));
+      (contents.orderEvents ?? []).filter((e) => orderIds.has(e.orderId)).forEach((e) => r.orderEvents.add(e));
       [...contents.transactions].reverse().forEach((t) => r.transactions.save(t));
 
       if (contents.cashCategories) this.replaceCustomCashCategories(contents.cashCategories);

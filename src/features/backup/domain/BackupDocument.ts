@@ -41,6 +41,20 @@ export interface BackupOrderItemV6 {
   added: string;
 }
 
+/** Passo da linha do tempo de contato do pedido (desde a versão 9). Valor em reais. */
+export interface BackupOrderEventV9 {
+  id: string;
+  /** AAAA-MM-DDTHH:mm:ss, hora local. */
+  at: string;
+  kind: 'whatsapp_opened' | 'approved' | 'status_changed';
+  /** Etapa da mensagem aberta, ou o status novo. */
+  stage: string;
+  /** Pix enviado junto, em reais; `null` = sem Pix. */
+  amount: number | null;
+  /** AAAA-MM-DD prometido no orçamento; vazio fora do orçamento e da retomada. */
+  validUntil: string;
+}
+
 /** Pedido desde a versão 6: cliente do cadastro, vários itens e o valor já recebido. */
 export interface BackupOrderV6 {
   id: string;
@@ -54,6 +68,8 @@ export interface BackupOrderV6 {
   due: string;
   status: string;
   notes: string;
+  /** Desde a versão 9. Ausente em backups antigos: o pedido entra com a linha do tempo vazia. */
+  events?: BackupOrderEventV9[];
 }
 
 export interface BackupTransactionV1 {
