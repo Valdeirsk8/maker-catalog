@@ -329,3 +329,36 @@ test('sem chave a prévia avisa e o atalho cadastra o Pix; quitado e brinde de R
     await page.keyboard.press('Escape');
   }
 });
+
+test('a imagem cresce com os itens; acima de 8, as linhas ficam compactas', async () => {
+  await withPix();
+  const heightFor = async (count: number) => {
+    const description = `Pedido de ${count} itens`;
+    await page.evaluate(
+      ({ count, description }) =>
+        window.nessadaia.orders.save({
+          customerId: 'cli_2',
+          items: Array.from({ length: count }, (_, i) => ({ description: i === 0 ? description : `Chaveiro modelo ${i} com um nome bem comprido para cortar`, quantity: i + 1, amountCents: 1000 + i })),
+          paidCents: 0,
+          dueDate: null,
+          status: 'Orçamento',
+          notes: ''
+        }),
+      { count, description }
+    );
+    await page.click('[data-tab="catalogo"]');
+    await openOrders();
+    await orderCard(description).locator('[data-order-action="notify"]').click();
+    const preview = page.locator('#order-message-preview');
+    await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(720);
+    const height = await preview.evaluate((img: HTMLImageElement) => img.naturalHeight);
+    await saveImage(`imagem-${count}-itens`);
+    // O texto lista todos os itens, mesmo com a imagem compacta.
+    expect((await page.locator('#order-message-text').inputValue()).match(/^• /gm)).toHaveLength(count);
+    await page.keyboard.press('Escape');
+    return height;
+  };
+  const [eight, nine, twelve] = [await heightFor(8), await heightFor(9), await heightFor(12)];
+  expect(nine).toBeLessThan(eight); // compacta a partir do 9º item
+  expect(twelve).toBeGreaterThan(nine);
+});
