@@ -1,4 +1,5 @@
 import { DomainError } from '@shared/domain/DomainError';
+import type { CatalogCategoryRepository } from '../../domain/CatalogCategoryRepository';
 import { CatalogMessages } from '../../domain/CatalogMessages';
 import type { ProductRepository } from '../../domain/ProductRepository';
 
@@ -15,11 +16,14 @@ export class BuildProductShareText {
 
 /** Gera a "tabela de preços" completa, agrupada por categoria. */
 export class BuildFullCatalogText {
-  constructor(private readonly products: ProductRepository) {}
+  constructor(
+    private readonly products: ProductRepository,
+    private readonly categories: CatalogCategoryRepository
+  ) {}
 
   execute(): string {
     const all = this.products.findAll();
     if (all.length === 0) throw new DomainError('Seu catálogo ainda está vazio!');
-    return CatalogMessages.fullCatalog(all);
+    return CatalogMessages.fullCatalog(all, this.categories.findAll().map((c) => c.name));
   }
 }

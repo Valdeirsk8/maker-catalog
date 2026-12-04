@@ -1,7 +1,6 @@
 import { Money } from '@shared/domain/Money';
 import type { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
 import { Product } from '../domain/Product';
-import type { ProductCategory } from '../domain/ProductCategory';
 import type { ProductRepository } from '../domain/ProductRepository';
 
 interface ProductRow {
@@ -46,13 +45,17 @@ export class SqliteProductRepository implements ProductRepository {
   deleteAll(): void {
     this.db.execute('DELETE FROM products');
   }
+
+  renameCategory(from: string, to: string): void {
+    this.db.execute('UPDATE products SET category = ? WHERE category = ?', to, from);
+  }
 }
 
 function toEntity(row: ProductRow): Product {
   return Product.restore({
     id: row.id,
     name: row.name,
-    category: row.category as ProductCategory,
+    category: row.category,
     price: Money.fromCents(row.price_cents),
     image: row.image,
     description: row.description,

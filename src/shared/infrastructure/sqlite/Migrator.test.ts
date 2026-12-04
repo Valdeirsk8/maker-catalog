@@ -51,14 +51,15 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
     expect(db.prepare('SELECT version, name, applied_at FROM schema_migrations ORDER BY version').all()).toEqual([
       { version: 1, name: 'initial_schema', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 2, name: 'migration_history', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 3, name: 'cash_categories', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 3, name: 'cash_categories', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 4, name: 'product_categories', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -67,13 +68,18 @@ describe('Migrator', () => {
     createV1Database(file);
 
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
-    expect(db.migrationReport).toMatchObject({ from: 1, to: 3, applied: ['2_migration_history', '3_cash_categories'] });
-    expect(db.schemaVersion).toBe(3);
+    expect(db.migrationReport).toMatchObject({
+      from: 1,
+      to: 4,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories']
+    });
+    expect(db.schemaVersion).toBe(4);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
       { version: 2, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 3, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 3, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 4, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -108,6 +114,25 @@ describe('Migrator', () => {
       { type: 'saida', name: 'Energia/Outros', label: 'Energia / Outros', is_default: 1 },
       { type: 'saida', name: expect.stringMatching(/^frete$/i), label: expect.stringMatching(/^frete$/i), is_default: 0 },
       { type: 'entrada', name: 'Frete', label: 'Frete', is_default: 0 }
+    ]);
+  });
+
+  it('grava as categorias de produtos padrão e cadastra as que os produtos já usavam', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 3)).migrate(db);
+    db.exec(`INSERT INTO products (id, name, category, price_cents, position) VALUES
+      ('p1', 'Chaveiro',   'Chaveiros',  1200, 1),
+      ('p2', 'Pião',       'Brinquedos', 1500, 2),
+      ('p3', 'Ioiô',       'brinquedos', 1500, 3),
+      ('p4', 'Vaso',       'decoração',  4590, 4)`);
+    new Migrator(MIGRATIONS).migrate(db);
+
+    expect(db.prepare('SELECT name, is_default FROM product_categories ORDER BY position').all()).toEqual([
+      { name: 'Chaveiros', is_default: 1 },
+      { name: 'Kits', is_default: 1 },
+      { name: 'Decoração', is_default: 1 },
+      { name: 'Utilidades', is_default: 1 },
+      { name: expect.stringMatching(/^brinquedos$/i), is_default: 0 }
     ]);
   });
 

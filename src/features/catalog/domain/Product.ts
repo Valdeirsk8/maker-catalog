@@ -1,6 +1,7 @@
 import { assertDomain } from '@shared/domain/DomainError';
 import { Money } from '@shared/domain/Money';
-import { isProductCategory, type ProductCategory } from './ProductCategory';
+import { normalizeCategoryName } from '@shared/domain/CategoryName';
+import type { ProductCategory } from './ProductCategory';
 
 export interface ProductProps {
   id: string;
@@ -77,6 +78,7 @@ export class Product {
     return {
       ...props,
       name: String(props.name ?? '').trim(),
+      category: normalizeCategoryName(props.category),
       image: String(props.image ?? '').trim(),
       description: String(props.description ?? '').trim(),
       internalNotes: String(props.internalNotes ?? '').trim()
@@ -86,7 +88,7 @@ export class Product {
   private static validate(props: ProductProps): void {
     assertDomain(props.id, 'Produto sem identificador.');
     assertDomain(props.name.length > 0, 'Informe o nome do produto ou kit.');
-    assertDomain(isProductCategory(props.category), 'Escolha uma categoria válida.');
+    assertDomain(props.category.length > 0, 'Escolha uma categoria.');
     assertDomain(!props.price.isNegative(), 'O preço não pode ser negativo.');
     assertDomain(props.image === '' || ALLOWED_IMAGE.test(props.image), 'A foto deve ser um arquivo de imagem ou um link http(s).');
   }

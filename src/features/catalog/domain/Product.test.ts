@@ -19,7 +19,7 @@ describe('Product', () => {
 
   it.each([
     [{ name: '   ' }, 'Informe o nome do produto ou kit.'],
-    [{ category: 'Brinquedos' as never }, 'Escolha uma categoria válida.'],
+    [{ category: '   ' }, 'Escolha uma categoria.'],
     [{ price: Money.fromReais(-1) }, 'O preço não pode ser negativo.'],
     [{ image: 'javascript:alert(1)' }, 'A foto deve ser um arquivo de imagem ou um link http(s).']
   ])('valida regras de negócio %#', (override, message) => {

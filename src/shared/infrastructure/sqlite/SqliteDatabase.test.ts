@@ -7,7 +7,7 @@ describe('SqliteDatabase', () => {
     const db = SqliteDatabase.open(':memory:');
     expect(db.schemaVersion).toBe(MIGRATIONS.length);
     const tables = db.all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name");
-    expect(tables.map((t) => t.name)).toEqual(['app_settings', 'cash_categories', 'cash_transactions', 'orders', 'products', 'schema_migrations']);
+    expect(tables.map((t) => t.name)).toEqual(['app_settings', 'cash_categories', 'cash_transactions', 'orders', 'product_categories', 'products', 'schema_migrations']);
     expect(db.get<{ fk: number }>('SELECT foreign_keys AS fk FROM pragma_foreign_keys')?.fk).toBe(1);
   });
 

@@ -21,6 +21,15 @@ export interface SaveProductInput {
   internalNotes: string;
 }
 
+export interface ProductCategoryDTO {
+  id: string;
+  name: string;
+  /** Categoria padrão da instalação: não pode ser alterada nem excluída. */
+  isDefault: boolean;
+  /** Quantos produtos usam esta categoria. */
+  productCount: number;
+}
+
 export interface CatalogFilter {
   search?: string;
   category?: ProductCategory | 'Todas';
@@ -34,7 +43,25 @@ export interface CatalogService {
   remove(id: string): void;
   productShareText(id: string): string;
   fullCatalogText(): string;
+  /** Cadastro de categorias: padrão primeiro, depois as da usuária. */
+  categories(): ProductCategoryDTO[];
+  addCategory(name: string): ProductCategoryDTO;
+  /** Renomeia uma categoria da usuária e atualiza os produtos que a usam. */
+  renameCategory(id: string, name: string): ProductCategoryDTO;
+  /** Exclui uma categoria da usuária que nenhum produto usa. */
+  removeCategory(id: string): void;
 }
 
 export const CATALOG_FEATURE = 'catalog';
-export const CATALOG_METHODS = ['list', 'get', 'save', 'remove', 'productShareText', 'fullCatalogText'] as const satisfies readonly (keyof CatalogService)[];
+export const CATALOG_METHODS = [
+  'list',
+  'get',
+  'save',
+  'remove',
+  'productShareText',
+  'fullCatalogText',
+  'categories',
+  'addCategory',
+  'renameCategory',
+  'removeCategory'
+] as const satisfies readonly (keyof CatalogService)[];

@@ -2,8 +2,8 @@ import type { IdGenerator } from '@shared/application/IdGenerator';
 import { DomainError } from '@shared/domain/DomainError';
 import { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
+import { CatalogCategory } from '@features/catalog/domain/CatalogCategory';
 import { Product } from '@features/catalog/domain/Product';
-import type { ProductCategory } from '@features/catalog/domain/ProductCategory';
 import { CashCategory } from '@features/cashflow/domain/CashCategory';
 import { CashTransaction } from '@features/cashflow/domain/CashTransaction';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
@@ -16,8 +16,10 @@ export interface BackupContents {
   products: Product[];
   orders: Order[];
   transactions: CashTransaction[];
-  /** Categorias criadas pela usuária. `undefined` (backup antigo) mantém as atuais. */
-  categories?: CashCategory[];
+  /** Categorias financeiras. `undefined` (backup antigo) mantém as atuais. */
+  cashCategories?: CashCategory[];
+  /** Categorias de produtos. `undefined` (backup antigo) mantém as atuais. */
+  productCategories?: CatalogCategory[];
 }
 
 type Raw = Record<string, unknown>;
@@ -45,7 +47,10 @@ export class BackupTranslator {
     if (!doc || !Array.isArray(doc.products) || !Array.isArray(doc.orders) || !Array.isArray(doc.transactions)) {
       throw new DomainError('Arquivo de backup inválido.');
     }
-    if (doc.categories !== undefined && !Array.isArray(doc.categories)) {
+    if (
+      (doc.categories !== undefined && !Array.isArray(doc.categories)) ||
+      (doc.productCategories !== undefined && !Array.isArray(doc.productCategories))
+    ) {
       throw new DomainError('Arquivo de backup inválido.');
     }
 
@@ -56,7 +61,7 @@ export class BackupTranslator {
           Product.create({
             id: str(p.id) || this.ids.next(),
             name: str(p.name),
-            category: str(p.category) as ProductCategory,
+            category: str(p.category),
             price: reais(p.price),
             image: str(p.image),
             description: str(p.desc),
@@ -92,7 +97,7 @@ export class BackupTranslator {
           })
         )
       ),
-      categories: (doc.categories as Raw[] | undefined)?.map((c, i) =>
+      cashCategories: (doc.categories as Raw[] | undefined)?.map((c, i) =>
         this.guard(`Categoria ${i + 1}`, () =>
           CashCategory.create({
             id: str(c.id) || this.ids.next(),
@@ -100,6 +105,9 @@ export class BackupTranslator {
             name: str(c.name)
           })
         )
+      ),
+      productCategories: (doc.productCategories as Raw[] | undefined)?.map((c, i) =>
+        this.guard(`Categoria de produto ${i + 1}`, () => CatalogCategory.create({ id: str(c.id) || this.ids.next(), name: str(c.name) }))
       )
     };
   }
@@ -139,7 +147,8 @@ export class BackupTranslator {
         amount: t.amount.reais,
         date: t.date.iso
       })),
-      categories: (contents.categories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, type: c.type, name: c.name }))
+      categories: (contents.cashCategories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, type: c.type, name: c.name })),
+      productCategories: (contents.productCategories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, name: c.name }))
     };
     return JSON.stringify(doc, null, 2);
   }

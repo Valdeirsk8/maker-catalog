@@ -9,4 +9,6 @@ export interface ProductRepository {
   save(product: Product): void;
   delete(id: string): void;
   deleteAll(): void;
+  /** Troca o nome da categoria em todos os produtos que a usam. */
+  renameCategory(from: string, to: string): void;
 }

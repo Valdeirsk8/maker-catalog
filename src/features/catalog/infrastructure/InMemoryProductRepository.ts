@@ -28,4 +28,8 @@ export class InMemoryProductRepository implements ProductRepository {
   deleteAll(): void {
     this.items = [];
   }
+
+  renameCategory(from: string, to: string): void {
+    this.items = this.items.map((p) => (p.category === from ? Product.restore({ ...p.toProps(), category: to }) : p));
+  }
 }

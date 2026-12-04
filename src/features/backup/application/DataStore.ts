@@ -1,5 +1,7 @@
 import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import { catalogCategoriesMissingFor, type CatalogCategory } from '@features/catalog/domain/CatalogCategory';
+import type { CatalogCategoryRepository } from '@features/catalog/domain/CatalogCategoryRepository';
 import type { ProductRepository } from '@features/catalog/domain/ProductRepository';
 import { categoriesMissingFor, type CashCategory } from '@features/cashflow/domain/CashCategory';
 import type { CashCategoryRepository } from '@features/cashflow/domain/CashCategoryRepository';
@@ -8,57 +10,78 @@ import type { OrderRepository } from '@features/orders/domain/OrderRepository';
 import type { AppStateRepository } from '../domain/AppStateRepository';
 import type { BackupContents } from './BackupTranslator';
 
+export interface DataStoreRepositories {
+  products: ProductRepository;
+  productCategories: CatalogCategoryRepository;
+  orders: OrderRepository;
+  transactions: CashTransactionRepository;
+  cashCategories: CashCategoryRepository;
+  appState: AppStateRepository;
+}
+
 /** Agrupa os repositórios das features para ler/substituir todos os dados de uma vez. */
 export class DataStore {
   constructor(
     private readonly uow: UnitOfWork,
-    private readonly products: ProductRepository,
-    private readonly orders: OrderRepository,
-    private readonly transactions: CashTransactionRepository,
-    private readonly categories: CashCategoryRepository,
-    private readonly appState: AppStateRepository,
+    private readonly repos: DataStoreRepositories,
     private readonly ids: IdGenerator
   ) {}
 
   read(): BackupContents {
+    const r = this.repos;
     return {
-      isDemo: this.appState.isDemo(),
-      products: this.products.findAll(),
-      orders: this.orders.findAll(),
-      transactions: this.transactions.findAll(),
-      categories: this.categories.findAll()
+      isDemo: r.appState.isDemo(),
+      products: r.products.findAll(),
+      orders: r.orders.findAll(),
+      transactions: r.transactions.findAll(),
+      cashCategories: r.cashCategories.findAll(),
+      productCategories: r.productCategories.findAll()
     };
   }
 
   /**
    * Substitui tudo atomicamente, preservando a ordem do arquivo (mais recente primeiro).
    * As categorias padrão sempre ficam; as da usuária só são trocadas se o
-   * conteúdo trouxer a lista. Categorias usadas nos lançamentos e ainda não
-   * cadastradas são cadastradas, para aparecerem na lista do lançamento rápido.
+   * conteúdo trouxer a lista. Categorias usadas nos produtos e lançamentos e
+   * ainda não cadastradas são cadastradas, para aparecerem nas listas de escolha.
    */
   replaceAll(contents: BackupContents): void {
+    const r = this.repos;
+    const newId = () => this.ids.next();
     this.uow.run(() => {
-      this.products.deleteAll();
-      this.orders.deleteAll();
-      this.transactions.deleteAll();
-      [...contents.products].reverse().forEach((p) => this.products.save(p));
-      [...contents.orders].reverse().forEach((o) => this.orders.save(o));
-      [...contents.transactions].reverse().forEach((t) => this.transactions.save(t));
-      if (contents.categories) this.replaceCustomCategories(contents.categories);
-      categoriesMissingFor(contents.transactions, this.categories.findAll(), () => this.ids.next()).forEach((c) =>
-        this.categories.save(c)
-      );
-      this.appState.setDemo(contents.isDemo);
-      this.appState.markInitialized();
+      r.products.deleteAll();
+      r.orders.deleteAll();
+      r.transactions.deleteAll();
+      [...contents.products].reverse().forEach((p) => r.products.save(p));
+      [...contents.orders].reverse().forEach((o) => r.orders.save(o));
+      [...contents.transactions].reverse().forEach((t) => r.transactions.save(t));
+
+      if (contents.cashCategories) this.replaceCustomCashCategories(contents.cashCategories);
+      categoriesMissingFor(contents.transactions, r.cashCategories.findAll(), newId).forEach((c) => r.cashCategories.save(c));
+
+      if (contents.productCategories) this.replaceCustomProductCategories(contents.productCategories);
+      catalogCategoriesMissingFor(contents.products, r.productCategories.findAll(), newId).forEach((c) => r.productCategories.save(c));
+
+      r.appState.setDemo(contents.isDemo);
+      r.appState.markInitialized();
     });
   }
 
-  private replaceCustomCategories(categories: readonly CashCategory[]): void {
-    this.categories.deleteCustom();
+  private replaceCustomCashCategories(categories: readonly CashCategory[]): void {
+    const repo = this.repos.cashCategories;
+    repo.deleteCustom();
     for (const category of categories) {
-      const registered = this.categories.findAll();
-      const duplicate = registered.some((c) => c.id === category.id || c.conflictsWith(category.type, category.name));
-      if (!duplicate) this.categories.save(category);
+      const duplicate = repo.findAll().some((c) => c.id === category.id || c.conflictsWith(category.type, category.name));
+      if (!duplicate) repo.save(category);
+    }
+  }
+
+  private replaceCustomProductCategories(categories: readonly CatalogCategory[]): void {
+    const repo = this.repos.productCategories;
+    repo.deleteCustom();
+    for (const category of categories) {
+      const duplicate = repo.findAll().some((c) => c.id === category.id || c.conflictsWith(category.name));
+      if (!duplicate) repo.save(category);
     }
   }
 }

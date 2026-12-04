@@ -1,5 +1,4 @@
 import type { Product } from './Product';
-import { PRODUCT_CATEGORIES } from './ProductCategory';
 
 // Emojis em Unicode puro para evitar corrupção de encoding.
 const SPARK = '\u2728';
@@ -20,9 +19,11 @@ export const CatalogMessages = {
     return msg;
   },
 
-  fullCatalog(products: readonly Product[]): string {
+  /** Agrupa por categoria, na ordem do cadastro; categorias fora dele vão ao fim. */
+  fullCatalog(products: readonly Product[], categoryOrder: readonly string[]): string {
     let msg = `${BAG} *CATÁLOGO — nessadaia Maker 3D* ${BAG}\n_Peças personalizadas & kits exclusivos_\n\n`;
-    for (const category of PRODUCT_CATEGORIES) {
+    const categories = [...new Set([...categoryOrder, ...products.map((p) => p.category)])];
+    for (const category of categories) {
       const items = products.filter((p) => p.category === category);
       if (items.length === 0) continue;
       msg += `${PIN} *${category.toUpperCase()}*\n`;

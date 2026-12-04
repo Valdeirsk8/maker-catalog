@@ -99,7 +99,7 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 3, isDemo: false, categories: [] });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 4, isDemo: false, categories: [], productCategories: [] });
     expect(exported.products).toEqual([
       legacyBackup.products[0],
       { ...legacyBackup.products[1], price: 12.5 }
@@ -158,7 +158,35 @@ describe('Backup', () => {
   it('"Limpar Exemplos" mantém as categorias cadastradas', () => {
     app.backup.seedDemoOnFirstRun();
     app.cashflow.addCategory({ type: 'saida', name: 'Frete' });
+    app.catalog.addCategory('Brinquedos');
     app.backup.clearDemoData();
     expect(app.cashflow.categories('saida').map((c) => c.value)).toContain('Frete');
+    expect(app.catalog.categories().map((c) => c.name)).toContain('Brinquedos');
+  });
+
+  it('leva as categorias de produtos da usuária no backup e as restaura', async () => {
+    app.backup.seedDemoOnFirstRun();
+    const brinquedos = app.catalog.addCategory('Brinquedos');
+    app.catalog.save({ name: 'Pião', category: 'Brinquedos', priceCents: 1500, image: '', description: '', internalNotes: '' });
+    await app.backup.exportToFile();
+    const exported = JSON.parse(ctx.saved[0]!.content);
+    expect(exported.productCategories).toEqual([{ id: brinquedos.id, name: 'Brinquedos' }]);
+
+    const fresh = setup().app;
+    fresh.catalog.addCategory('Luminárias'); // some: o backup traz a lista completa
+    fresh.backup.importFromJson(ctx.saved[0]!.content);
+    expect(fresh.catalog.categories()).toEqual(app.catalog.categories());
+  });
+
+  it('backup antigo mantém as categorias de produtos e cadastra as que os produtos usam', () => {
+    app.catalog.addCategory('Luminárias');
+    const old = { ...legacyBackup, products: [...legacyBackup.products, { ...legacyBackup.products[1], id: 'id_3', category: 'Brinquedos' }] };
+    app.backup.importFromJson(JSON.stringify(old));
+    const names = app.catalog.categories().map((c) => c.name);
+    expect(names).toEqual(['Chaveiros', 'Kits', 'Decoração', 'Utilidades', 'Luminárias', 'Brinquedos']);
+    expect(app.catalog.list({ category: 'Brinquedos' }).map((p) => p.id)).toEqual(['id_3']);
+    expect(() => app.backup.importFromJson(JSON.stringify({ ...legacyBackup, productCategories: [{ name: '' }] }))).toThrow(
+      'Categoria de produto 1'
+    );
   });
 });

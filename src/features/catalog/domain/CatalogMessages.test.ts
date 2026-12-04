@@ -5,7 +5,7 @@ import { Product } from './Product';
 
 const nbsp = (s: string) => s.replace(/\u00a0/g, ' ');
 
-const make = (id: string, name: string, category: 'Chaveiros' | 'Kits', reais: number, description = '') =>
+const make = (id: string, name: string, category: string, reais: number, description = '') =>
   Product.create({ id, name, category, price: Money.fromReais(reais), image: '', description, internalNotes: 'interno' });
 
 describe('CatalogMessages', () => {
@@ -15,9 +15,13 @@ describe('CatalogMessages', () => {
     expect(msg).not.toContain('interno');
   });
 
-  it('agrupa a lista completa por categoria, na ordem oficial', () => {
-    const msg = nbsp(CatalogMessages.fullCatalog([make('1', 'Kit Dino', 'Kits', 38), make('2', 'Chaveiro', 'Chaveiros', 12)]));
+  it('agrupa a lista completa por categoria, na ordem do cadastro', () => {
+    const order = ['Chaveiros', 'Kits', 'Decoração', 'Utilidades'];
+    const products = [make('1', 'Kit Dino', 'Kits', 38), make('2', 'Chaveiro', 'Chaveiros', 12), make('3', 'Pião', 'Brinquedos', 15)];
+    const msg = nbsp(CatalogMessages.fullCatalog(products, order));
     expect(msg.indexOf('*CHAVEIROS*')).toBeLessThan(msg.indexOf('*KITS*'));
+    // Categoria fora do cadastro vai ao fim, mas não some.
+    expect(msg.indexOf('*KITS*')).toBeLessThan(msg.indexOf('*BRINQUEDOS*'));
     expect(msg).toContain('• *Kit Dino* — *R$ 38,00*');
     expect(msg).not.toContain('DECORAÇÃO');
   });

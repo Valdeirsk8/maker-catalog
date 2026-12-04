@@ -42,6 +42,12 @@ export interface BackupCategoryV3 {
   name: string;
 }
 
+/** Categoria de produtos criada pela usuária (as padrão não vão no arquivo). */
+export interface BackupProductCategoryV4 {
+  id: string;
+  name: string;
+}
+
 export interface BackupDocument {
   app?: string;
   version?: number;
@@ -52,7 +58,9 @@ export interface BackupDocument {
   transactions: BackupTransactionV1[];
   /** Desde a versão 3. Ausente em backups antigos: as categorias atuais são mantidas. */
   categories?: BackupCategoryV3[];
+  /** Desde a versão 4. Ausente em backups antigos: as categorias atuais são mantidas. */
+  productCategories?: BackupProductCategoryV4[];
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;

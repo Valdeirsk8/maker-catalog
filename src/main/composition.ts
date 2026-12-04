@@ -4,6 +4,7 @@ import type { Logger } from '@shared/application/Logger';
 import type { Scheduler } from '@shared/application/Scheduler';
 import type { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
 import { CatalogFacade } from '@features/catalog/application/CatalogFacade';
+import { SqliteCatalogCategoryRepository } from '@features/catalog/infrastructure/SqliteCatalogCategoryRepository';
 import { SqliteProductRepository } from '@features/catalog/infrastructure/SqliteProductRepository';
 import { OrdersFacade } from '@features/orders/application/OrdersFacade';
 import { SqliteOrderRepository } from '@features/orders/infrastructure/SqliteOrderRepository';
@@ -43,17 +44,18 @@ export interface PlatformAdapters {
  */
 export function createApplication(db: SqliteDatabase, platform: PlatformAdapters) {
   const products = new SqliteProductRepository(db);
+  const productCategories = new SqliteCatalogCategoryRepository(db);
   const orders = new SqliteOrderRepository(db);
   const transactions = new SqliteCashTransactionRepository(db);
-  const categories = new SqliteCashCategoryRepository(db);
+  const cashCategories = new SqliteCashCategoryRepository(db);
   const appState = new SqliteAppStateRepository(db);
 
-  const store = new DataStore(db, products, orders, transactions, categories, appState, platform.ids);
+  const store = new DataStore(db, { products, productCategories, orders, transactions, cashCategories, appState }, platform.ids);
 
   return {
-    catalog: new CatalogFacade(products, platform.ids),
+    catalog: new CatalogFacade(products, productCategories, platform.ids, db),
     orders: new OrdersFacade(orders, platform.ids, platform.clock),
-    cashflow: new CashFlowFacade(transactions, categories, platform.ids, platform.clock, db),
+    cashflow: new CashFlowFacade(transactions, cashCategories, platform.ids, platform.clock, db),
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),
     backup: new BackupFacade(store, new BackupTranslator(platform.ids), platform.backupFiles, appState, platform.clock),
