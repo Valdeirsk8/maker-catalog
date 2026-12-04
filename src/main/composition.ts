@@ -73,7 +73,7 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
   return {
     catalog: new CatalogFacade(products, productCategories, platform.ids, db),
     customers: new CustomersFacade(customers, new CustomerOrderStatsReader(orders), platform.ids),
-    orders: new OrdersFacade(orders, customers, platform.ids, platform.clock, db),
+    orders: new OrdersFacade(orders, customers, platform.ids, platform.clock, db, atelier),
     cashflow: new CashFlowFacade(transactions, cashCategories, platform.ids, platform.clock, db),
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),

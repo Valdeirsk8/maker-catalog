@@ -23,6 +23,7 @@ import { CustomersView } from '@features/customers/ui/CustomersView';
 import { avatarClass, initials } from '@features/customers/ui/customerStyle';
 import { watchPhoneOwner } from '@features/customers/ui/phoneWarning';
 import { ProductModal } from '@features/catalog/ui/ProductModal';
+import { OrderMessageModal } from '@features/orders/ui/OrderMessageModal';
 import { OrderModal } from '@features/orders/ui/OrderModal';
 import { OrdersView } from '@features/orders/ui/OrdersView';
 import { PricingView } from '@features/pricing/ui/PricingView';
@@ -56,7 +57,11 @@ function bootstrap(): void {
     avatar: (name) => ({ initials: initials(name), className: avatarClass(name) }),
     watchPhoneOwner: (input, warning) => watchPhoneOwner(input, warning)
   });
-  const orders = new OrdersView(orderModal);
+  const orderMessage = new OrderMessageModal({
+    editCustomer: (id) => customerModal.open(id),
+    avatar: (name) => ({ initials: initials(name), className: avatarClass(name) })
+  });
+  const orders = new OrdersView(orderModal, orderMessage);
   const selectionsDrawer = new SelectionsDrawer({
     reuse: (draft) => {
       catalog.cancelAdjusting();
@@ -84,7 +89,7 @@ function bootstrap(): void {
       });
     }
   });
-  const atelier = new AtelierProfileModal();
+  const atelier = new AtelierProfileModal({ saved: () => void orderMessage.refresh() });
   const customers = new CustomersView(customerModal, {
     newOrderFor: (customerId) => void orderModal.open(null, { customerId }),
     showOrdersOf: (customer) => {
@@ -107,7 +112,7 @@ function bootstrap(): void {
   initConfirmDialog();
   initTabs();
   initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
-  [productModal, catalog, bulkTags, selectionModal, selectionsDrawer, atelier, productCategories, productTags, customerModal, orderModal, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
+  [productModal, catalog, bulkTags, selectionModal, selectionsDrawer, atelier, productCategories, productTags, customerModal, orderModal, orderMessage, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

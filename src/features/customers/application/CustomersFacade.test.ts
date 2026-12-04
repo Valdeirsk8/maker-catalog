@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import { InMemoryAtelierProfileRepository } from '@features/atelier/infrastructure/InMemoryAtelierProfileRepository';
 import { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
 import { FixedClock, ImmediateUnitOfWork, SequentialIdGenerator } from '@shared/testing/doubles';
 import { CustomerOrderStatsReader } from '@features/orders/application/CustomerOrderStats';
@@ -48,7 +49,7 @@ describe.each<[string, () => Repos]>([
     const r = makeRepos();
     const ids = new SequentialIdGenerator('id');
     customers = new CustomersFacade(r.customers, new CustomerOrderStatsReader(r.orders), ids);
-    orders = new OrdersFacade(r.orders, r.customers, ids, new FixedClock('2026-12-02'), r.uow);
+    orders = new OrdersFacade(r.orders, r.customers, ids, new FixedClock('2026-12-02'), r.uow, new InMemoryAtelierProfileRepository());
   });
 
   it('cadastra, edita e devolve o telefone formatado', () => {
@@ -123,8 +124,8 @@ describe.each<[string, () => Repos]>([
     customers.save({ id: c.id, name: 'Mariana Silva', phone: '11933334444', address: '' });
 
     for (const id of [o1.id, o2.id]) {
-      expect(orders.statusMessage(id)).toMatchObject({ phone: '11933334444' });
-      expect(orders.statusMessage(id).text).toContain('Olá *Mariana Silva*!');
+      expect(orders.message({ orderId: id }).recipient).toMatchObject({ name: 'Mariana Silva', phone: '11933334444' });
+      expect(orders.message({ orderId: id, stage: 'charge' }).text).toContain('Olá, *Mariana*!');
       expect(orders.get(id)).toMatchObject({ client: 'Mariana Silva', phone: '11933334444' });
     }
     expect(orders.markAsPaid(o1.id).cashDescription).toBe('Pedido: Mariana Silva (1x Chaveiro)');

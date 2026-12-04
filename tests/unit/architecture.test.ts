@@ -85,6 +85,16 @@ describe('Arquitetura hexagonal', () => {
     expect(violations(of('atelier'), /(features\/|\.\.\/)(catalog|orders|customers)\//)).toEqual([]);
   });
 
+  it('Atendimento guiado: o domínio de Pedidos não importa Ateliê, Compartilhamento nem UI; o Pix chega à aplicação pela porta', () => {
+    const ordersDomain = all.filter((f) => layerOf(f)[0] === 'features' && layerOf(f)[1] === 'orders' && layerOf(f)[2] === 'domain');
+    expect(ordersDomain.length).toBeGreaterThan(0);
+    expect(violations(ordersDomain, /(features\/|\.\.\/)(atelier|sharing)\/|\/ui\//)).toEqual([]);
+    // O Pix é do domínio do ateliê (puro, sem internet).
+    expect(all.some((f) => relative(ROOT, f).split(sep).join('/') === 'features/atelier/domain/PixPayload.ts')).toBe(true);
+    const composer = all.find((f) => f.endsWith('ComposeOrderMessage.ts'))!;
+    expect(imports(composer).map((i) => i.spec)).toEqual(expect.arrayContaining(['@features/atelier/domain/AtelierProfileRepository']));
+  });
+
   it('cada feature segue a organização feature-first', () => {
     for (const feature of readdirSync(join(ROOT, 'features'))) {
       const layers = readdirSync(join(ROOT, 'features', feature));

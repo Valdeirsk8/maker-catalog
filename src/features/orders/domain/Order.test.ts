@@ -124,7 +124,7 @@ describe('Order', () => {
   it('total zero (brinde) fica "Pendente" e a mensagem não diz que está quitado', () => {
     const gift = Order.create(props({ items: [item({ amount: Money.ZERO })], paid: Money.ZERO }));
     expect(gift.paymentStatus()).toBe('Pendente');
-    const msg = OrderMessages.statusUpdate(gift, 'Ana').replace(/ /g, ' ');
+    const msg = OrderMessages.compose('charge', gift, { firstName: 'Ana', pixCents: 0, pixKind: 'none', validUntil: null, signature: '' }).replace(/ /g, ' ');
     expect(msg).not.toContain('Quitado');
     expect(msg).toContain('*Total:* R$ 0,00');
   });
@@ -145,20 +145,21 @@ describe('Order', () => {
 
   it('gera mensagem de cobrança com itens, total, já pago e pendente', () => {
     const nb = (s: string) => s.replace(/ /g, ' ');
-    const pending = nb(OrderMessages.statusUpdate(Order.create(props()), 'Camila Andrade'));
-    expect(pending).toContain('Olá *Camila Andrade*!');
+    const charge = (order: Order) => nb(OrderMessages.compose('charge', order, { firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '' }));
+    const pending = charge(Order.create(props()));
+    expect(pending).toContain('Olá, *Camila*!');
     expect(pending).toContain('*Item:* 2x Kit de Colorir');
     expect(pending).toContain('*Previsão/Prazo:* 02/12/2026');
     expect(pending).toContain('*Total:* R$ 76,00 (já pago: R$ 38,00)');
     expect(pending).toContain('*Valor pendente:* R$ 38,00');
 
     const two = Order.create(props({ items: [item(), item({ id: 'i2', description: 'Chaveiro', quantity: 1, amount: Money.fromReais(19) })] }));
-    const list = nb(OrderMessages.statusUpdate(two, 'Camila Andrade'));
+    const list = charge(two);
     expect(list).toContain('• 2x Kit de Colorir: R$ 76,00');
     expect(list).toContain('• 1x Chaveiro: R$ 19,00');
     expect(list).toContain('*Valor pendente:* R$ 57,00');
 
-    const paid = nb(OrderMessages.statusUpdate(Order.create(props({ paid: Money.fromReais(76) })), 'Camila Andrade'));
+    const paid = charge(Order.create(props({ paid: Money.fromReais(76) })));
     expect(paid).toContain('*Pagamento:* Quitado (R$ 76,00)');
   });
 });
@@ -172,7 +173,7 @@ describe('Order: prazo "A Definir" e busca', () => {
   });
 
   it('a mensagem mostra "A Definir" no lugar da data', () => {
-    expect(OrderMessages.statusUpdate(Order.create(props({ dueDate: null })), 'Camila Andrade')).toContain('*Previsão/Prazo:* A Definir');
+    expect(OrderMessages.compose('charge', Order.create(props({ dueDate: null })), { firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '' })).toContain('*Previsão/Prazo:* A Definir');
   });
 
   it('busca em todos os itens, ignorando maiúsculas, acentos e a máscara do telefone', () => {

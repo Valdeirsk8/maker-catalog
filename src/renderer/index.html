@@ -959,6 +959,81 @@
   </div>
 
   <!-- ===================================================================== -->
+  <!-- MODAL PRÉVIA DA MENSAGEM (atendimento guiado no WhatsApp)             -->
+  <!-- ===================================================================== -->
+  <div id="modal-order-message" role="dialog" aria-modal="true" aria-labelledby="order-message-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-4xl w-full max-h-full flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-3.5 border-b border-slate-100">
+        <h3 id="order-message-title" class="text-lg font-bold text-slate-900">Enviar orçamento</h3>
+        <button type="button" data-action="close-order-message" title="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,22rem)] gap-5 px-6 py-4 overflow-y-auto min-h-0">
+        <div class="space-y-3 min-w-0">
+          <div id="order-message-recipient" class="flex items-center gap-3 p-3 rounded-xl border border-emerald-200 bg-emerald-50">
+            <span id="order-message-avatar" class="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-sm font-bold"></span>
+            <div class="min-w-0 flex-1">
+              <span class="block text-[10px] font-bold uppercase tracking-wide text-emerald-700">Para</span>
+              <span id="order-message-recipient-name" class="block text-sm font-bold text-slate-900 truncate"></span>
+            </div>
+            <button type="button" id="order-message-edit-customer" class="hidden shrink-0 px-3 py-1.5 rounded-lg bg-white border border-amber-300 text-amber-800 text-xs font-bold hover:bg-amber-100">Editar cliente</button>
+          </div>
+          <p id="order-message-no-phone" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">Esta cliente está sem WhatsApp no cadastro: dá para copiar o texto, a imagem e o Pix, mas não para abrir a conversa.</p>
+
+          <label class="flex items-center gap-2">
+            <span class="text-xs font-semibold text-slate-700">Etapa</span>
+            <select id="order-message-stage" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </label>
+
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-700 mb-1">Mensagem <span id="order-message-text-hint" class="font-normal text-slate-400"></span></span>
+            <textarea id="order-message-text" rows="13" spellcheck="true" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"></textarea>
+          </label>
+        </div>
+
+        <div class="space-y-3 min-w-0">
+          <div id="order-message-pix" class="p-3 rounded-xl border border-slate-200 space-y-2">
+            <span class="block text-xs font-semibold text-slate-700">Pix deste envio</span>
+            <div id="order-message-pix-options" class="flex flex-wrap gap-1.5"></div>
+            <label id="order-message-pix-custom-box" class="hidden items-center gap-2 text-xs text-slate-600">
+              Valor (R$)
+              <input type="number" id="order-message-pix-custom" min="0.01" step="0.01" class="w-28 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <p id="order-message-pix-warning" class="hidden text-xs font-semibold text-amber-700"></p>
+            <p id="order-message-pix-none" class="hidden text-xs text-slate-500">Nada a receber neste pedido: sem Pix.</p>
+            <div id="order-message-pix-missing" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-2">
+              Cadastre a chave Pix em Configurações → Dados do ateliê.
+              <button type="button" data-action="open-atelier" class="ml-1 font-bold underline hover:text-amber-900">Abrir</button>
+            </div>
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" id="order-message-image" class="rounded border-slate-300 text-indigo-600" /> Incluir a imagem (copiada para colar com Ctrl+V)</label>
+            <label id="order-message-qr-box" class="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" id="order-message-qr" class="rounded border-slate-300 text-indigo-600" /> Incluir QR Code do Pix na imagem</label>
+          </div>
+
+          <div id="order-message-preview-box" class="rounded-xl border border-slate-200 bg-slate-50 p-2 flex justify-center">
+            <img id="order-message-preview" alt="Prévia da imagem que vai para a cliente" class="max-h-48 w-auto rounded-lg shadow-sm" />
+          </div>
+
+          <p id="order-message-howto" class="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2"></p>
+          <p id="order-message-status" role="status" class="hidden text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2"></p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 px-6 py-3.5 border-t border-slate-100 bg-slate-50/60">
+        <button type="button" data-action="close-order-message" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 mr-auto">Fechar</button>
+        <button type="button" id="order-message-copy-text" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100">Copiar texto</button>
+        <button type="button" id="order-message-copy-image" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100">Copiar imagem</button>
+        <button type="button" id="order-message-copy-pix" class="px-3.5 py-2 rounded-xl bg-white border border-emerald-300 text-emerald-700 text-xs font-bold hover:bg-emerald-50 transition">Copiar Pix</button>
+        <button type="button" id="order-message-open" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed">Abrir no WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL CLIENTE (abre também por cima do pedido)                        -->
   <!-- ===================================================================== -->
   <div id="modal-customer" role="dialog" aria-modal="true" aria-labelledby="modal-customer-title" class="fixed inset-0 z-[60] hidden items-start justify-center bg-slate-900/50 backdrop-blur-xs p-4 overflow-y-auto">
@@ -1258,22 +1333,75 @@
   <!-- ===================================================================== -->
   <!-- MODAL DADOS DO ATELIÊ                                                  -->
   <!-- ===================================================================== -->
-  <div id="modal-atelier" role="dialog" aria-modal="true" aria-labelledby="atelier-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-    <form id="atelier-form" novalidate class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden">
+  <div id="modal-atelier" role="dialog" aria-modal="true" aria-labelledby="atelier-title" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <form id="atelier-form" novalidate class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-3xl w-full max-h-full flex flex-col overflow-hidden">
       <div class="px-6 pt-5 pb-3 border-b border-slate-100">
         <h3 id="atelier-title" class="text-lg font-bold text-slate-900">Dados do ateliê</h3>
-        <p class="text-xs text-slate-500 mt-0.5">Usados nas seleções em PDF e nos orçamentos.</p>
+        <p class="text-xs text-slate-500 mt-0.5">Usados nas seleções em PDF, nos orçamentos e nas cobranças.</p>
       </div>
-      <div class="px-6 py-4 space-y-3.5">
-        <label class="block">
-          <span class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do ateliê <span class="font-normal text-slate-400">(com DDD)</span></span>
-          <input type="tel" id="atelier-whatsapp" autocomplete="off" placeholder="(66) 99999-9999" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <span class="block mt-1 text-[11px] text-slate-400">Os botões "Quero este" do PDF mandam a resposta da cliente para este número.</span>
-        </label>
-        <label class="block">
-          <span class="block text-xs font-semibold text-slate-700 mb-1">Validade das seleções e orçamentos</span>
-          <span class="flex items-center gap-2"><input type="number" id="atelier-validity" min="1" max="60" step="1" class="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /><span class="text-sm text-slate-600">dias</span></span>
-        </label>
+      <div class="grid grid-cols-2 gap-x-6 px-6 py-4 overflow-y-auto min-h-0">
+        <div class="space-y-3.5">
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do ateliê <span class="font-normal text-slate-400">(com DDD)</span></span>
+            <input type="tel" id="atelier-whatsapp" autocomplete="off" placeholder="(66) 99999-9999" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <span class="block mt-1 text-[11px] text-slate-400">Os botões "Quero este" do PDF mandam a resposta da cliente para este número.</span>
+          </label>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Validade do orçamento</span>
+              <span class="flex items-center gap-2"><input type="number" id="atelier-validity" min="1" max="60" step="1" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /><span class="text-sm text-slate-600">dias</span></span>
+            </label>
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Sinal sugerido</span>
+              <span class="flex items-center gap-2"><input type="number" id="atelier-deposit" min="1" max="100" step="1" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /><span class="text-sm text-slate-600">%</span></span>
+            </label>
+          </div>
+          <label class="block">
+            <span class="block text-xs font-semibold text-slate-700 mb-1">Assinatura das mensagens <span class="font-normal text-slate-400">(opcional, até 120)</span></span>
+            <textarea id="atelier-signature" rows="2" maxlength="120" placeholder="Ex.: Vanessa · nessadaia Maker 3D" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </label>
+        </div>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-[8rem_minmax(0,1fr)] gap-3">
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Tipo da chave</span>
+              <select id="atelier-pix-type" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="random">Aleatória</option>
+                <option value="email">E-mail</option>
+                <option value="cnpj">CNPJ</option>
+                <option value="cpf">CPF</option>
+                <option value="phone">Celular</option>
+              </select>
+            </label>
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Chave Pix <span class="font-normal text-slate-400">(vazio = sem Pix)</span></span>
+              <input type="text" id="atelier-pix-key" autocomplete="off" spellcheck="false" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+          </div>
+          <div class="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Nome do recebedor <span class="font-normal text-slate-400">(até 25)</span></span>
+              <input type="text" id="atelier-pix-name" autocomplete="off" spellcheck="false" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Cidade <span class="font-normal text-slate-400">(até 15)</span></span>
+              <input type="text" id="atelier-pix-city" autocomplete="off" spellcheck="false" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+          </div>
+          <p id="atelier-pix-preview" class="text-[11px] text-slate-500"></p>
+          <p id="atelier-pix-error" class="hidden text-xs font-semibold text-rose-600"></p>
+          <p id="atelier-pix-warning" class="hidden text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5"></p>
+          <button type="button" id="atelier-pix-test" class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold hover:bg-indigo-100">Testar Pix de R$ 0,01</button>
+          <div id="atelier-pix-test-box" class="hidden flex gap-3 items-start p-2.5 rounded-xl border border-slate-200 bg-slate-50">
+            <img id="atelier-pix-test-qr" alt="QR Code do Pix de teste" class="w-28 h-28 shrink-0 rounded bg-white" />
+            <div class="min-w-0 space-y-1.5">
+              <p class="text-[11px] text-slate-600">Pague a si mesma pelo app do banco, pelo copia e cola e pelo QR, para conferir.</p>
+              <code id="atelier-pix-test-code" class="block text-[10px] leading-tight break-all text-slate-700 max-h-16 overflow-y-auto"></code>
+              <button type="button" id="atelier-pix-test-copy" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-100">Copiar código</button>
+            </div>
+          </div>
+        </div>
       </div>
       <div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
         <button type="button" data-action="close-atelier" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancelar</button>

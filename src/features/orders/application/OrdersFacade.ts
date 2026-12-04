@@ -1,9 +1,8 @@
 import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
-import { DomainError } from '@shared/domain/DomainError';
-import { OrderMessages } from '../domain/OrderMessages';
 import type { OrderRepository } from '../domain/OrderRepository';
 import type { ProductionStatus } from '../domain/OrderStatus';
 import type {
@@ -11,6 +10,7 @@ import type {
   OrderDTO,
   OrderFilter,
   OrderMessageDTO,
+  OrderMessageInput,
   OrdersService,
   OrdersSummaryDTO,
   SaveOrderInput,
@@ -19,6 +19,7 @@ import type {
 import { OrderContacts } from './OrderContacts';
 import { toOrderDTO } from './orderMapper';
 import { ChangeOrderStatus } from './use-cases/ChangeOrderStatus';
+import { ComposeOrderMessage } from './use-cases/ComposeOrderMessage';
 import { GetOrdersSummary } from './use-cases/GetOrdersSummary';
 import { ListOrders } from './use-cases/ListOrders';
 import { MarkOrderAsPaid } from './use-cases/MarkOrderAsPaid';
@@ -30,19 +31,22 @@ export class OrdersFacade implements OrdersService {
   private readonly saveOrder: SaveOrder;
   private readonly changeOrderStatus: ChangeOrderStatus;
   private readonly markOrderAsPaid: MarkOrderAsPaid;
+  private readonly composeMessage: ComposeOrderMessage;
 
   constructor(
     private readonly orders: OrderRepository,
     private readonly customers: CustomerRepository,
     ids: IdGenerator,
     private readonly clock: Clock,
-    uow: UnitOfWork
+    uow: UnitOfWork,
+    atelier: AtelierProfileRepository
   ) {
     this.listOrders = new ListOrders(orders, customers, clock);
     this.getSummary = new GetOrdersSummary(orders, clock);
     this.saveOrder = new SaveOrder(orders, customers, ids, clock, uow);
     this.changeOrderStatus = new ChangeOrderStatus(orders, customers, clock);
     this.markOrderAsPaid = new MarkOrderAsPaid(orders, customers, clock);
+    this.composeMessage = new ComposeOrderMessage(orders, customers, atelier, clock);
   }
 
   list(filter?: OrderFilter): OrderDTO[] {
@@ -74,10 +78,7 @@ export class OrdersFacade implements OrdersService {
     return this.markOrderAsPaid.execute(id);
   }
 
-  statusMessage(id: string): OrderMessageDTO {
-    const order = this.orders.findById(id);
-    if (!order) throw new DomainError('Pedido não encontrado.');
-    const contact = OrderContacts.of(this.customers, order).requireContact(order);
-    return { text: OrderMessages.statusUpdate(order, contact.name), phone: contact.phone };
+  message(input: OrderMessageInput): OrderMessageDTO {
+    return this.composeMessage.execute(input);
   }
 }

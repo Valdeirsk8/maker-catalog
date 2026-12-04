@@ -3,7 +3,7 @@ import { confirmAction } from '@shared/ui/confirmDialog';
 import { byId, delegate, escapeHtml, inputValue, setInputValue } from '@shared/ui/dom';
 import { notifyDataChanged } from '@shared/ui/events';
 import { formatBRL, formatDateBR } from '@shared/ui/format';
-import { attempt, showToast } from '@shared/ui/toast';
+import { attempt, showActionToast, showToast } from '@shared/ui/toast';
 import type { OrderDTO, OrderFilter } from '../application/OrdersService';
 import type { OrderSort } from '../domain/OrderSorting';
 import {
@@ -13,6 +13,8 @@ import {
   type PaymentStatus,
   type ProductionStatus
 } from '../domain/OrderStatus';
+import { OrderMessages } from '../domain/OrderMessages';
+import type { OrderMessageModal } from './OrderMessageModal';
 import type { OrderModal } from './OrderModal';
 
 const PRODUCTION_COLORS: Record<ProductionStatus, string> = {
@@ -166,7 +168,10 @@ export class OrdersView {
   /** Só a renderização mais recente desenha (as respostas do processo principal podem chegar fora de ordem). */
   private renderRequest = 0;
 
-  constructor(private readonly modal: OrderModal) {}
+  constructor(
+    private readonly modal: OrderModal,
+    private readonly messages: OrderMessageModal
+  ) {}
 
   init(): void {
     document.querySelectorAll('[data-action="new-order"]').forEach((b) => b.addEventListener('click', () => void this.modal.open()));
@@ -301,16 +306,28 @@ export class OrdersView {
     if (action === 'add-item') return this.modal.open(id, { addItem: true });
     if (action === 'delete') return this.remove(id);
     if (action === 'paid') return this.markAsPaid(id);
-    if (action === 'notify') {
-      const msg = await attempt(() => api.orders.statusMessage(id));
-      if (msg) await attempt(() => api.sharing.openWhatsApp(msg.text, msg.phone));
-    }
+    if (action === 'notify') return this.messages.open(id);
   }
 
+  /**
+   * Troca rápida do card: oferece avisar a cliente na etapa nova, sem bloquear quem muda
+   * vários status em sequência (um aviso novo substitui o anterior).
+   */
   private async changeStatus(id: string, status: ProductionStatus): Promise<void> {
     const updated = await attempt(() => api.orders.changeStatus(id, status));
     await this.render();
-    if (updated) showToast(`Status atualizado para "${status}"!`, 'success');
+    if (!updated) return;
+    if (!updated.phone) {
+      showToast(`Status atualizado para "${status}"!`, 'success');
+      return;
+    }
+    const firstName = OrderMessages.firstName(updated.client);
+    showActionToast({
+      key: 'status-notify',
+      message: `Status atualizado para “${status}”. Avisar ${firstName} no WhatsApp?`,
+      actionLabel: 'Avisar no WhatsApp',
+      onAction: () => void this.messages.open(id, OrderMessages.stageForStatus(status))
+    });
   }
 
   /** Quita o pedido e pergunta se deve lançar a entrada no Fluxo de Caixa. */

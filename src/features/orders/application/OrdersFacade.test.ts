@@ -4,10 +4,15 @@ import { FixedClock, ImmediateUnitOfWork, SequentialIdGenerator } from '@shared/
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import { InMemoryCustomerRepository } from '@features/customers/infrastructure/InMemoryCustomerRepository';
+import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
+import { InMemoryAtelierProfileRepository } from '@features/atelier/infrastructure/InMemoryAtelierProfileRepository';
+import { SqliteAtelierProfileRepository } from '@features/atelier/infrastructure/SqliteAtelierProfileRepository';
 import { SqliteCustomerRepository } from '@features/customers/infrastructure/SqliteCustomerRepository';
 import type { OrderRepository } from '../domain/OrderRepository';
 import { InMemoryOrderRepository } from '../infrastructure/InMemoryOrderRepository';
 import { SqliteOrderRepository } from '../infrastructure/SqliteOrderRepository';
+import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
+import { PixPayload } from '@features/atelier/domain/PixPayload';
 import { OrdersFacade } from './OrdersFacade';
 import type { OrderDTO, SaveOrderInput } from './OrdersService';
 import type { OrderSort } from '../domain/OrderSorting';
@@ -49,13 +54,19 @@ const again = (saved: OrderDTO, over: Partial<SaveOrderInput> = {}): SaveOrderIn
 interface Repos {
   orders: OrderRepository;
   customers: CustomerRepository;
+  atelier: AtelierProfileRepository;
   uow: UnitOfWork;
 }
 
-const inMemory = (): Repos => ({ orders: new InMemoryOrderRepository(), customers: new InMemoryCustomerRepository(), uow: new ImmediateUnitOfWork() });
+const inMemory = (): Repos => ({
+  orders: new InMemoryOrderRepository(),
+  customers: new InMemoryCustomerRepository(),
+  atelier: new InMemoryAtelierProfileRepository(),
+  uow: new ImmediateUnitOfWork()
+});
 const sqlite = (): Repos => {
   const db = SqliteDatabase.open(':memory:');
-  return { orders: new SqliteOrderRepository(db), customers: new SqliteCustomerRepository(db), uow: db };
+  return { orders: new SqliteOrderRepository(db), customers: new SqliteCustomerRepository(db), atelier: new SqliteAtelierProfileRepository(db), uow: db };
 };
 
 describe.each<[string, () => Repos]>([
@@ -67,7 +78,7 @@ describe.each<[string, () => Repos]>([
 
   beforeEach(() => {
     repos = makeRepos();
-    orders = new OrdersFacade(repos.orders, repos.customers, new SequentialIdGenerator('ord'), new FixedClock('2026-12-02'), repos.uow);
+    orders = new OrdersFacade(repos.orders, repos.customers, new SequentialIdGenerator('ord'), new FixedClock('2026-12-02'), repos.uow, repos.atelier);
   });
 
   it('ordena a fila pelo prazo mais próximo', () => {
@@ -113,9 +124,98 @@ describe.each<[string, () => Repos]>([
 
   it('devolve a mensagem com o telefone da cliente', () => {
     const created = orders.save(input()).order;
-    const msg = orders.statusMessage(created.id);
-    expect(msg.phone).toBe('11977776666');
+    const msg = orders.message({ orderId: created.id, stage: 'charge' });
+    expect(msg.recipient).toEqual({ customerId: created.customerId, name: 'Rafael Costa', firstName: 'Rafael', phone: '11977776666', phoneFormatted: '(11) 97777-6666' });
     expect(msg.text).toContain('*Status:* Aprovado / Na Fila');
+  });
+
+  describe('prévia da mensagem (atendimento guiado)', () => {
+    const plain = (s: string) => s.replace(/ /g, ' ');
+    const withPix = () =>
+      repos.atelier.save(
+        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'Nessadaia@Gmail.com', pixName: 'Ateliê Nessa', pixCity: 'Sinop', signature: 'Vanessa' })
+      );
+    const quote = (over: TestInput = {}) =>
+      orders.save(input({ client: 'Camila Andrade', status: 'Orçamento', dueDate: null, totalCents: 10800, notes: 'Rua das Flores, 10', ...over })).order;
+
+    it('orçamento de R$ 108,00 com sinal de 50%: Pix válido com 54.00, chave e nome normalizados e o txid do pedido', () => {
+      withPix();
+      const o = quote();
+      const msg = orders.message({ orderId: o.id });
+      expect(msg).toMatchObject({ stage: 'quote', stageLabel: 'Orçamento', includeImage: true });
+      expect(msg.pix).toMatchObject({ offered: true, missingKey: false, depositPercent: 50, depositCents: 5400, remainingCents: 10800, kind: 'deposit', amountCents: 5400, warning: null });
+      expect(PixPayload.isValid(msg.pix.code)).toBe(true);
+      expect(msg.pix.code).toContain('540554.00');
+      expect(msg.pix.code).toContain('0119nessadaia@gmail.com');
+      expect(msg.pix.code).toContain('5912ATELIE NESSA6005SINOP');
+      expect(msg.pix.code).toContain(`05${String(PixPayload.txidFor(o.id).length).padStart(2, '0')}${PixPayload.txidFor(o.id)}`);
+      expect(msg.text).toContain('Olá, *Camila*!');
+      expect(plain(msg.text)).toContain('o sinal é de *R$ 54,00* no Pix');
+      expect(msg.text).toContain('Orçamento válido até 09/12.');
+      expect(msg.text.endsWith('\n\nVanessa')).toBe(true);
+      expect(msg.image).toEqual({
+        title: 'ORÇAMENTO',
+        firstName: 'Camila',
+        items: [{ quantity: 10, description: 'Chaveiro Nome', amountCents: 10800 }],
+        totalCents: 10800,
+        dueDate: null,
+        validUntil: '2026-12-09',
+        paidCents: 0,
+        pendingCents: 10800
+      });
+      // A imagem nunca leva observações, endereço nem telefone.
+      expect(JSON.stringify(msg.image)).not.toMatch(/Rua das Flores|11977776666|Andrade/);
+    });
+
+    it('o valor é escolhido na hora: restante, outro valor (com aviso acima do restante) ou sem Pix', () => {
+      withPix();
+      const o = quote();
+      expect(orders.message({ orderId: o.id, pix: { kind: 'remaining' } }).pix).toMatchObject({ kind: 'remaining', amountCents: 10800 });
+      const custom = orders.message({ orderId: o.id, pix: { kind: 'custom', amountCents: 2000 } });
+      expect(custom.pix).toMatchObject({ kind: 'custom', amountCents: 2000, warning: null });
+      expect(plain(custom.text)).toContain('o Pix é de *R$ 20,00*');
+      expect(orders.message({ orderId: o.id, pix: { kind: 'custom', amountCents: 20000 } }).pix.warning).toContain('maior do que falta receber');
+      expect(() => orders.message({ orderId: o.id, pix: { kind: 'custom', amountCents: 0 } })).toThrow('maior que zero');
+      expect(() => orders.message({ orderId: o.id, pix: { kind: 'custom', amountCents: -5 } })).toThrow('maior que zero');
+      const none = orders.message({ orderId: o.id, pix: { kind: 'none' } });
+      expect(none.pix).toMatchObject({ amountCents: 0, code: '' });
+      expect(none.text).toContain('é só me confirmar por aqui');
+      expect(() => orders.message({ orderId: o.id, stage: 'nada' as never })).toThrow('Etapa da mensagem inválida');
+    });
+
+    it('pedido quitado e brinde de R$ 0,00 não oferecem Pix', () => {
+      withPix();
+      const paid = orders.save(input({ status: 'Pronto', paidPercent: 100 })).order;
+      const gift = orders.save(input({ status: 'Pronto', totalCents: 0 })).order;
+      for (const o of [paid, gift]) {
+        const msg = orders.message({ orderId: o.id, pix: { kind: 'remaining' } });
+        expect(msg.pix).toMatchObject({ offered: false, missingKey: false, kind: 'none', amountCents: 0, code: '' });
+        expect(msg.image.title).toBe('PEDIDO');
+        expect(msg.text).not.toContain('Pix');
+      }
+      expect(orders.message({ orderId: paid.id }).stage).toBe('ready');
+    });
+
+    it('sem chave cadastrada tudo funciona sem Pix, e a prévia avisa', () => {
+      const o = quote();
+      const msg = orders.message({ orderId: o.id });
+      expect(msg.pix).toMatchObject({ offered: false, missingKey: true, amountCents: 0, code: '' });
+      expect(msg.text).not.toContain('Pix');
+    });
+
+    it('Pronto com saldo: o card abre em Cobrança; a etapa Pronto usa o restante no Pix', () => {
+      withPix();
+      const o = orders.save(input({ status: 'Pronto', paidPercent: 50, totalCents: 7600 })).order;
+      expect(orders.message({ orderId: o.id })).toMatchObject({ stage: 'charge', includeImage: true, pix: { kind: 'remaining', amountCents: 3800 } });
+      const ready = orders.message({ orderId: o.id, stage: 'ready' });
+      expect(ready).toMatchObject({ stage: 'ready', stageLabel: 'Pronto', includeImage: true, image: { title: 'COBRANÇA', validUntil: null } });
+      expect(ready.pix).toMatchObject({ kind: 'remaining', amountCents: 3800 });
+    });
+
+    it('cliente sem WhatsApp: a prévia sai, com o telefone vazio', () => {
+      const o = orders.save(input({ phone: '' })).order;
+      expect(orders.message({ orderId: o.id }).recipient).toMatchObject({ phone: '', phoneFormatted: '' });
+    });
   });
 
   it('recusa prazo inválido', () => {
@@ -129,7 +229,7 @@ describe.each<[string, () => Repos]>([
     expect(orders.save(again(quote, { dueDate: '  ' })).order.dueDate).toBeNull();
     expect(orders.get(quote.id)?.dueDate).toBeNull();
     expect(orders.summary()).toEqual({ openCount: 1, urgentCount: 0, receivableCents: 10000 });
-    expect(orders.statusMessage(quote.id).text).toContain('*Previsão/Prazo:* A Definir');
+    expect(orders.message({ orderId: quote.id }).text).toContain('*Previsão/Prazo:* A Definir');
 
     expect(orders.save(again(quote, { dueDate: '2026-12-01' })).order.dueState).toBe('overdue');
   });

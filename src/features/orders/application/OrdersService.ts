@@ -1,3 +1,4 @@
+import type { MessageImageTitle, MessageStage, PixKind } from '../domain/OrderMessages';
 import type { OrderSort } from '../domain/OrderSorting';
 import type { DueState, PaymentStatus, ProductionStatus } from '../domain/OrderStatus';
 
@@ -103,9 +104,69 @@ export interface MarkAsPaidResultDTO {
   cashDescription: string;
 }
 
+/** Valor do Pix deste envio; `custom` traz o valor digitado. */
+export interface PixChoice {
+  kind: PixKind;
+  amountCents?: number;
+}
+
+export interface OrderMessageInput {
+  orderId: string;
+  /** Padrão: a etapa do status (ou Cobrança, quando Pronto/Entregue tem saldo). */
+  stage?: MessageStage;
+  /** Padrão: o da etapa (sinal sugerido no orçamento, restante na cobrança...). */
+  pix?: PixChoice;
+}
+
+/** O que vai na imagem do orçamento/cobrança: nunca observações, endereço ou telefone. */
+export interface OrderMessageImageDTO {
+  title: MessageImageTitle;
+  firstName: string;
+  items: { quantity: number; description: string; amountCents: number }[];
+  totalCents: number;
+  /** AAAA-MM-DD; `null` = "A Definir". */
+  dueDate: string | null;
+  /** AAAA-MM-DD, só no orçamento e na retomada. */
+  validUntil: string | null;
+  paidCents: number;
+  pendingCents: number;
+}
+
+/** Prévia de uma mensagem para a cliente (nada é enviado sozinho). */
 export interface OrderMessageDTO {
+  orderId: string;
+  stage: MessageStage;
+  stageLabel: string;
+  recipient: {
+    customerId: string;
+    name: string;
+    firstName: string;
+    /** Só os dígitos; vazio = cliente sem WhatsApp. */
+    phone: string;
+    phoneFormatted: string;
+  };
+  /** Roteiro da etapa, já com a assinatura. */
   text: string;
-  phone: string;
+  pix: {
+    /** Há saldo e chave cadastrada: dá para escolher o valor. */
+    offered: boolean;
+    /** Há saldo, mas o ateliê ainda não cadastrou a chave. */
+    missingKey: boolean;
+    depositPercent: number;
+    /** Sinal sugerido (0 = já pago ou sem saldo). */
+    depositCents: number;
+    remainingCents: number;
+    kind: PixKind;
+    /** Valor deste envio; 0 = sem Pix. */
+    amountCents: number;
+    /** Pix copia e cola; vazio = sem Pix. */
+    code: string;
+    /** Aviso que não bloqueia ("Outro valor" maior que o restante). */
+    warning: string | null;
+  };
+  /** Padrão da etapa para "Incluir a imagem". */
+  includeImage: boolean;
+  image: OrderMessageImageDTO;
 }
 
 /** Porta de entrada (driving port) da feature Pedidos & Prazos. */
@@ -117,7 +178,8 @@ export interface OrdersService {
   remove(id: string): void;
   changeStatus(id: string, status: ProductionStatus): OrderDTO;
   markAsPaid(id: string): MarkAsPaidResultDTO;
-  statusMessage(id: string): OrderMessageDTO;
+  /** Prévia da mensagem de uma etapa, com o Pix do valor escolhido. */
+  message(input: OrderMessageInput): OrderMessageDTO;
 }
 
 export const ORDERS_FEATURE = 'orders';
@@ -129,5 +191,5 @@ export const ORDERS_METHODS = [
   'remove',
   'changeStatus',
   'markAsPaid',
-  'statusMessage'
+  'message'
 ] as const satisfies readonly (keyof OrdersService)[];
