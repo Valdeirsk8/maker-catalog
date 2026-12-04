@@ -9,8 +9,10 @@ import { generateOrderImage } from './orderMessageImage';
 
 const MODAL = 'modal-order-message';
 /** "Copiar Pix" vira o botão principal no passo 2 (depois de abrir a conversa). */
-const COPY_PIX_NORMAL = ['bg-white', 'text-emerald-700', 'border-emerald-300'];
-const COPY_PIX_HIGHLIGHT = ['bg-emerald-600', 'text-white', 'border-emerald-600', 'ring-4', 'ring-emerald-200'];
+const COPY_PIX_NORMAL = ['bg-white', 'text-emerald-700', 'border-emerald-300', 'hover:bg-emerald-50'];
+const COPY_PIX_HIGHLIGHT = ['bg-emerald-600', 'text-white', 'border-emerald-600', 'hover:bg-emerald-700', 'ring-4', 'ring-emerald-200'];
+/** Ao sair do "Outro valor" para um destes, quem aplica o valor é a própria ação (e ela desiste se ele não valer). */
+const PIX_CUSTOM_HANDOFF = '#order-message-open, #order-message-copy-pix, #order-message-copy-text, #order-message-copy-image, #order-message-pix-options';
 
 function highlightCopyPix(on: boolean): void {
   const button = byId('order-message-copy-pix');
@@ -61,7 +63,11 @@ export class OrderMessageModal {
       const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-pix-kind]');
       if (chip) void this.run(() => this.choosePix(chip.dataset.pixKind as PixKind));
     });
-    byId('order-message-pix-custom').addEventListener('change', () => void this.run(() => this.choosePix('custom')));
+    byId('order-message-pix-custom').addEventListener('blur', (e) => {
+      const next = e.relatedTarget as HTMLElement | null;
+      if (next?.closest(PIX_CUSTOM_HANDOFF)) return;
+      void this.run(() => this.choosePix('custom'));
+    });
     byId('order-message-pix-custom').addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -85,8 +91,9 @@ export class OrderMessageModal {
 
   /** Abre na etapa pedida, ou na do status do pedido. */
   async open(orderId: string, stage?: MessageStage): Promise<void> {
+    const request = ++this.request;
     const message = await attempt(() => api.orders.message({ orderId, stage }));
-    if (!message) return;
+    if (!message || request !== this.request) return;
     this.visible = true;
     showModal(MODAL);
     this.apply(message, { resetText: true, resetImage: true });
@@ -104,6 +111,9 @@ export class OrderMessageModal {
   }
 
   private close(): void {
+    // Respostas ainda a caminho são de uma prévia que não existe mais.
+    this.request++;
+    this.imageRequest++;
     this.visible = false;
     this.message = null;
     hideModal(MODAL);
@@ -163,7 +173,7 @@ export class OrderMessageModal {
     if (!m) return false;
     const customInput = byId<HTMLInputElement>('order-message-pix-custom');
     const restore = () => {
-      if (this.message?.pix.kind === 'custom') customInput.value = (this.message.pix.amountCents / 100).toFixed(2);
+      customInput.value = this.message?.pix.kind === 'custom' ? (this.message.pix.amountCents / 100).toFixed(2) : '';
     };
     if (kind === 'custom' && m.pix.kind !== 'custom' && !customInput.value) {
       customInput.value = ((m.pix.amountCents || m.pix.remainingCents) / 100).toFixed(2);
@@ -176,7 +186,8 @@ export class OrderMessageModal {
     }
     const loaded = await this.load({ stage: m.stage, pix }, { resetImage: false, resetText: true });
     if (!loaded) restore();
-    if (kind === 'custom') customInput.focus();
+    // O cursor só volta para o valor ao entrar em "Outro valor" ou com erro (não tira ela de onde clicou).
+    if (kind === 'custom' && (m.pix.kind !== 'custom' || !loaded)) customInput.focus();
     return loaded;
   }
 

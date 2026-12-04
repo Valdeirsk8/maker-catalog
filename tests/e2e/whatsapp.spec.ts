@@ -175,6 +175,15 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   await expect(modal()).toBeVisible();
   await expect(page.locator('#order-message-status')).toContainText('Imagem copiada: cole na conversa com Ctrl+V.');
   await expect(page.locator('#order-message-copy-pix')).toHaveClass(/bg-emerald-600/);
+  await expect(page.locator('#order-message-copy-pix')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
+  // Com o mouse em cima, o botão destacado continua legível (verde mais escuro, texto branco).
+  // (se a prévia se acomodar logo depois de abrir, o mouse é levado de novo até o botão)
+  await expect(async () => {
+    await page.hover('#order-message-copy-pix');
+    await expect(page.locator('#order-message-copy-pix')).toHaveCSS('background-color', 'rgb(4, 120, 87)', { timeout: 1000 });
+  }).toPass();
+  await page.mouse.move(0, 0);
+  await expect(page.locator('#order-message-copy-pix')).toHaveCSS('background-color', 'rgb(5, 150, 105)');
   await shot('whatsapp-preview-aberto');
 
   await page.click('#order-message-copy-pix');
@@ -229,6 +238,29 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   await page.click('#order-message-copy-pix');
   await expect.poll(clipboardText).toContain('540530.00');
   expect(brl(await page.locator('#order-message-text').inputValue())).toContain('o Pix é de *R$ 30,00*');
+
+  // Valor inválido e clique direto num botão: nada é copiado nem aberto, e o campo volta ao valor em uso.
+  await page.evaluate(() => window.nessadaia.sharing.copyText('marcador'));
+  const opened = (await openedUrls()).length;
+  await page.fill('#order-message-pix-custom', '0');
+  await page.click('#order-message-copy-pix');
+  await expect(page.locator('#toast-container')).toContainText('Informe um valor maior que zero para o Pix.');
+  await expect(page.locator('#order-message-pix-custom')).toHaveValue('30.00');
+  await page.fill('#order-message-pix-custom', '');
+  await page.click('#order-message-open');
+  await expect(page.locator('#order-message-pix-custom')).toHaveValue('30.00');
+  expect(await clipboardText()).toBe('marcador');
+  expect(await openedUrls()).toHaveLength(opened);
+
+  // Texto editado, outro valor e clique direto: desistir de refazer o texto também cancela a cópia.
+  await page.locator('#order-message-text').press('Control+End');
+  await page.locator('#order-message-text').pressSequentially(' Até já!');
+  await page.fill('#order-message-pix-custom', '25');
+  await page.click('#order-message-copy-pix');
+  await page.click('#confirm-cancel-btn');
+  await expect(page.locator('#order-message-pix-custom')).toHaveValue('30.00');
+  await expect(page.locator('#order-message-text')).toHaveValue(/Até já!$/);
+  expect(await clipboardText()).toBe('marcador');
 
   await page.click('#order-message-copy-text');
   await expect.poll(clipboardText).toBe(await page.locator('#order-message-text').inputValue());
