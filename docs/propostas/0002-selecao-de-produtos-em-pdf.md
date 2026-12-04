@@ -134,6 +134,7 @@ Nada fica salvo.
 ### Divergências resolvidas
 
 1. **Etiquetas × reaproveitar seleções:** reaproveitar. A seleção nasce do próprio atendimento e não cria taxonomia nova; o Claude aderiu ao Antigravity.
+   - **Atualização:** o dono do projeto discordou do corte. As etiquetas viraram uma feature própria, simples e transparente, que complementa esta: ver a [proposta 0003](0003-etiquetas-nos-produtos.md).
 2. **Código global por produto × número na lista:** **número 1..N + código da lista (L12)**, com o nome e o preço na mensagem. Não exige campo novo no produto nem gera números descontínuos no PDF; o Antigravity aderiu ao Claude.
 3. **Botões de quantidade × "Quantidade: " no fim da mensagem:** a mensagem pré-preenchida termina em "Quantidade: ". Assim o PDF tem um botão grande por item, mais confiável para o dedo e para os visualizadores; o Antigravity aderiu ao Claude.
 
