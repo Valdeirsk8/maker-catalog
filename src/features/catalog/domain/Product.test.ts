@@ -74,12 +74,16 @@ describe('Product', () => {
       expect(rena.matches({ search: 'pascoa' })).toBe(false);
     });
 
-    it('filtra por todas as etiquetas pedidas (pela chave) ou só as sem etiqueta', () => {
+    it('filtra por qualquer uma das etiquetas pedidas (pela chave) ou só as sem etiqueta', () => {
       const both = tagged(['Natal', 'Lembrancinha']);
       const natal = tagged(['Natal']);
+      const pascoa = tagged(['Páscoa']);
       const none = tagged([]);
       expect(both.matches({ tags: ['natal', 'lembrancinha'] })).toBe(true);
-      expect(natal.matches({ tags: ['natal', 'lembrancinha'] })).toBe(false);
+      expect(natal.matches({ tags: ['natal', 'lembrancinha'] })).toBe(true);
+      expect(pascoa.matches({ tags: ['natal', 'lembrancinha'] })).toBe(false);
+      expect(none.matches({ tags: ['natal'] })).toBe(false);
+      expect(none.matches({ tags: [] })).toBe(true);
       expect(natal.matches({ tags: ['natal'], category: 'Kits' })).toBe(false);
       expect(none.matches({ untaggedOnly: true })).toBe(true);
       expect(natal.matches({ untaggedOnly: true })).toBe(false);

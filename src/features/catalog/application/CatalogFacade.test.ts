@@ -195,13 +195,15 @@ describe.each<[string, () => Repos]>([
       });
     });
 
-    it('filtra por todas as etiquetas, soma com categoria e busca, e "Sem etiqueta" exclui as etiquetas', () => {
+    it('filtra por qualquer uma das etiquetas (cada produto uma vez), soma com categoria e busca, e "Sem etiqueta" exclui as etiquetas', () => {
       catalog.save(input({ name: 'Rena', tags: ['Natal', 'Lembrancinha'] }));
       catalog.save(input({ name: 'Estrela', tags: ['Natal'] }));
       catalog.save(input({ name: 'Kit Dino', category: 'Kits', tags: ['Natal', 'Lembrancinha'] }));
+      catalog.save(input({ name: 'Coelho', tags: ['Páscoa'] }));
       catalog.save(input({ name: 'Topo' }));
       const names = (f: Parameters<typeof catalog.list>[0]) => catalog.list(f).map((p) => p.name);
-      expect(names({ tags: ['natal', 'lembrancinha'] })).toEqual(['Kit Dino', 'Rena']);
+      expect(names({ tags: ['natal', 'pascoa'] })).toEqual(['Coelho', 'Kit Dino', 'Estrela', 'Rena']);
+      expect(names({ tags: ['lembrancinha', 'pascoa'] })).toEqual(['Coelho', 'Kit Dino', 'Rena']);
       expect(names({ tags: ['natal', 'lembrancinha'], category: 'Kits' })).toEqual(['Kit Dino']);
       expect(names({ tags: ['natal'], search: 'estrela' })).toEqual(['Estrela']);
       expect(names({ untaggedOnly: true })).toEqual(['Topo']);

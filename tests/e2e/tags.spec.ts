@@ -186,16 +186,18 @@ test('filtra por etiquetas, "Sem etiqueta", busca e categoria; chips do card e M
   await expect(page.locator('#catalog-filter-summary')).toBeHidden();
   await expect(stripChip('natal')).toHaveText('Natal · 3');
 
-  // Várias etiquetas: só quem tem todas.
+  // Várias etiquetas: quem tem qualquer uma delas, cada produto uma vez só.
   await stripChip('natal').click();
-  await stripChip('lembrancinha').click();
-  await expect(cards()).toHaveCount(2);
+  await stripChip('infantil').click();
+  await expect(cards()).toHaveCount(4);
+  await expect(card('topo')).toBeHidden();
   await expect(stripChip('natal')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#catalog-filter-summary')).toContainText('2 produtos · Limpar filtros');
+  await expect(page.locator('#catalog-filter-summary')).toContainText('4 produtos · Limpar filtros');
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'tags-filter.png'), fullPage: true });
   // Soma com a categoria e a busca.
   await page.click('.cat-filter-btn[data-cat="Decoração"]');
-  await expect(cards()).toHaveCount(1);
+  await expect(cards()).toHaveCount(2);
+  await expect(card('estrela')).toBeVisible();
   await expect(card('noel')).toBeVisible();
   await page.fill('#catalog-search', 'rena');
   await expect(page.locator('#catalog-grid')).toContainText('Nenhum produto combina com esses filtros.');
