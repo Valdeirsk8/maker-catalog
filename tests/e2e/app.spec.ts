@@ -689,7 +689,7 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 9 });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
@@ -699,12 +699,15 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
     { version: 6 },
     { version: 7 },
     { version: 8 },
-    { version: 9 }
+    { version: 9 },
+    { version: 10 }
   ]);
+  // A linha do tempo começa vazia num banco antigo.
+  expect(db.prepare('SELECT COUNT(*) AS n FROM order_events').get()).toEqual({ n: 0 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 9');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 10');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);

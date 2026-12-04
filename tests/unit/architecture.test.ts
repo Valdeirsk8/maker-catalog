@@ -95,6 +95,22 @@ describe('Arquitetura hexagonal', () => {
     expect(imports(composer).map((i) => i.spec)).toEqual(expect.arrayContaining(['@features/atelier/domain/AtelierProfileRepository']));
   });
 
+  it('Linha do tempo: os eventos são do domínio de Pedidos (porta própria), e a aprovação e o registro de envio usam o Ateliê só pela porta', () => {
+    const path = (f: string) => relative(ROOT, f).split(sep).join('/');
+    for (const file of ['features/orders/domain/OrderEvent.ts', 'features/orders/domain/OrderEventRepository.ts', 'features/orders/domain/QuoteFollowUp.ts']) {
+      expect(all.map(path)).toContain(file);
+    }
+    for (const useCase of ['ApproveOrder.ts', 'RecordMessageOpened.ts']) {
+      const file = all.find((f) => f.endsWith(useCase))!;
+      const specs = imports(file).map((i) => i.spec);
+      expect(specs).toContain('@features/atelier/domain/AtelierProfileRepository');
+      expect(specs.filter((s) => s.includes('atelier') && !s.endsWith('/domain/AtelierProfileRepository'))).toEqual([]);
+    }
+    // O relógio com data e hora é uma porta compartilhada; só o SystemClock lê NESSADAIA_NOW.
+    const readers = all.filter((f) => readFileSync(f, 'utf-8').includes('NESSADAIA_NOW'));
+    expect(readers.map(path)).toEqual(['shared/infrastructure/SystemClock.ts']);
+  });
+
   it('cada feature segue a organização feature-first', () => {
     for (const feature of readdirSync(join(ROOT, 'features'))) {
       const layers = readdirSync(join(ROOT, 'features', feature));
