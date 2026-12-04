@@ -8,6 +8,7 @@ import type { CashCategoryRepository } from '@features/cashflow/domain/CashCateg
 import type { CashTransactionRepository } from '@features/cashflow/domain/CashTransactionRepository';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import type { OrderRepository } from '@features/orders/domain/OrderRepository';
+import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
 import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
 import type { SelectionRepository } from '@features/selections/domain/SelectionRepository';
 import type { AppStateRepository } from '../domain/AppStateRepository';
@@ -45,7 +46,7 @@ export class DataStore {
       productCategories: r.productCategories.findAll(),
       selections: r.selections.findAll().sort((a, b) => a.code - b.code),
       lastSelectionCode: r.selections.lastCode(),
-      atelier: r.atelier.get()
+      atelier: r.atelier.get().toProps()
     };
   }
 
@@ -81,8 +82,11 @@ export class DataStore {
       r.selections.deleteAll();
       (contents.selections ?? []).forEach((s) => r.selections.save(s));
       r.selections.setLastCode(Math.max(lastCode, contents.lastSelectionCode ?? 0, ...(contents.selections ?? []).map((s) => s.code)));
-      // Dados do ateliê são cadastro da usuária, não exemplo: só mudam se o arquivo os trouxer.
-      if (contents.atelier) r.atelier.save(contents.atelier);
+      // Dados do ateliê são cadastro da usuária, não exemplo: só mudam os campos que o arquivo trouxer.
+      if (contents.atelier) {
+        const present = Object.entries(contents.atelier).filter(([, value]) => value !== undefined);
+        r.atelier.save(AtelierProfile.restore({ ...r.atelier.get().toProps(), ...Object.fromEntries(present) }));
+      }
 
       r.appState.setDemo(contents.isDemo);
       r.appState.markInitialized();

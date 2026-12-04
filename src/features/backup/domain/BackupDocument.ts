@@ -113,11 +113,17 @@ export interface BackupSelectionV8 {
   items: BackupSelectionItemV8[];
 }
 
-/** Dados do ateliê (desde a versão 8). */
+/** Dados do ateliê (desde a versão 8). Os campos ausentes mantêm os atuais na importação. */
 export interface BackupAtelierV8 {
   /** Só os dígitos; vazio = sem WhatsApp cadastrado. */
   whatsapp: string;
   validityDays: number;
+  /** Desde a versão 9. Chave vazia = sem Pix. */
+  pix?: { type: string; key: string; name: string; city: string };
+  /** Desde a versão 9: sinal sugerido, em %. */
+  depositPercent?: number;
+  /** Desde a versão 9: assinatura das mensagens. */
+  signature?: string;
 }
 
 export interface BackupDocument {
@@ -144,4 +150,4 @@ export interface BackupDocument {
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 8;
+export const BACKUP_VERSION = 9;

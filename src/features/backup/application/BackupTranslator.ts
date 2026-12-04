@@ -11,7 +11,7 @@ import { Customer } from '@features/customers/domain/Customer';
 import { groupLegacyCustomers } from '@features/customers/domain/LegacyCustomers';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
 import { Order } from '@features/orders/domain/Order';
-import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
+import type { AtelierProfileProps } from '@features/atelier/domain/AtelierProfile';
 import { Selection } from '@features/selections/domain/Selection';
 import type { OrderItemProps } from '@features/orders/domain/OrderItem';
 import type { ProductionStatus } from '@features/orders/domain/OrderStatus';
@@ -32,9 +32,15 @@ export interface BackupContents {
   selections?: Selection[];
   /** Último código de seleção usado no arquivo (o contador nunca desce). */
   lastSelectionCode?: number;
-  /** Dados do ateliê. `undefined` (backup antigo ou "Limpar Exemplos") mantém os atuais. */
-  atelier?: AtelierProfile;
+  /**
+   * Dados do ateliê, só os campos que o arquivo traz (os ausentes mantêm os atuais).
+   * `undefined` (backup antigo ou "Limpar Exemplos") mantém todos.
+   */
+  atelier?: AtelierFields;
 }
+
+/** Campos dos Dados do ateliê como vieram (o domínio corrige o que estiver fora do formato). */
+export type AtelierFields = Partial<Record<keyof AtelierProfileProps, unknown>>;
 
 type Raw = Record<string, unknown>;
 const str = (v: unknown): string => (v === null || v === undefined ? '' : String(v));
@@ -203,10 +209,20 @@ export class BackupTranslator {
     return { selections, lastSelectionCode: Math.max(counter > 0 ? counter : 0, ...selections.map((s) => s.code)) };
   }
 
-  /** Dados do ateliê: o que estiver fora do formato volta ao padrão (não recusa o arquivo). */
-  private parseAtelier(raw: unknown): AtelierProfile {
+  /**
+   * Dados do ateliê: só os campos presentes (um backup da versão 8, sem Pix, mantém o Pix atual).
+   * O que estiver fora do formato volta ao padrão na gravação, sem recusar o arquivo.
+   */
+  private parseAtelier(raw: unknown): AtelierFields {
     const a = asObject(raw);
-    return AtelierProfile.restore({ whatsappPhone: a.whatsapp, quoteValidityDays: a.validityDays });
+    const fields: AtelierFields = { whatsappPhone: a.whatsapp, quoteValidityDays: a.validityDays };
+    if (a.pix !== undefined) {
+      const pix = asObject(a.pix);
+      Object.assign(fields, { pixKeyType: pix.type, pixKey: pix.key, pixName: pix.name, pixCity: pix.city });
+    }
+    if (a.depositPercent !== undefined) fields.depositPercent = a.depositPercent;
+    if (a.signature !== undefined) fields.signature = a.signature;
+    return fields;
   }
 
   /**
@@ -334,9 +350,19 @@ export class BackupTranslator {
         items: s.items.map((i) => ({ id: i.id, productId: i.productId, name: i.productName, price: i.price.reais }))
       })),
       lastSelectionCode: contents.lastSelectionCode ?? 0,
-      ...(contents.atelier ? { atelier: { whatsapp: contents.atelier.whatsappPhone, validityDays: contents.atelier.quoteValidityDays } } : {})
+      ...(contents.atelier ? { atelier: this.atelierToBackup(contents.atelier) } : {})
     };
     return JSON.stringify(doc, null, 2);
+  }
+
+  private atelierToBackup(a: AtelierFields): NonNullable<BackupDocument['atelier']> {
+    return {
+      whatsapp: str(a.whatsappPhone),
+      validityDays: num(a.quoteValidityDays),
+      pix: { type: str(a.pixKeyType), key: str(a.pixKey), name: str(a.pixName), city: str(a.pixCity) },
+      depositPercent: num(a.depositPercent),
+      signature: str(a.signature)
+    };
   }
 
   private guard<T>(label: string, build: () => T): T {

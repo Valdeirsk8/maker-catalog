@@ -125,7 +125,7 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 8, isDemo: false, categories: [], productCategories: [] });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 9, isDemo: false, categories: [], productCategories: [] });
     expect(exported.customers).toEqual([{ id: expect.any(String), name: 'Camila', phone: '11988887777', address: '' }]);
     // Backup antigo, sem etiquetas: os produtos entram sem nenhuma.
     expect(exported.products).toEqual([
@@ -421,7 +421,13 @@ describe('Backup', () => {
       await app.backup.exportToFile();
       const exported = JSON.parse(ctx.saved[0]!.content);
       expect(exported.lastSelectionCode).toBe(3);
-      expect(exported.atelier).toEqual({ whatsapp: '66996329017', validityDays: 10 });
+      expect(exported.atelier).toEqual({
+        whatsapp: '66996329017',
+        validityDays: 10,
+        pix: { type: '', key: '', name: 'NESSADAIA MAKER 3D', city: '' },
+        depositPercent: 50,
+        signature: ''
+      });
       expect(exported.selections.map((s: { code: number; title: string; pinned: boolean }) => [s.code, s.title, s.pinned])).toEqual([
         [1, 'Ideias de Natal', true],
         [2, 'Aniversário', false]
@@ -454,6 +460,34 @@ describe('Backup', () => {
       expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 10 });
       const next = await app.selections.generate({ productIds: ['id_1'], title: 'Nova', customerId: null, recipientName: '', validUntil: '2026-12-09', orderBy: null });
       expect(next.selection.label).toBe('L4');
+    });
+
+    it('Pix, sinal e assinatura (versão 9) vão e voltam; um backup da versão 8 (sem Pix) mantém o Pix atual', async () => {
+      app.backup.seedDemoOnFirstRun();
+      const pix = { pixKeyType: 'email' as const, pixKey: 'nessadaia@gmail.com', pixName: 'Vanessa', pixCity: 'Sinop' };
+      app.atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 10, ...pix, depositPercent: 40, signature: 'Vanessa · nessadaia' });
+      await app.backup.exportToFile();
+      const exported = JSON.parse(ctx.saved[0]!.content);
+      expect(exported.version).toBe(9);
+      expect(exported.atelier).toEqual({
+        whatsapp: '66996329017',
+        validityDays: 10,
+        pix: { type: 'email', key: 'nessadaia@gmail.com', name: 'VANESSA', city: 'SINOP' },
+        depositPercent: 40,
+        signature: 'Vanessa · nessadaia'
+      });
+
+      const fresh = setup('outro-pc').app;
+      fresh.backup.importFromJson(ctx.saved[0]!.content);
+      expect(fresh.atelier.profile()).toMatchObject({ pixKey: 'nessadaia@gmail.com', pixName: 'VANESSA', pixCity: 'SINOP', hasPix: true, depositPercent: 40, signature: 'Vanessa · nessadaia' });
+
+      // Versão 8: só WhatsApp e validade; o Pix, o sinal e a assinatura atuais ficam.
+      fresh.backup.importFromJson(JSON.stringify({ ...legacyBackup, version: 8, atelier: { whatsapp: '11988887777', validityDays: 5 } }));
+      expect(fresh.atelier.profile()).toMatchObject({ whatsappPhone: '11988887777', quoteValidityDays: 5, pixKey: 'nessadaia@gmail.com', depositPercent: 40, signature: 'Vanessa · nessadaia' });
+
+      // Versão 9 sem chave: o Pix sai. Chave fora do formato também (sem recusar o arquivo).
+      fresh.backup.importFromJson(JSON.stringify({ ...legacyBackup, version: 9, atelier: { ...exported.atelier, pix: { type: 'cpf', key: '123', name: 'X', city: 'Y' } } }));
+      expect(fresh.atelier.profile()).toMatchObject({ hasPix: false, pixKey: '', depositPercent: 40 });
     });
 
     it('"Limpar Exemplos" apaga as seleções e mantém os Dados do ateliê', async () => {
