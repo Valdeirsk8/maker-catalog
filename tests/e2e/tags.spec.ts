@@ -25,6 +25,7 @@ interface SeedProduct {
   id: string;
   name: string;
   category?: string;
+  price?: number;
   tags?: string[];
 }
 
@@ -33,7 +34,7 @@ async function seed(products: SeedProduct[]): Promise<void> {
   const doc = {
     version: 7,
     isDemo: false,
-    products: products.map((p) => ({ id: p.id, name: p.name, category: p.category ?? 'Decoração', price: 20, image: '', desc: '', internal: '', tags: p.tags ?? [] })),
+    products: products.map((p) => ({ id: p.id, name: p.name, category: p.category ?? 'Decoração', price: p.price ?? 20, image: '', desc: '', internal: '', tags: p.tags ?? [] })),
     orders: [],
     transactions: []
   };
@@ -180,7 +181,7 @@ test('filtra por etiquetas, "Sem etiqueta", busca e categoria; chips do card e M
     { id: 'estrela', name: 'Enfeite Estrela', tags: ['Natal'] },
     { id: 'noel', name: 'Papai Noel Porta-Doces', tags: ['Natal', 'Lembrancinha', 'Infantil', 'Brinde corporativo'] },
     { id: 'topo', name: 'Topo de Bolo' },
-    { id: 'dino', name: 'Kit Dino', category: 'Kits', tags: ['Infantil'] }
+    { id: 'dino', name: 'Kit Dino', category: 'Kits', price: 45, tags: ['Infantil'] }
   ]);
   await expect(cards()).toHaveCount(5);
   await expect(page.locator('#catalog-filter-summary')).toBeHidden();
@@ -190,8 +191,20 @@ test('filtra por etiquetas, "Sem etiqueta", busca e categoria; chips do card e M
   await stripChip('natal').click();
   await stripChip('infantil').click();
   await expect(cards()).toHaveCount(4);
+  for (const id of ['rena', 'estrela', 'noel', 'dino']) await expect(card(id)).toBeVisible(); // noel tem as duas; dino só a 2ª
   await expect(card('topo')).toBeHidden();
   await expect(stripChip('natal')).toHaveAttribute('aria-pressed', 'true');
+  await expect(stripChip('infantil')).toHaveAttribute('aria-pressed', 'true');
+  // Soma com o preço e com a busca.
+  await page.click('#catalog-price-filters [data-price="2000"]');
+  await expect(cards()).toHaveCount(3);
+  await expect(card('dino')).toBeHidden();
+  await page.click('#catalog-price-filters [data-price=""]');
+  await page.fill('#catalog-search', 'kit');
+  await expect(cards()).toHaveCount(1);
+  await expect(card('dino')).toBeVisible();
+  await page.fill('#catalog-search', '');
+  await expect(cards()).toHaveCount(4);
   await expect(page.locator('#catalog-filter-summary')).toContainText('4 produtos · Limpar filtros');
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'tags-filter.png'), fullPage: true });
   // Soma com a categoria e a busca.
@@ -291,6 +304,46 @@ test('a faixa de etiquetas ocupa uma linha; "Mais (N)" guarda o resto e a marcad
   await strip.locator('[data-tag-more]').click();
   const panelBox = (await panel.boundingBox())!;
   expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(1366);
+  await page.keyboard.press('Escape');
+
+  // Muitas marcadas (OU): as marcadas não cabem numa linha, então a faixa quebra e nada fica cortado.
+  for (let i = 0; i < 7; i++) {
+    await strip.locator('[data-tag-more]').click();
+    await panel.locator('[data-tag-filter]').last().click();
+    await expect(panel).toBeHidden();
+  }
+  await expect(cards()).toHaveCount(8);
+  const pressed = strip.locator('[data-tag-strip][aria-pressed="true"]');
+  await expect(pressed).toHaveCount(8);
+  expect((await strip.boundingBox())!.height).toBeGreaterThan(40);
+  const s = (await strip.boundingBox())!;
+  for (const chip of [...(await pressed.all()), strip.locator('[data-tag-more]'), strip.locator('[data-tag-untagged]')]) {
+    await expect(chip).toBeVisible();
+    const b = (await chip.boundingBox())!;
+    expect(b.x + b.width).toBeLessThanOrEqual(s.x + s.width + 1);
+    expect(b.y + b.height).toBeLessThanOrEqual(s.y + s.height + 1);
+  }
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'tags-strip-many.png') });
+  // Limpar volta à faixa de uma linha.
+  await page.locator('#catalog-filter-summary [data-action="clear-catalog-filters"]').click();
+  expect((await strip.boundingBox())!.height).toBeLessThan(40);
+});
+
+test('duas etiquetas marcadas sugerem o título "Ideias de Natal e Páscoa" na seleção em PDF', async () => {
+  await seed([
+    { id: 'rena', name: 'Chaveiro Rena', tags: ['Natal'] },
+    { id: 'coelho', name: 'Coelho', tags: ['Páscoa'] },
+    { id: 'topo', name: 'Topo de Bolo' }
+  ]);
+  await stripChip('natal').click();
+  await stripChip('pascoa').click();
+  await expect(cards()).toHaveCount(2);
+  await page.click('[data-action="toggle-selection"]');
+  await card('rena').click();
+  await card('coelho').click();
+  await page.click('#catalog-selection-pdf');
+  await expect(page.locator('#modal-selection')).toBeVisible();
+  await expect(page.locator('#selection-title')).toHaveValue('Ideias de Natal e Páscoa');
 });
 
 test('Selecionar → Etiquetar em lote: novas, ciclo "alguns → todos → nenhum" e o limite de 8', async () => {

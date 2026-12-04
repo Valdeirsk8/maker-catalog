@@ -198,16 +198,22 @@ describe.each<[string, () => Repos]>([
     it('filtra por qualquer uma das etiquetas (cada produto uma vez), soma com categoria e busca, e "Sem etiqueta" exclui as etiquetas', () => {
       catalog.save(input({ name: 'Rena', tags: ['Natal', 'Lembrancinha'] }));
       catalog.save(input({ name: 'Estrela', tags: ['Natal'] }));
-      catalog.save(input({ name: 'Kit Dino', category: 'Kits', tags: ['Natal', 'Lembrancinha'] }));
+      catalog.save(input({ name: 'Kit Dino', category: 'Kits', priceCents: 4500, tags: ['Natal', 'Lembrancinha'] }));
       catalog.save(input({ name: 'Coelho', tags: ['Páscoa'] }));
+      catalog.save(input({ name: 'Ovo Kit', category: 'Kits', tags: ['Páscoa'] }));
+      catalog.save(input({ name: 'Ovo Natalino', tags: ['Natal', 'Páscoa'] }));
       catalog.save(input({ name: 'Topo' }));
       const names = (f: Parameters<typeof catalog.list>[0]) => catalog.list(f).map((p) => p.name);
-      expect(names({ tags: ['natal', 'pascoa'] })).toEqual(['Coelho', 'Kit Dino', 'Estrela', 'Rena']);
-      expect(names({ tags: ['lembrancinha', 'pascoa'] })).toEqual(['Coelho', 'Kit Dino', 'Rena']);
-      expect(names({ tags: ['natal', 'lembrancinha'], category: 'Kits' })).toEqual(['Kit Dino']);
+      // Natal OU Páscoa: quem tem as duas aparece uma vez só.
+      expect(names({ tags: ['natal', 'pascoa'] })).toEqual(['Ovo Natalino', 'Ovo Kit', 'Coelho', 'Kit Dino', 'Estrela', 'Rena']);
+      expect(names({ tags: ['lembrancinha', 'pascoa'] })).toEqual(['Ovo Natalino', 'Ovo Kit', 'Coelho', 'Kit Dino', 'Rena']);
+      // (Natal OU Páscoa) E categoria, preço e busca.
+      expect(names({ tags: ['natal', 'pascoa'], category: 'Kits' })).toEqual(['Ovo Kit', 'Kit Dino']);
+      expect(names({ tags: ['natal', 'pascoa'], category: 'Kits', maxPriceCents: 2000 })).toEqual(['Ovo Kit']);
+      expect(names({ tags: ['natal', 'pascoa'], search: 'ovo' })).toEqual(['Ovo Natalino', 'Ovo Kit']);
       expect(names({ tags: ['natal'], search: 'estrela' })).toEqual(['Estrela']);
       expect(names({ untaggedOnly: true })).toEqual(['Topo']);
-      expect(names({ search: 'natal' })).toEqual(['Kit Dino', 'Estrela', 'Rena']);
+      expect(names({ search: 'natal' })).toEqual(['Ovo Natalino', 'Kit Dino', 'Estrela', 'Rena']);
       expect(() => catalog.list({ tags: ['natal'], untaggedOnly: true })).toThrow('não os dois');
     });
 

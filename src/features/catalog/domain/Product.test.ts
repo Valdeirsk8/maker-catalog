@@ -84,7 +84,17 @@ describe('Product', () => {
       expect(pascoa.matches({ tags: ['natal', 'lembrancinha'] })).toBe(false);
       expect(none.matches({ tags: ['natal'] })).toBe(false);
       expect(none.matches({ tags: [] })).toBe(true);
+      // Basta a segunda etiqueta pedida.
+      expect(pascoa.matches({ tags: ['natal', 'pascoa'] })).toBe(true);
       expect(natal.matches({ tags: ['natal'], category: 'Kits' })).toBe(false);
+      // Várias etiquetas (OU) somam (E) com categoria, preço e busca. O produto é um Chaveiro de R$ 12,00.
+      const any = ['natal', 'pascoa'];
+      expect(pascoa.matches({ tags: any, category: 'Chaveiros' })).toBe(true);
+      expect(pascoa.matches({ tags: any, category: 'Kits' })).toBe(false);
+      expect(pascoa.matches({ tags: any, maxPriceCents: 1200 })).toBe(true);
+      expect(pascoa.matches({ tags: any, maxPriceCents: 1199 })).toBe(false);
+      expect(pascoa.matches({ tags: any, search: 'chaveiro' })).toBe(true);
+      expect(pascoa.matches({ tags: any, search: 'vaso' })).toBe(false);
       expect(none.matches({ untaggedOnly: true })).toBe(true);
       expect(natal.matches({ untaggedOnly: true })).toBe(false);
     });

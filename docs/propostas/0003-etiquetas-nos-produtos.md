@@ -41,7 +41,7 @@ Com isso, a pergunta deixou de ser "etiquetas ou não" e passou a ser **"como fa
 | Sugestões prontas (Natal, Dia das Mães, Lembrancinha…), que só passam a existir quando usadas | **Entra** |
 | Etiqueta "viva": existe enquanto algum produto a usa; sem "criar" nem "excluir" | **Entra** |
 | Uma grafia só ("natal" = "Natal"; "Pascoa" = "Páscoa"), prevalecendo a que já existe | **Entra** |
-| Filtro com várias etiquetas (mostra quem tem **todas**), somado a categoria, busca e preço | **Entra** |
+| Filtro com várias etiquetas (mostra quem tem **todas**), somado a categoria, busca e preço | **Entra**. **Atualização:** usando o app, o dono do projeto preferiu **qualquer uma** (OU); mudou na [#9](https://github.com/Valdeirsk8/maker-catalog/issues/9) |
 | A busca por texto encontra a etiqueta | **Entra** |
 | Etiquetar em lote pelo modo seleção (compartilhado com a #7) | **Entra** |
 | Organizar: renomear, juntar duplicadas e tirar de todos | **Entra** |
@@ -50,7 +50,7 @@ Com isso, a pergunta deixou de ser "etiquetas ou não" e passou a ser **"como fa
 | Filtro "Sem etiqueta" | **Entra**, no "Mais (N)" |
 | Etiquetas nos produtos de exemplo | **Entra**: ensina a diferença sem manual |
 | Título "Ideias de {etiqueta}" no PDF da #7 | **Entra** |
-| Cores manuais, hierarquia, etiqueta obrigatória, filtro OU | **Não** |
+| Cores manuais, hierarquia, etiqueta obrigatória, filtro OU | **Não** (o filtro OU entrou depois, na [#9](https://github.com/Valdeirsk8/maker-catalog/issues/9)) |
 | Etiquetas em pedidos e clientes; calendário sazonal | **Não**, por enquanto |
 | Etiquetas nas mensagens, no card PNG ou no PDF | **Nunca** |
 

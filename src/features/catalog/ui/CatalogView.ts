@@ -343,29 +343,36 @@ export class CatalogView {
     this.fitTagStrip();
   }
 
-  /** Esconde as etiquetas não marcadas, das menos usadas para as mais usadas, até a faixa caber numa linha. */
+  /**
+   * Esconde as etiquetas não marcadas, das menos usadas para as mais usadas, até a faixa caber numa linha.
+   * As marcadas nunca se escondem: se só elas já não cabem, a faixa quebra em mais linhas (nada fica cortado).
+   */
   private fitTagStrip(): void {
     const strip = byId('catalog-tag-filters');
     const chips = [...strip.querySelectorAll<HTMLElement>('[data-tag-strip]')];
     const more = strip.querySelector<HTMLElement>('[data-tag-more]');
     // Sem largura (outra aba ou Modo Vitrine) não dá para medir: fica como está até a próxima vez.
     if (!more || strip.clientWidth === 0) return;
+    const wrap = (on: boolean) => {
+      strip.classList.toggle('flex-wrap', on);
+      strip.classList.toggle('whitespace-nowrap', !on);
+      strip.classList.toggle('overflow-hidden', !on);
+    };
+    wrap(false);
     chips.forEach((c) => c.classList.remove('hidden'));
     more.classList.add('hidden');
     const overflows = () => strip.scrollWidth > strip.clientWidth;
     if (!overflows()) return;
     // Não coube: o "Mais" aparece, já com a contagem, e as menos usadas saem até caber.
     const hideable = chips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
-    if (hideable.length === 0) return; // todas marcadas: nada a esconder em "Mais"
     let hidden = 0;
-    more.classList.remove('hidden');
-    do {
-      const chip = hideable.pop();
-      if (!chip) break;
-      chip.classList.add('hidden');
+    if (hideable.length > 0) more.classList.remove('hidden');
+    while (hideable.length > 0 && overflows()) {
+      hideable.pop()!.classList.add('hidden');
       hidden += 1;
       more.textContent = `Mais (${hidden}) ▾`;
-    } while (overflows());
+    }
+    if (overflows()) wrap(true);
   }
 
   private toggleMore(button: HTMLElement): void {
@@ -479,10 +486,15 @@ export class CatalogView {
     this.renderSelectionBar();
   }
 
-  /** Título sugerido: "Ideias de {etiqueta}" com uma única etiqueta filtrada; senão a categoria filtrada. */
+  /**
+   * Título sugerido: "Ideias de {etiqueta}" com uma etiqueta filtrada, "Ideias de {a} e {b}" com duas
+   * (se couber); senão a categoria filtrada.
+   */
   private suggestedTitle(): string {
-    const tag = this.selectedTags.length === 1 ? this.tagInfo.tags.find((t) => t.key === this.selectedTags[0]) : undefined;
-    const title = tag ? `Ideias de ${tag.name}` : this.category !== 'Todas' ? this.category : 'Seleção de produtos';
+    const names = this.selectedTags.map((key) => this.tagInfo.tags.find((t) => t.key === key)?.name).filter((n): n is string => !!n);
+    const two = names.length === 2 ? `Ideias de ${names.join(' e ')}` : '';
+    const byTags = names.length === 1 ? `Ideias de ${names[0]}` : two.length <= SELECTION_TITLE_MAX ? two : '';
+    const title = byTags || (this.category !== 'Todas' ? this.category : 'Seleção de produtos');
     return title.slice(0, SELECTION_TITLE_MAX);
   }
 
