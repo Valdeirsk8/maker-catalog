@@ -4,17 +4,22 @@ import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import { LocalDate } from '@shared/domain/LocalDate';
+import { LocalDateTime } from '@shared/domain/LocalDateTime';
 
+/** Relógio parado. `set('2026-12-05')` muda o dia (às 10:00); `set('2026-12-05T14:20')`, o dia e a hora. */
 export class FixedClock implements Clock {
-  private current: LocalDate;
+  private current!: string;
   constructor(iso = '2026-12-02') {
-    this.current = LocalDate.parse(iso);
+    this.set(iso);
   }
   today(): LocalDate {
+    return LocalDate.parse(this.current.slice(0, 10));
+  }
+  now(): string {
     return this.current;
   }
   set(iso: string): void {
-    this.current = LocalDate.parse(iso);
+    this.current = iso.includes('T') ? LocalDateTime.parse(iso) : `${LocalDate.parse(iso).iso}T10:00:00`;
   }
 }
 

@@ -42,6 +42,13 @@ export class LocalDate {
     return LocalDate.fromDate(new Date(y!, m! - 1, d! + days));
   }
 
+  /** Dias corridos de `this` até `other` (negativo se `other` vem antes). */
+  daysUntil(other: LocalDate): number {
+    const [y1, m1, d1] = this.iso.split('-').map(Number);
+    const [y2, m2, d2] = other.iso.split('-').map(Number);
+    return Math.round((Date.UTC(y2!, m2! - 1, d2!) - Date.UTC(y1!, m1! - 1, d1!)) / 86_400_000);
+  }
+
   compare(other: LocalDate): number {
     return this.iso.localeCompare(other.iso);
   }
