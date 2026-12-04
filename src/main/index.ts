@@ -17,6 +17,7 @@ import { ElectronAppInfo } from '@features/about/infrastructure/ElectronAppInfo'
 import { ElectronAutoUpdater } from '@features/updates/infrastructure/ElectronAutoUpdater';
 import { ElectronUpdateStatusPublisher } from '@features/updates/infrastructure/ElectronUpdateStatusPublisher';
 import { createApplication } from './composition';
+import { setupContextMenu } from './contextMenu';
 import { registerIpc } from './registerIpc';
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL;
@@ -99,6 +100,8 @@ function createWindow(): BrowserWindow {
       spellcheck: true
     }
   });
+
+  setupContextMenu(window);
 
   window.once('ready-to-show', () => {
     if (!process.env.NESSADAIA_NO_MAXIMIZE) window.maximize();

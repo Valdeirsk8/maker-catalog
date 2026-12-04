@@ -308,6 +308,30 @@ test('orçamento sem data fica com prazo "A Definir" no card e no WhatsApp', asy
   await expect(card.locator('[data-due-tbd]')).toHaveCount(0);
 });
 
+test('corretor em português e menu do botão direito com as ações de edição', async () => {
+  expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.session.getSpellCheckerLanguages())).toEqual(['pt-BR']);
+
+  // Captura o menu em vez de abri-lo (o menu nativo fica fora da página).
+  await app.evaluate(({ Menu }) => {
+    const g = globalThis as unknown as { menus: string[][] };
+    g.menus = [];
+    Menu.buildFromTemplate = ((template: { label?: string; type?: string }[]) => {
+      g.menus.push(template.map((i) => (i.type === 'separator' ? '---' : i.label ?? '')));
+      return { popup: () => undefined };
+    }) as unknown as typeof Menu.buildFromTemplate;
+  });
+  const menus = () => app.evaluate(() => (globalThis as unknown as { menus: string[][] }).menus);
+
+  await page.click('[data-tab="pedidos"]');
+  await page.click('[data-action="new-order"]');
+  await page.click('#order-notes', { button: 'right' });
+  await expect.poll(menus).toEqual([['Desfazer', 'Refazer', '---', 'Recortar', 'Copiar', 'Colar', '---', 'Selecionar tudo']]);
+
+  await expect(page.locator('#order-notes')).not.toHaveAttribute('spellcheck', 'false');
+  await expect(page.locator('#order-client')).toHaveAttribute('spellcheck', 'false');
+  await expect(page.locator('#order-search')).toHaveAttribute('spellcheck', 'false');
+});
+
 test('fluxo de caixa: lançamento manual, filtros e exclusão', async () => {
   await page.click('[data-tab="caixa"]');
   expect(brl(await page.locator('#cash-net-balance').textContent())).toBe('-R$ 63,40');
