@@ -405,6 +405,7 @@
             <option value="Todos">Produção: Todos</option>
             <option value="Ativos">Apenas Não Entregues</option>
             <option value="Orçamento">Orçamento</option>
+            <option value="Sem resposta">Orçamentos sem resposta</option>
             <option value="Aprovado / Na Fila">Aprovado / Na Fila</option>
             <option value="Imprimindo">Imprimindo</option>
             <option value="Pronto">Pronto</option>
@@ -720,12 +721,20 @@
             </div>
           </div>
 
-          <button id="calc-send-to-catalog" class="w-full py-3 px-4 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 flex items-center justify-center gap-2 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            Salvar direto no Catálogo com este Preço
-          </button>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="calc-send-to-catalog" class="py-3 px-3 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Salvar direto no Catálogo
+            </button>
+            <button id="calc-create-quote" title="Pedido novo em Orçamento, com o preço sugerido (o peso e o tempo vão nas observações)" class="py-3 px-3 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 shadow-sm shadow-emerald-200 flex items-center justify-center gap-2 transition">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v14l-3-2-2 2-2-2-2 2-2-2-3 2V6a2 2 0 012-2z" />
+              </svg>
+              Gerar Orçamento
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -949,6 +958,15 @@
           <label class="block text-xs font-semibold text-slate-700 mb-1">Observações (Cores, nomes, detalhes)</label>
           <textarea id="order-notes" rows="2" placeholder="Ex: Nome 'Lucas' em azul royal com fundo branco." class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
+
+        <!-- Linha do tempo de contato (só ao editar um pedido que já tem algum passo) -->
+        <details id="order-timeline-box" class="hidden rounded-xl border border-slate-200 bg-slate-50/70">
+          <summary class="cursor-pointer select-none px-3.5 py-2 text-xs font-semibold text-slate-700">
+            🕑 Contato com a cliente <span id="order-timeline-count" class="text-slate-400"></span>
+            <span id="order-timeline-last" class="block font-normal text-slate-500 mt-0.5"></span>
+          </summary>
+          <ul id="order-timeline" class="px-3.5 pb-3 space-y-1 text-xs text-slate-600 max-h-36 overflow-y-auto"></ul>
+        </details>
 
         <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
           <button type="button" data-action="close-order-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200">Cancelar</button>
@@ -1414,6 +1432,25 @@
   <!-- ===================================================================== -->
   <!-- MODAL DE CONFIRMAÇÃO CUSTOMIZADO (Substitui confirm/alert)            -->
   <!-- ===================================================================== -->
+  <!-- "Cliente aprovou" num pedido sem prazo: pergunta a data combinada -->
+  <div id="modal-approve-order" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <form id="approve-order-form" class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">Cliente aprovou 🎉</h3>
+        <p id="approve-order-question" class="text-sm text-slate-600 mt-1">Qual o prazo de entrega combinado?</p>
+      </div>
+      <label class="block">
+        <span class="block text-xs font-semibold text-slate-700 mb-1">Prazo de entrega</span>
+        <input type="date" id="approve-order-date" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </label>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" data-action="close-approve-order" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancelar</button>
+        <button type="button" id="approve-order-tbd" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-50">Deixar "A Definir"</button>
+        <button type="submit" id="approve-order-ok" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Aprovar com esta data</button>
+      </div>
+    </form>
+  </div>
+
   <div id="modal-confirm" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full p-6 space-y-4">
       <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar ação</h3>

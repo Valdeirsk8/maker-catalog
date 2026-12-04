@@ -26,6 +26,7 @@ import { ProductModal } from '@features/catalog/ui/ProductModal';
 import { OrderMessageModal } from '@features/orders/ui/OrderMessageModal';
 import { OrderModal } from '@features/orders/ui/OrderModal';
 import { OrdersView } from '@features/orders/ui/OrdersView';
+import { ApproveOrderDialog } from '@features/orders/ui/ApproveOrderDialog';
 import { PricingView } from '@features/pricing/ui/PricingView';
 import { SelectionModal } from '@features/selections/ui/SelectionModal';
 import { SelectionsDrawer } from '@features/selections/ui/SelectionsDrawer';
@@ -61,7 +62,8 @@ function bootstrap(): void {
     editCustomer: (id) => customerModal.open(id),
     avatar: (name) => ({ initials: initials(name), className: avatarClass(name) })
   });
-  const orders = new OrdersView(orderModal, orderMessage);
+  const approveOrder = new ApproveOrderDialog();
+  const orders = new OrdersView(orderModal, orderMessage, approveOrder);
   const selectionsDrawer = new SelectionsDrawer({
     reuse: (draft) => {
       catalog.cancelAdjusting();
@@ -98,10 +100,22 @@ function bootstrap(): void {
     }
   });
   const cashflow = new CashFlowView();
-  const pricing = new PricingView((draft) => {
-    switchTab('catalogo');
-    void productModal.open(null, draft);
-  });
+  const pricing = new PricingView(
+    (draft) => {
+      switchTab('catalogo');
+      void productModal.open(null, draft);
+    },
+    // Calculadora → Orçamento: pedido novo em Orçamento, "A Definir", uma peça com o preço sugerido.
+    (draft) => {
+      switchTab('pedidos');
+      void orderModal.open(null, {
+        status: 'Orçamento',
+        dueToBeDefined: true,
+        items: [{ productId: null, description: 'Peça 3D sob encomenda', quantity: 1, unitPriceCents: draft.priceCents }],
+        notes: `Calculadora: ${draft.internalNotes}`
+      });
+    }
+  );
   const backup = new BackupActions();
   const updateBanner = new UpdateBanner();
   const about = new AboutModal();
@@ -112,7 +126,7 @@ function bootstrap(): void {
   initConfirmDialog();
   initTabs();
   initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
-  [productModal, catalog, bulkTags, selectionModal, selectionsDrawer, atelier, productCategories, productTags, customerModal, orderModal, orderMessage, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
+  [productModal, catalog, bulkTags, selectionModal, selectionsDrawer, atelier, productCategories, productTags, customerModal, orderModal, orderMessage, approveOrder, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

@@ -2,7 +2,7 @@ import { api } from '@shared/ui/api';
 import { confirmAction } from '@shared/ui/confirmDialog';
 import { byId, delegate, escapeHtml, inputValue, setInputValue } from '@shared/ui/dom';
 import { notifyDataChanged } from '@shared/ui/events';
-import { formatBRL, formatDateBR } from '@shared/ui/format';
+import { formatBRL, formatDateBR, formatDayMonthTime } from '@shared/ui/format';
 import { attempt, showActionToast, showToast } from '@shared/ui/toast';
 import type { OrderDTO, OrderFilter } from '../application/OrdersService';
 import type { OrderSort } from '../domain/OrderSorting';
@@ -14,6 +14,7 @@ import {
   type ProductionStatus
 } from '../domain/OrderStatus';
 import { OrderMessages } from '../domain/OrderMessages';
+import type { ApproveOrderDialog } from './ApproveOrderDialog';
 import type { OrderMessageModal } from './OrderMessageModal';
 import type { OrderModal } from './OrderModal';
 
@@ -37,6 +38,25 @@ function toBeDefinedBadge(order: OrderDTO): string {
   const color = remind ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-slate-100 text-slate-600 border-slate-300 font-semibold';
   const title = remind ? ' title="Pedido aprovado ainda sem prazo de entrega: combine a data com a cliente."' : '';
   return `<span data-due-tbd class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed text-xs ${color}"${title}>📅 Entrega: ${DUE_DATE_TBD_LABEL}</span>`;
+}
+
+/**
+ * Orçamento já aberto no WhatsApp: quando foi, até quando vale e os selos "Vencido" e
+ * "Sem resposta há N dias" (só avisos; quem decide o que fazer é a Vanessa).
+ */
+function followUpLine(order: OrderDTO): string {
+  const f = order.followUp;
+  if (!f) return '';
+  const valid = f.validUntil ? ` · válido até ${formatDateBR(f.validUntil).slice(0, 5)}` : '';
+  const expired = f.expired
+    ? '<span data-order-expired class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 font-bold" title="A validade prometida no último envio já passou. Se for retomar, o preço pode ser revisto.">Vencido</span>'
+    : '';
+  const waiting = f.awaitingReply
+    ? `<span data-order-no-reply class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 font-bold">Sem resposta há ${f.daysSinceSent} dias</span>`
+    : '';
+  return `<div data-order-followup class="flex flex-wrap items-center gap-1.5 text-xs">
+      <span class="text-slate-500">💬 Enviado em ${formatDayMonthTime(f.lastSentAt)}${valid}</span>${expired}${waiting}
+    </div>`;
 }
 
 const VISIBLE_ITEMS = 3;
@@ -94,6 +114,7 @@ function orderCard(order: OrderDTO): string {
         </div>
 
         ${order.notes ? `<p class="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100">📝 ${escapeHtml(order.notes)}</p>` : ''}
+        ${followUpLine(order)}
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
           <div class="flex flex-wrap items-center gap-2">
@@ -137,6 +158,16 @@ function orderCard(order: OrderDTO): string {
               ? '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">✓ Pagamento Quitado</span>'
               : '' /* total R$ 0,00: nada a receber, mas também não foi pago */
         }
+        ${
+          order.status === 'Orçamento'
+            ? `<button data-order-action="approve" title="A cliente disse sim: o pedido vai para Aprovado / Na Fila" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold transition">✓ Cliente aprovou</button>`
+            : ''
+        }
+        ${
+          order.followUp?.awaitingReply
+            ? `<button data-order-action="follow-up" title="Mensagem curta para retomar a conversa sobre o orçamento" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-500 hover:text-white text-xs font-bold transition">↻ Retomar conversa</button>`
+            : ''
+        }
         <button data-order-action="notify" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition ml-auto">
           <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 24 24">
             <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
@@ -150,7 +181,7 @@ function orderCard(order: OrderDTO): string {
 const SEARCH_DELAY_MS = 150;
 const DEFAULT_SORT: OrderSort = 'due-asc';
 
-const STATUS_FILTER_TEXT: Record<string, string> = { Ativos: 'não entregues' };
+const STATUS_FILTER_TEXT: Record<string, string> = { Ativos: 'não entregues', 'Sem resposta': 'orçamentos sem resposta' };
 const SORT_INFO: Record<OrderSort, string> = {
   'due-asc': 'por entrega mais próxima',
   'due-desc': 'por entrega mais distante',
@@ -170,7 +201,8 @@ export class OrdersView {
 
   constructor(
     private readonly modal: OrderModal,
-    private readonly messages: OrderMessageModal
+    private readonly messages: OrderMessageModal,
+    private readonly approval: ApproveOrderDialog
   ) {}
 
   init(): void {
@@ -248,7 +280,13 @@ export class OrdersView {
           <p class="text-xs text-slate-400 mt-1">A busca olha o nome e o telefone da cliente, o produto e as observações.</p>
           <button type="button" data-action="clear-order-search" class="mt-3 text-xs text-indigo-600 font-semibold hover:underline">Limpar busca e filtros</button>
         </div>`
-        : `
+        : filter.status === 'Sem resposta'
+          ? `
+        <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+          <p class="text-slate-600 font-semibold">Nenhum orçamento sem resposta.</p>
+          <p class="text-xs text-slate-400 mt-1">Aqui entram os orçamentos abertos no WhatsApp há 3 dias ou mais que ainda não foram aprovados.</p>
+        </div>`
+          : `
         <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
           <p class="text-slate-600 font-semibold">Nenhum pedido encontrado com esses filtros.</p>
           <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo Pedido / Orçamento" para registrar uma encomenda.</p>
@@ -307,6 +345,28 @@ export class OrdersView {
     if (action === 'delete') return this.remove(id);
     if (action === 'paid') return this.markAsPaid(id);
     if (action === 'notify') return this.messages.open(id);
+    if (action === 'follow-up') return this.messages.open(id, 'followUp');
+    if (action === 'approve') return this.approve(id);
+  }
+
+  /**
+   * "Cliente aprovou": pergunta o prazo se ainda estiver "A Definir", aprova (sem o aviso
+   * genérico de status) e já abre a prévia da cobrança do sinal, ou a de Aprovado / Na Fila.
+   */
+  private async approve(id: string): Promise<void> {
+    const order = await attempt(() => api.orders.get(id));
+    if (!order) return;
+    let dueDate: string | null = null;
+    if (!order.dueDate) {
+      const answer = await this.approval.ask(OrderMessages.firstName(order.client));
+      if (answer === null) return;
+      dueDate = answer || null;
+    }
+    const result = await attempt(() => api.orders.approve({ orderId: id, dueDate }));
+    await notifyDataChanged();
+    if (!result) return;
+    showToast('Pedido aprovado e na fila!', 'success');
+    await this.messages.open(id, result.nextStage, result.pix);
   }
 
   /**

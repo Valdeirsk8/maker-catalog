@@ -18,3 +18,9 @@ export function reaisToCents(value: string): number {
 export function centsToInput(cents: number): string {
   return (cents / 100).toFixed(2);
 }
+
+/** "04/12 14:20" a partir de `AAAA-MM-DDTHH:mm:ss` (data e hora local). */
+export function formatDayMonthTime(at: string): string {
+  const [y, m, d] = at.slice(0, 10).split('-');
+  return y && m && d ? `${d}/${m} ${at.slice(11, 16)}` : at;
+}

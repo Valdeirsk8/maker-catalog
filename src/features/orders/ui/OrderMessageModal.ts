@@ -2,6 +2,7 @@ import { api } from '@shared/ui/api';
 import { confirmAction } from '@shared/ui/confirmDialog';
 import { byId, escapeHtml, hideModal, inputValue, setInputValue, showModal } from '@shared/ui/dom';
 import { formatBRL, reaisToCents } from '@shared/ui/format';
+import { notifyDataChanged } from '@shared/ui/events';
 import { attempt, showToast } from '@shared/ui/toast';
 import type { OrderMessageDTO, PixChoice } from '../application/OrdersService';
 import { MESSAGE_STAGE_LABEL, MESSAGE_STAGES, type MessageStage, type PixKind } from '../domain/OrderMessages';
@@ -91,9 +92,9 @@ export class OrderMessageModal {
   }
 
   /** Abre na etapa pedida, ou na do status do pedido. */
-  async open(orderId: string, stage?: MessageStage): Promise<void> {
+  async open(orderId: string, stage?: MessageStage, pix?: PixChoice): Promise<void> {
     const request = ++this.request;
-    const message = await attempt(() => api.orders.message({ orderId, stage }));
+    const message = await attempt(() => api.orders.message({ orderId, stage, pix }));
     if (!message || request !== this.request) return;
     this.visible = true;
     showModal(MODAL);
@@ -331,6 +332,10 @@ export class OrderMessageModal {
       return true;
     });
     if (!done) return;
+    // Entra na linha do tempo (o app só sabe que a conversa foi aberta) e a Fila se atualiza por trás.
+    if (await attempt(async () => (await api.orders.messageOpened({ orderId: m.orderId, stage: m.stage, amountCents: m.pix.amountCents }), true))) {
+      void notifyDataChanged();
+    }
     const hasPix = m.pix.code !== '';
     const next = hasPix ? ' Depois, clique em <b>Copiar Pix</b> e cole numa mensagem separada.' : '';
     this.status(withImage ? `Imagem copiada: cole na conversa com Ctrl+V.${next}` : `Conversa aberta com a mensagem.${next}`);

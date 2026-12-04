@@ -2,10 +2,10 @@ import { api } from '@shared/ui/api';
 import { Combobox } from '@shared/ui/combobox';
 import { confirmAction } from '@shared/ui/confirmDialog';
 import { byId, hideModal, inputValue, setInputValue, showModal, escapeHtml } from '@shared/ui/dom';
-import { formatBRL, todayISO } from '@shared/ui/format';
+import { formatBRL, formatDayMonthTime, todayISO } from '@shared/ui/format';
 import { attempt, showToast } from '@shared/ui/toast';
 import type { CustomerDTO } from '@features/customers/application/CustomersService';
-import type { SaveOrderResultDTO } from '../application/OrdersService';
+import type { OrderEventDTO, SaveOrderResultDTO } from '../application/OrdersService';
 import type { ProductionStatus } from '../domain/OrderStatus';
 import { OrderItemsEditor, type OrderItemDraft } from './OrderItemsEditor';
 
@@ -37,6 +37,8 @@ export interface OrderPreset {
   items?: OrderItemDraft[];
   /** Abre direto na caixa de incluir item ("+ Item" do card). */
   addItem?: boolean;
+  /** Observações internas (ex.: peso e tempo vindos da Calculadora); nunca vão para a cliente. */
+  notes?: string;
 }
 
 function customerOption(c: CustomerDTO): string {
@@ -175,8 +177,10 @@ export class OrderModal {
     this.openedStatus = null;
     byId('modal-order-title').textContent = 'Novo Pedido / Orçamento';
 
+    byId('order-timeline-box').classList.add('hidden');
     const order = id ? await attempt(() => api.orders.get(id)) : null;
     if (id && !order) return;
+    if (order) await this.renderTimeline(order.id);
     await this.items.load(order?.items ?? [], order?.paidCents ?? 0, order ? [] : (preset.items ?? []));
     if (order) {
       byId('modal-order-title').textContent = 'Editar Pedido / Orçamento';
@@ -189,6 +193,7 @@ export class OrderModal {
       this.openedStatus = order.status;
     }
     if (!order && preset.status) setInputValue('order-status', preset.status);
+    if (!order && preset.notes) setInputValue('order-notes', preset.notes);
     if (!order && preset.dueToBeDefined) {
       this.setDueToBeDefined(true);
       this.dueUntouched = false;
@@ -206,6 +211,21 @@ export class OrderModal {
     else if (!order || preset.addItem) this.items.focusAdd();
     else (byId('order-items').querySelector<HTMLInputElement>('input:not([disabled])') ?? byId<HTMLInputElement>('order-paid')).focus();
     if (preset.addItem) byId('order-item-add').scrollIntoView({ block: 'center' });
+  }
+
+  /** "Contato com a cliente": o que foi aberto no WhatsApp, a aprovação e as mudanças de status. */
+  private async renderTimeline(orderId: string): Promise<void> {
+    const events = (await attempt(() => api.orders.timeline(orderId))) ?? [];
+    const box = byId<HTMLDetailsElement>('order-timeline-box');
+    box.classList.toggle('hidden', events.length === 0);
+    box.open = false;
+    if (!events.length) return;
+    const line = (e: OrderEventDTO) => `${formatDayMonthTime(e.at)} · ${e.text}`;
+    byId('order-timeline-count').textContent = `(${events.length})`;
+    byId('order-timeline-last').textContent = `Último: ${line(events[0]!)}`;
+    byId('order-timeline').innerHTML = events
+      .map((e) => `<li data-order-event="${e.kind}"><span class="font-semibold text-slate-500">${escapeHtml(formatDayMonthTime(e.at))}</span> ${escapeHtml(e.text)}</li>`)
+      .join('');
   }
 
   /** Itens travados enquanto o pedido estava e continua "Entregue" (a mesma regra do domínio). */
