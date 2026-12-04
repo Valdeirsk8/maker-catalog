@@ -3,6 +3,7 @@ import { Money } from '@shared/domain/Money';
 import { normalizeCategoryName } from '@shared/domain/CategoryName';
 import { normalizeSearchText } from '@shared/domain/SearchText';
 import type { ProductCategory } from './ProductCategory';
+import { MAX_TAGS_PER_PRODUCT, normalizeTagName, PRODUCT_TAG_MAX_LENGTH, tagKey, uniqueTags } from './ProductTag';
 
 export interface ProductProps {
   id: string;
@@ -15,6 +16,21 @@ export interface ProductProps {
   description: string;
   /** Tempo/filamento estimado — controle interno, nunca aparece para a cliente. */
   internalNotes: string;
+  /** Etiquetas (para quem ou quando): organização interna, nunca vão para a cliente. */
+  tags: readonly string[];
+}
+
+/** Dados para criar ou editar: sem etiquetas, o produto fica sem nenhuma. */
+export type ProductInput = Omit<ProductProps, 'tags'> & { tags?: readonly string[] };
+
+/** Filtro do catálogo. As etiquetas vão pela chave (sem acento e sem maiúscula). */
+export interface ProductFilter {
+  search?: string;
+  category?: ProductCategory | 'Todas';
+  /** Exige todas estas etiquetas. */
+  tags?: readonly string[];
+  /** Só os produtos sem nenhuma etiqueta. */
+  untaggedOnly?: boolean;
 }
 
 const ALLOWED_IMAGE = /^(data:image\/[a-z0-9.+-]+;base64,|https?:\/\/)/i;
@@ -23,15 +39,15 @@ const ALLOWED_IMAGE = /^(data:image\/[a-z0-9.+-]+;base64,|https?:\/\/)/i;
 export class Product {
   private constructor(private props: ProductProps) {}
 
-  static create(props: ProductProps): Product {
+  static create(props: ProductInput): Product {
     const normalized = Product.normalize(props);
     Product.validate(normalized);
     return new Product(normalized);
   }
 
   /** Reidrata a partir da persistência, sem revalidar. */
-  static restore(props: ProductProps): Product {
-    return new Product({ ...props });
+  static restore(props: ProductInput): Product {
+    return new Product({ ...props, tags: [...(props.tags ?? [])] });
   }
 
   get id(): string {
@@ -55,34 +71,52 @@ export class Product {
   get internalNotes(): string {
     return this.props.internalNotes;
   }
+  get tags(): readonly string[] {
+    return this.props.tags;
+  }
 
-  update(changes: Omit<ProductProps, 'id'>): void {
+  /** Tem a etiqueta (pela chave, sem acento e sem maiúscula)? */
+  hasTag(key: string): boolean {
+    return this.props.tags.some((t) => tagKey(t) === key);
+  }
+
+  update(changes: Omit<ProductInput, 'id'>): void {
     const next = Product.normalize({ ...changes, id: this.props.id });
     Product.validate(next);
     this.props = next;
   }
 
-  /** Regra de busca do catálogo: categoria exata + texto no nome ou na descrição. */
-  matches(search: string, category: ProductCategory | 'Todas'): boolean {
-    const matchCategory = category === 'Todas' || this.props.category === category;
-    const term = normalizeSearchText(search);
-    const matchSearch =
-      normalizeSearchText(this.props.name).includes(term) || normalizeSearchText(this.props.description).includes(term);
-    return matchCategory && matchSearch;
+  /** Troca só as etiquetas (etiquetar em lote, renomear, tirar de todos). */
+  retag(tags: readonly string[]): void {
+    this.update({ ...this.props, tags });
+  }
+
+  /**
+   * Regra de busca do catálogo: categoria exata, texto no nome, na descrição ou
+   * nas etiquetas, todas as etiquetas pedidas (ou nenhuma, em "Sem etiqueta").
+   */
+  matches(filter: ProductFilter = {}): boolean {
+    const category = filter.category ?? 'Todas';
+    if (category !== 'Todas' && this.props.category !== category) return false;
+    if (filter.untaggedOnly && this.props.tags.length > 0) return false;
+    if (filter.tags && !filter.tags.every((key) => this.hasTag(key))) return false;
+    const term = normalizeSearchText(filter.search ?? '');
+    return [this.props.name, this.props.description, ...this.props.tags].some((text) => normalizeSearchText(text).includes(term));
   }
 
   toProps(): ProductProps {
-    return { ...this.props };
+    return { ...this.props, tags: [...this.props.tags] };
   }
 
-  private static normalize(props: ProductProps): ProductProps {
+  private static normalize(props: ProductInput): ProductProps {
     return {
       ...props,
       name: String(props.name ?? '').trim(),
       category: normalizeCategoryName(props.category),
       image: String(props.image ?? '').trim(),
       description: String(props.description ?? '').trim(),
-      internalNotes: String(props.internalNotes ?? '').trim()
+      internalNotes: String(props.internalNotes ?? '').trim(),
+      tags: uniqueTags((props.tags ?? []).map(normalizeTagName))
     };
   }
 
@@ -92,5 +126,8 @@ export class Product {
     assertDomain(props.category.length > 0, 'Escolha uma categoria.');
     assertDomain(!props.price.isNegative(), 'O preço não pode ser negativo.');
     assertDomain(props.image === '' || ALLOWED_IMAGE.test(props.image), 'A foto deve ser um arquivo de imagem ou um link http(s).');
+    assertDomain(props.tags.length <= MAX_TAGS_PER_PRODUCT, `Um produto pode ter até ${MAX_TAGS_PER_PRODUCT} etiquetas.`);
+    const long = props.tags.find((t) => t.length > PRODUCT_TAG_MAX_LENGTH);
+    assertDomain(!long, `A etiqueta "${long}" passa de ${PRODUCT_TAG_MAX_LENGTH} caracteres.`);
   }
 }

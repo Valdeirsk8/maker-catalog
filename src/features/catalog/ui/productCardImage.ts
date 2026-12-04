@@ -1,6 +1,9 @@
 import { formatBRL } from '@shared/ui/format';
 import type { ProductDTO } from '../application/CatalogService';
 
+/** O que o card promocional pode ler do produto: sem etiquetas nem anotações internas (vai para a cliente). */
+export type ProductCardData = Pick<ProductDTO, 'name' | 'category' | 'priceCents' | 'image' | 'description'>;
+
 function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number, maxLines = 3): number {
   const words = String(text || '').split(' ');
   let line = '';
@@ -52,7 +55,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /** Gera o card promocional (800x960) com foto, nome e preço. Devolve PNG em data URL. */
-export async function generateProductCard(prod: ProductDTO): Promise<string> {
+export async function generateProductCard(prod: ProductCardData): Promise<string> {
   await document.fonts.ready;
   const W = 800;
   const H = 960;

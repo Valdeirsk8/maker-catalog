@@ -11,4 +11,11 @@ export interface ProductRepository {
   deleteAll(): void;
   /** Troca o nome da categoria em todos os produtos que a usam. */
   renameCategory(from: string, to: string): void;
+  /**
+   * Troca a etiqueta de chave `fromKey` por `to` em todos os produtos. Quem já
+   * tinha as duas fica só com `to` (juntar). Mudar só a grafia também vale.
+   */
+  renameTag(fromKey: string, to: string): void;
+  /** Tira a etiqueta de todos os produtos. */
+  removeTag(key: string): void;
 }

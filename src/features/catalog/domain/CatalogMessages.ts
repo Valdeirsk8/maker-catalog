@@ -1,4 +1,10 @@
-import type { Product } from './Product';
+import type { ProductProps } from './Product';
+
+/**
+ * O que os textos de venda podem ler do produto. Sem etiquetas nem anotações
+ * internas: o tipo impede que elas cheguem à cliente.
+ */
+export type ProductForMessage = Pick<ProductProps, 'name' | 'category' | 'price' | 'description'>;
 
 // Emojis em Unicode puro para evitar corrupção de encoding.
 const SPARK = '\u2728';
@@ -11,7 +17,7 @@ const CHAT = '\uD83D\uDCAC';
 
 /** Serviço de domínio: textos de venda do catálogo para WhatsApp/Instagram. */
 export const CatalogMessages = {
-  singleProduct(product: Product): string {
+  singleProduct(product: ProductForMessage): string {
     let msg = `${SPARK} *${product.name}* ${SPARK}\n`;
     if (product.description) msg += `${MEMO} ${product.description}\n`;
     msg += `${MONEY} *Valor:* ${product.price.format()}\n`;
@@ -20,7 +26,7 @@ export const CatalogMessages = {
   },
 
   /** Agrupa por categoria, na ordem do cadastro; categorias fora dele vão ao fim. */
-  fullCatalog(products: readonly Product[], categoryOrder: readonly string[]): string {
+  fullCatalog(products: readonly ProductForMessage[], categoryOrder: readonly string[]): string {
     let msg = `${BAG} *CATÁLOGO — nessadaia Maker 3D* ${BAG}\n_Peças personalizadas & kits exclusivos_\n\n`;
     const categories = [...new Set([...categoryOrder, ...products.map((p) => p.category)])];
     for (const category of categories) {

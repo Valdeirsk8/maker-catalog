@@ -144,4 +144,124 @@ describe.each<[string, () => Repos]>([
     expect(() => catalog.removeCategory('pcat_utilidades')).toThrow('As categorias padrão não podem ser alteradas');
     expect(() => catalog.removeCategory('nao-existe')).toThrow('Categoria não encontrada.');
   });
+
+  describe('etiquetas', () => {
+    const tagsOf = (id: string) => catalog.get(id)?.tags;
+
+    it('grava, lê de volta e mantém as etiquetas ao editar outros campos', () => {
+      const p = catalog.save(input({ tags: ['Natal', 'Lembrancinha'] }));
+      expect(p.tags).toEqual(['Natal', 'Lembrancinha']);
+      catalog.save(input({ id: p.id, name: 'Outro nome', tags: ['Natal', 'Lembrancinha'] }));
+      expect(tagsOf(p.id)).toEqual(['Natal', 'Lembrancinha']);
+      expect(catalog.list()[0]!.tags).toEqual(['Natal', 'Lembrancinha']);
+      // Quem chama sem `tags` (código antigo) grava sem etiquetas.
+      expect(catalog.save(input()).tags).toEqual([]);
+    });
+
+    it('a grafia que vale é a de outros produtos, depois a sugestão, ignorando o próprio produto', () => {
+      catalog.save(input({ name: 'A', tags: ['Natal'] }));
+      expect(catalog.save(input({ name: 'B', tags: ['#natal', 'Pascoa', 'ani'] })).tags).toEqual(['Natal', 'Páscoa', 'ani']);
+
+      const unico = catalog.save(input({ name: 'Único', tags: ['Natalino'] }));
+      expect(catalog.save(input({ id: unico.id, name: 'Único', tags: ['NATALINO'] })).tags).toEqual(['NATALINO']);
+    });
+
+    it('corrigir "natal" para "Natal" no único produto que a usa grava "Natal"', () => {
+      const p = catalog.save(input({ tags: ['Infantil'] }));
+      catalog.save(input({ id: p.id, tags: ['natal'] }));
+      // "natal" vira a sugestão "Natal"; mesmo forçando a grafia minúscula, o próprio produto não conta.
+      expect(tagsOf(p.id)).toEqual(['Natal']);
+    });
+
+    it('lista as etiquetas com a contagem do catálogo inteiro e quantos estão sem etiqueta', () => {
+      catalog.save(input({ name: 'A', tags: ['Natal', 'Lembrancinha'] }));
+      catalog.save(input({ name: 'B', tags: ['Lembrancinha'] }));
+      catalog.save(input({ name: 'C', category: 'Kits' }));
+      expect(catalog.tags()).toEqual({
+        tags: [
+          { name: 'Lembrancinha', key: 'lembrancinha', productCount: 2 },
+          { name: 'Natal', key: 'natal', productCount: 1 }
+        ],
+        untaggedCount: 1
+      });
+    });
+
+    it('filtra por todas as etiquetas, soma com categoria e busca, e "Sem etiqueta" exclui as etiquetas', () => {
+      catalog.save(input({ name: 'Rena', tags: ['Natal', 'Lembrancinha'] }));
+      catalog.save(input({ name: 'Estrela', tags: ['Natal'] }));
+      catalog.save(input({ name: 'Kit Dino', category: 'Kits', tags: ['Natal', 'Lembrancinha'] }));
+      catalog.save(input({ name: 'Topo' }));
+      const names = (f: Parameters<typeof catalog.list>[0]) => catalog.list(f).map((p) => p.name);
+      expect(names({ tags: ['natal', 'lembrancinha'] })).toEqual(['Kit Dino', 'Rena']);
+      expect(names({ tags: ['natal', 'lembrancinha'], category: 'Kits' })).toEqual(['Kit Dino']);
+      expect(names({ tags: ['natal'], search: 'estrela' })).toEqual(['Estrela']);
+      expect(names({ untaggedOnly: true })).toEqual(['Topo']);
+      expect(names({ search: 'natal' })).toEqual(['Kit Dino', 'Estrela', 'Rena']);
+      expect(() => catalog.list({ tags: ['natal'], untaggedOnly: true })).toThrow('não os dois');
+    });
+
+    it('renomeia em todos os produtos; só a grafia também vale', () => {
+      const a = catalog.save(input({ name: 'A', tags: ['pascoa', 'Infantil'] }));
+      const b = catalog.save(input({ name: 'B', tags: ['Infantil', 'Pascoa2'] }));
+      catalog.renameTag('pascoa2', 'Coelhinho');
+      expect(tagsOf(b.id)).toEqual(['Infantil', 'Coelhinho']);
+
+      catalog.save(input({ id: a.id, name: 'A', tags: ['pascoa', 'Infantil'] }));
+      expect(tagsOf(a.id)).toEqual(['Páscoa', 'Infantil']); // a sugestão vale ao salvar
+      const renamed = catalog.renameTag('pascoa', 'PÁSCOA');
+      expect(renamed).toEqual({ name: 'PÁSCOA', key: 'pascoa', productCount: 1 });
+      expect(tagsOf(a.id)).toEqual(['PÁSCOA', 'Infantil']);
+    });
+
+    it('renomear para um nome que já existe junta as duas, sem duplicar em quem tinha as duas', () => {
+      const both = catalog.save(input({ name: 'Ambas', tags: ['Natalino', 'Infantil', 'Natal'] }));
+      const old = catalog.save(input({ name: 'Antiga', tags: ['Natalino'] }));
+      const fresh = catalog.save(input({ name: 'Nova', tags: ['Natal'] }));
+      expect(catalog.renameTag('natalino', 'natal')).toEqual({ name: 'Natal', key: 'natal', productCount: 3 });
+      expect(tagsOf(both.id)).toEqual(['Infantil', 'Natal']);
+      expect(tagsOf(old.id)).toEqual(['Natal']);
+      expect(tagsOf(fresh.id)).toEqual(['Natal']);
+      expect(catalog.tags().tags.map((t) => t.key)).not.toContain('natalino');
+    });
+
+    it('recusa renomear etiqueta inexistente, nome vazio ou longo demais', () => {
+      catalog.save(input({ tags: ['Natal'] }));
+      expect(() => catalog.renameTag('nao-existe', 'X')).toThrow('Etiqueta não encontrada');
+      expect(() => catalog.renameTag('natal', ' # ')).toThrow('Informe o nome da etiqueta.');
+      expect(() => catalog.renameTag('natal', 'x'.repeat(31))).toThrow('até 30 caracteres');
+    });
+
+    it('tira de todos e a etiqueta some da lista', () => {
+      const a = catalog.save(input({ name: 'A', tags: ['Natal', 'Infantil'] }));
+      catalog.save(input({ name: 'B', tags: ['Natal'] }));
+      expect(catalog.removeTag('natal')).toBe(2);
+      expect(tagsOf(a.id)).toEqual(['Infantil']);
+      expect(catalog.tags()).toEqual({ tags: [{ name: 'Infantil', key: 'infantil', productCount: 1 }], untaggedCount: 1 });
+      expect(catalog.removeTag('natal')).toBe(0);
+    });
+
+    it('etiquetar em lote: tira antes de pôr e deixa de fora quem passaria de 8', () => {
+      const eight = Array.from({ length: 8 }, (_, i) => `T${i + 1}`);
+      const ids = ['A', 'B', 'C'].map((name) => catalog.save(input({ name, tags: name === 'A' ? ['Natal'] : [] })).id);
+      const full = catalog.save(input({ name: 'Cheio', tags: eight })).id;
+
+      expect(catalog.bulkTag({ productIds: [...ids, full], add: ['lembrancinha'], remove: [] })).toEqual({ updated: 3, skipped: 1 });
+      expect(tagsOf(ids[0]!)).toEqual(['Natal', 'Lembrancinha']);
+      expect(tagsOf(ids[1]!)).toEqual(['Lembrancinha']);
+      expect(tagsOf(full)).toEqual(eight);
+
+      // Tirando uma na mesma operação, cabe.
+      expect(catalog.bulkTag({ productIds: [full], add: ['Natal'], remove: ['t1'] })).toEqual({ updated: 1, skipped: 0 });
+      expect(tagsOf(full)).toEqual([...eight.slice(1), 'Natal']);
+
+      expect(catalog.bulkTag({ productIds: [...ids, full], add: [], remove: ['natal'] })).toEqual({ updated: 4, skipped: 0 });
+      expect(catalog.tags().tags.map((t) => t.key)).not.toContain('natal');
+    });
+
+    it('excluir o produto leva as etiquetas junto', () => {
+      const p = catalog.save(input({ tags: ['Natal'] }));
+      catalog.remove(p.id);
+      expect(catalog.tags()).toEqual({ tags: [], untaggedCount: 0 });
+    });
+  });
 });

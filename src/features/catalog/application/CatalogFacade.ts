@@ -2,12 +2,23 @@ import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
 import type { CatalogCategoryRepository } from '../domain/CatalogCategoryRepository';
 import type { ProductRepository } from '../domain/ProductRepository';
-import type { CatalogFilter, CatalogService, ProductCategoryDTO, ProductDTO, SaveProductInput } from './CatalogService';
+import type {
+  BulkTagInput,
+  BulkTagResultDTO,
+  CatalogFilter,
+  CatalogService,
+  ProductCategoryDTO,
+  ProductDTO,
+  ProductTagDTO,
+  ProductTagsDTO,
+  SaveProductInput
+} from './CatalogService';
 import { toProductDTO } from './productMapper';
 import { BuildFullCatalogText, BuildProductShareText } from './use-cases/BuildCatalogTexts';
 import { DeleteProduct } from './use-cases/DeleteProduct';
 import { ListProducts } from './use-cases/ListProducts';
 import { ManageCatalogCategories } from './use-cases/ManageCatalogCategories';
+import { ManageProductTags } from './use-cases/ManageProductTags';
 import { SaveProduct } from './use-cases/SaveProduct';
 
 /** Implementação da porta de entrada: orquestra os casos de uso do catálogo. */
@@ -18,6 +29,7 @@ export class CatalogFacade implements CatalogService {
   private readonly productText: BuildProductShareText;
   private readonly catalogText: BuildFullCatalogText;
   private readonly manageCategories: ManageCatalogCategories;
+  private readonly manageTags: ManageProductTags;
 
   constructor(
     private readonly products: ProductRepository,
@@ -31,6 +43,7 @@ export class CatalogFacade implements CatalogService {
     this.productText = new BuildProductShareText(products);
     this.catalogText = new BuildFullCatalogText(products, categories);
     this.manageCategories = new ManageCatalogCategories(categories, products, ids, uow);
+    this.manageTags = new ManageProductTags(products, uow);
   }
 
   list(filter?: CatalogFilter): ProductDTO[] {
@@ -72,5 +85,21 @@ export class CatalogFacade implements CatalogService {
 
   removeCategory(id: string): void {
     this.manageCategories.remove(id);
+  }
+
+  tags(): ProductTagsDTO {
+    return this.manageTags.list();
+  }
+
+  renameTag(key: string, name: string): ProductTagDTO {
+    return this.manageTags.rename(key, name);
+  }
+
+  removeTag(key: string): number {
+    return this.manageTags.remove(key);
+  }
+
+  bulkTag(input: BulkTagInput): BulkTagResultDTO {
+    return this.manageTags.bulkTag(input);
   }
 }

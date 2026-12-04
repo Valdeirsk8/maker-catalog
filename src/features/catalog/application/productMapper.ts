@@ -10,6 +10,7 @@ export function toProductDTO(product: Product): ProductDTO {
     priceCents: p.price.cents,
     image: p.image,
     description: p.description,
-    internalNotes: p.internalNotes
+    internalNotes: p.internalNotes,
+    tags: [...p.tags]
   };
 }

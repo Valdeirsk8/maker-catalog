@@ -3,6 +3,7 @@ import { assertDomain, DomainError } from '@shared/domain/DomainError';
 import { Money } from '@shared/domain/Money';
 import type { CatalogCategoryRepository } from '../../domain/CatalogCategoryRepository';
 import { Product } from '../../domain/Product';
+import { normalizeTagName, resolveTagSpelling, tagSpellings } from '../../domain/ProductTag';
 import type { ProductRepository } from '../../domain/ProductRepository';
 import type { ProductDTO, SaveProductInput } from '../CatalogService';
 import { toProductDTO } from '../productMapper';
@@ -16,13 +17,20 @@ export class SaveProduct {
   ) {}
 
   execute(input: SaveProductInput): ProductDTO {
+    // A grafia que vale vem dos OUTROS produtos: corrigir "natal" para "Natal" no único produto que a usa funciona.
+    const others = this.products.findAll().filter((p) => p.id !== input.id);
+    const known = tagSpellings(others.map((p) => p.tags));
     const data = {
       name: input.name,
       category: input.category,
       price: Money.fromCents(Number(input.priceCents)),
       image: input.image,
       description: input.description,
-      internalNotes: input.internalNotes
+      internalNotes: input.internalNotes,
+      tags: (Array.isArray(input.tags) ? input.tags : [])
+        .map((t) => normalizeTagName(t))
+        .filter(Boolean)
+        .map((t) => resolveTagSpelling(t, known))
     };
 
     let product: Product;
