@@ -12,7 +12,8 @@ const MODAL = 'modal-order-message';
 const COPY_PIX_NORMAL = ['bg-white', 'text-emerald-700', 'border-emerald-300', 'hover:bg-emerald-50'];
 const COPY_PIX_HIGHLIGHT = ['bg-emerald-600', 'text-white', 'border-emerald-600', 'hover:bg-emerald-700', 'ring-4', 'ring-emerald-200'];
 /** Ao sair do "Outro valor" para um destes, quem aplica o valor é a própria ação (e ela desiste se ele não valer). */
-const PIX_CUSTOM_HANDOFF = '#order-message-open, #order-message-copy-pix, #order-message-copy-text, #order-message-copy-image, #order-message-pix-options';
+const PIX_CUSTOM_HANDOFF =
+  '#order-message-open, #order-message-copy-pix, #order-message-copy-text, #order-message-copy-image, #order-message-pix-options, [data-action="close-order-message"]';
 
 function highlightCopyPix(on: boolean): void {
   const button = byId('order-message-copy-pix');
@@ -296,8 +297,9 @@ export class OrderMessageModal {
   private async renderImage(): Promise<void> {
     const m = this.message;
     this.imageUrl = null;
-    if (!m || !byId<HTMLInputElement>('order-message-image').checked) return;
+    // Invalida antes: uma imagem ainda sendo gerada não volta depois de desmarcar.
     const request = ++this.imageRequest;
+    if (!m || !byId<HTMLInputElement>('order-message-image').checked) return;
     const url = await this.buildImage(m);
     if (request !== this.imageRequest) return;
     this.imageUrl = url;
@@ -363,7 +365,6 @@ export class OrderMessageModal {
     if (!m) return;
     await this.links.editCustomer(m.recipient.customerId);
     if (!this.visible || this.message?.orderId !== m.orderId) return;
-    const fresh = await attempt(() => api.orders.message({ orderId: m.orderId, stage: m.stage, pix: this.currentPix() }));
-    if (fresh && this.visible) this.apply(fresh, { resetText: !this.edited, resetImage: false });
+    await this.load({ stage: m.stage, pix: this.currentPix() }, { resetText: !this.edited, resetImage: false });
   }
 }
