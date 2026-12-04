@@ -17,7 +17,7 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 ```
 
 ### Recursos do Topo:
-* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias de Produtos**, **Categorias Financeiras** e **Sobre o app**.
+* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias de Produtos**, **Etiquetas de Produtos**, **Categorias Financeiras** e **Sobre o app**.
 * **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos, clientes e lançamentos financeiros.
   * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
   * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
@@ -37,9 +37,10 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 
 ```text
 +---------------------------------------------------------------------------------------------------+
-| Catálogo de Peças & Kits                     [+ Novo Produto / Kit]  [Copiar Lista Completa]      |
+| Catálogo de Peças & Kits        [+ Novo Produto / Kit]  [Copiar Lista Completa]  [Selecionar]     |
 +---------------------------------------------------------------------------------------------------+
 | [Buscar peça, kit ou descrição...]                 [Todas] [Chaveiros] [Kits] [Decoração] [...]   |
+| Etiquetas: [Natal · 6] [Lembrancinha · 9] [Mais (4) ▾] [Sem etiqueta · 2]   3 produtos · Limpar  |
 +---------------------------------------------------------------------------------------------------+
 |  +---------------------------+   +---------------------------+   +---------------------------+    |
 |  | [Categoria]      [Editar] |   | [Categoria]      [Editar] |   | [Categoria]      [Editar] |    |
@@ -48,6 +49,7 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 |  | Nome do Produto / Kit     |   | Nome do Produto / Kit     |   | Nome do Produto / Kit     |    |
 |  | R$ 38,00                  |   | R$ 12,00                  |   | R$ 32,00                  |    |
 |  | Descrição curta...        |   | Descrição curta...        |   | Descrição curta...        |    |
+|  | (Natal) (Lembrancinha) +1 |   | (Infantil)                |   |                           |    |
 |  | Interno: 2h10m | 68g PLA  |   | Interno: 35min | 12g PLA  |   | Interno: 1h25m | 38g PLA  |    |
 |  |---------------------------|   |---------------------------|   |---------------------------|    |
 |  | [Enviar Foto + Texto]     |   | [Enviar Foto + Texto]     |   | [Enviar Foto + Texto]     |    |
@@ -58,8 +60,12 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 
 ### Campos do Cadastro (`+ Novo Produto / Kit`):
 * **Nome do Produto ou Kit:** Título claro para o cliente (ex: *Kit Colorir Reutilizável Dino - 4 peças*).
-* **Categoria:** Escolha uma das categorias cadastradas. *Chaveiros*, *Kits*, *Decoração* e *Utilidades* vêm com o app; para criar outras, clique em **Gerenciar** ao lado do campo (veja *Categorias de Produtos* abaixo).
+* **Categoria (o que é):** Escolha uma das categorias cadastradas. *Chaveiros*, *Kits*, *Decoração* e *Utilidades* vêm com o app; para criar outras, clique em **Gerenciar** ao lado do campo (veja *Categorias de Produtos* abaixo).
 * **Preço Unitário (R$):** Valor simples por unidade ou pelo kit fechado.
+* **Etiquetas (para quem ou quando, opcional, até 8):** Marque a ocasião ou o público da peça: *Natal*, *Lembrancinha*, *Dia das Mães*, *Infantil*... Não precisa cadastrar nada antes.
+  * **Como usar:** Digite e escolha na lista (Enter) ou aperte vírgula. A lista mostra as etiquetas que você já usa, com quantos produtos têm cada uma, e as sugestões prontas. Embaixo do campo há sugestões de um clique. O **×** tira uma etiqueta; o Backspace com o campo vazio tira a última. Pode colar várias de uma vez, separadas por vírgula ou uma por linha.
+  * **Sem se preocupar com a grafia:** *natal*, *Natal* e *#natal* viram a mesma etiqueta, e *Pascoa* vira *Páscoa*. Se você clicar em **Salvar** com uma etiqueta ainda digitada, ela não se perde.
+  * **Categoria × etiqueta:** a categoria diz **o que** a peça é (uma só, com selo colorido) e aparece para a cliente. A etiqueta diz **para quem ou quando** e é só sua: **nunca** vai para a cliente (nem no Modo Vitrine, nem no WhatsApp, nem no card).
 * **Foto do Produto:** Permite escolher direto da galeria do celular/PC (o sistema reduz o peso da foto automaticamente) ou colar um link.
 * **Descrição Curta:** Texto vendedora que vai junto na mensagem do WhatsApp (ex: *Escolha 2 cores! Acompanha argola reforçada*).
 * **Tempo / Filamento Estimado (Interno):** Anotação só para você saber quanto tempo leva para imprimir. **Não aparece para o cliente no Modo Vitrine.**
@@ -77,7 +83,18 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 4. **Modo Vitrine para Print/Stories** (menu **Configurações**):
    * **Como usar:** Abre o catálogo e esconde botões de edição, menus e anotações internas, exibindo um cabeçalho promocional limpo.
    * **Por que importa:** Permite tirar um print bonito da tela inteira para postar nos Stories do Instagram ou Status do WhatsApp em 5 segundos.
-5. **Categorias de Produtos** (link **Gerenciar** no cadastro de produto, ou **Configurações → Categorias de Produtos**):
+5. **Filtrar por etiquetas:**
+   * **Como usar:** Abaixo das categorias fica a faixa **Etiquetas**, com as mais usadas e quantos produtos têm cada uma. Clique em uma para ver só esses produtos; marque várias para ver quem tem **todas** (ex.: *Natal* + *Lembrancinha*). O filtro soma com a categoria e a busca. As que não cabem na linha ficam em **Mais (N)**. **Sem etiqueta** mostra os produtos que ainda não têm nenhuma. Clicar numa etiqueta do card também liga ou desliga o filtro. **Limpar filtros** volta a mostrar tudo.
+   * **A busca também acha a etiqueta:** buscar *natal* encontra a Rena, mesmo sem "Natal" no nome.
+   * **Por que importa:** "O que tem para o Natal até R$ 30?" vira dois cliques, sem depender da memória.
+6. **Selecionar e Etiquetar em lote** (botão **Selecionar** na barra do catálogo):
+   * **Como usar:** Clique em **Selecionar**: os cards ficam menores e um clique marca ou desmarca o produto (ou use **Selecionar todos os visíveis**, que respeita os filtros). Na barra de baixo, **Etiquetar (N)** mostra as etiquetas dos selecionados: ✓ em todos, – em alguns. Clique para pôr em todos ou tirar de todos (num "alguns", o terceiro clique volta a deixar como estava) e use o campo para acrescentar uma etiqueta nova. Depois, **Aplicar aos N**.
+   * Um produto que ficaria com mais de 8 etiquetas não é alterado; o painel avisa antes.
+   * **Por que importa:** Etiquetar o catálogo inteiro leva poucos minutos.
+7. **Etiquetas de Produtos** (**Configurações → Etiquetas de Produtos**):
+   * **Como usar:** Lista as etiquetas em uso com quantos produtos têm cada uma. **Renomear** troca em todos os produtos (também serve para corrigir acento ou maiúscula). Renomear para um nome que já existe **junta** as duas: quem tinha as duas fica com uma só. **Tirar de todos** apaga a etiqueta dos produtos (eles continuam no catálogo).
+   * Não existe "criar" nem "excluir": a etiqueta nasce no produto e some sozinha quando nenhum produto a usa.
+8. **Categorias de Produtos** (link **Gerenciar** no cadastro de produto, ou **Configurações → Categorias de Produtos**):
    * **Como usar:** Digite o nome e clique em **Adicionar**. A categoria nova já aparece no cadastro de produto, ganha um botão de filtro no catálogo e entra na **Lista Completa** do WhatsApp. Pelo lápis você renomeia (os produtos passam a usar o novo nome) e pela lixeira você exclui. Só dá para excluir uma categoria sem produtos: antes, mude a categoria deles.
    * **Categorias padrão:** *Chaveiros*, *Kits*, *Decoração* e *Utilidades* vêm com o app, aparecem com o selo **Padrão** e não podem ser alteradas nem excluídas.
    * **Por que importa:** O catálogo cresce junto com o ateliê (brinquedos, luminárias, porta-retratos...) e a cliente encontra tudo pelo filtro certo.

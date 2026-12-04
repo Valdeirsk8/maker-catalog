@@ -5,7 +5,7 @@ O app segue **DDD** (Domain-Driven Design) com **arquitetura hexagonal** (Portas
 ```
 src/
 ├── features/
-│   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, textos de venda)
+│   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, etiquetas, modo seleção, textos de venda)
 │   ├── orders/      Fila de Pedidos & Prazos: agregado Order com seus itens (OrderItem), valor recebido, prazos e cobrança
 │   ├── customers/   Clientes (nome, WhatsApp, endereço); não depende de orders: os contadores de pedidos vêm pela porta CustomerOrdersReader
 │   ├── cashflow/    Fluxo de Caixa (lançamentos, categorias, balanço, reserva de 10%)
@@ -45,6 +45,8 @@ CatalogView ──► window.nessadaia.catalog.save() ──► ipc "catalog:sav
 - Os **casos de uso** dependem apenas de portas (`ProductRepository`, `Clock`, `ClipboardPort`...). Os adaptadores concretos são conectados em `src/main/composition.ts`.
 - O **domínio** é puro TypeScript: valida regras (nome obrigatório, quantidade ≥ 1, valor > 0...) e calcula prazos, valores pendentes, balanço e preço sugerido.
 - Erros de regra de negócio (`DomainError`) chegam à UI como mensagens amigáveis em toast.
+- As **etiquetas** dos produtos ficam na feature `catalog`, porque não vivem sem o produto (o agregado raiz). Não há cadastro de etiquetas: a tabela `product_tags` guarda as do produto, únicas pela chave sem acento e sem maiúscula (`tagKey`), e excluir o produto as leva junto. Os textos de venda e o card promocional recebem tipos **sem** etiquetas (`ProductForMessage`, `ProductCardData`), para elas nunca chegarem à cliente.
+- O **modo seleção** do catálogo (botão "Selecionar") é compartilhado: cada feature acrescenta o próprio botão à barra de baixo (hoje, "Etiquetar").
 - A feature **backup** orquestra as demais e usa um *tradutor anticorrupção* (`BackupTranslator`) para ler/escrever o JSON no mesmo formato do protótipo web.
 
 Essas regras são verificadas automaticamente em `tests/unit/architecture.test.ts`.
