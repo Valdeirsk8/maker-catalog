@@ -12,21 +12,33 @@ export interface ImageDownloaderOptions {
   maxBytes?: number;
   /** Fotos `data:` até este tamanho passam direto (padrão ~150 KB). */
   passThroughBytes?: number;
+  /** Endereços IP de um nome (DNS): um nome que aponta para a rede local também é recusado. */
+  lookup?: (hostname: string) => Promise<string[]>;
 }
 
 const MAX_REDIRECTS = 3;
-const DATA_IMAGE = /^data:image\/[a-z0-9.+-]+;base64,([a-z0-9+/=\s]*)$/i;
+/** Só fotos raster (SVG pode conter script e não vai para o PDF). */
+const DATA_IMAGE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,([a-z0-9+/=\s]*)$/i;
 
 /** Endereços locais e de rede privada: o app nunca baixa nada deles. */
 export function isPrivateHost(hostname: string): boolean {
-  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  // "localhost." (com ponto final) é o mesmo que "localhost".
+  const host = hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
   // IPv6: loopback, local única (fc00::/7), link-local (fe80::/10) e IPv4 mapeado.
   if (host.includes(':')) return host === '::' || host === '::1' || /^f[cd]/.test(host) || /^fe[89ab]/.test(host) || host.startsWith('::ffff:');
   const ipv4 = /^(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}$/.exec(host);
   if (!ipv4) return false;
   const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-  return a === 127 || a === 10 || a === 0 || (a === 192 && b === 168) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31);
+  return (
+    a === 127 ||
+    a === 10 ||
+    a === 0 ||
+    (a === 192 && b === 168) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 100 && b >= 64 && b <= 127) // CGNAT
+  );
 }
 
 /**
@@ -51,15 +63,25 @@ export class ImageDownloader implements ImageResolver {
     try {
       const data = DATA_IMAGE.exec(source);
       if (data) {
-        const base64 = data[1]!.replace(/\s/g, '');
-        if ((base64.length * 3) / 4 <= this.passThroughBytes) return source;
+        const base64 = data[2]!.replace(/\s/g, '');
+        if (!base64) return null;
+        if ((base64.length * 3) / 4 <= this.passThroughBytes) return `data:image/${data[1]!.toLowerCase()};base64,${base64}`;
         return this.o.shrink(Uint8Array.from(Buffer.from(base64, 'base64')));
       }
+      if (source.startsWith('data:')) return null;
       const bytes = await this.download(new URL(source));
       return bytes ? this.o.shrink(bytes) : null;
     } catch {
       return null;
     }
+  }
+
+  /** Só http(s) para endereço público: nem pelo nome, nem pelo IP para onde o nome aponta. */
+  private async allowed(url: URL): Promise<boolean> {
+    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isPrivateHost(url.hostname)) return false;
+    if (!this.o.lookup || /^[\d.]+$|:/.test(url.hostname)) return true;
+    const addresses = await this.o.lookup(url.hostname.replace(/^\[|\]$/g, ''));
+    return addresses.length > 0 && !addresses.some(isPrivateHost);
   }
 
   /** Segue até 3 redirecionamentos, conferindo o endereço de cada um. */
@@ -70,7 +92,7 @@ export class ImageDownloader implements ImageResolver {
       let url = start;
       let response: Response | null = null;
       for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        if ((url.protocol !== 'https:' && url.protocol !== 'http:') || isPrivateHost(url.hostname)) return null;
+        if (!(await this.allowed(url))) return null;
         response = await this.o.fetch(url, { signal: controller.signal, redirect: 'manual' });
         const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
         if (!location) break;
@@ -78,7 +100,11 @@ export class ImageDownloader implements ImageResolver {
         response = null;
         url = new URL(location, url);
       }
-      if (!response || !response.ok || !(response.headers.get('content-type') ?? '').toLowerCase().startsWith('image/') || !response.body) return null;
+      if (!response || !response.body) return null;
+      if (!response.ok || !(response.headers.get('content-type') ?? '').toLowerCase().startsWith('image/')) {
+        await response.body.cancel();
+        return null;
+      }
       const reader = response.body.getReader();
       const chunks: Uint8Array[] = [];
       let total = 0;

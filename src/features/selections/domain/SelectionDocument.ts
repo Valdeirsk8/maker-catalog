@@ -43,11 +43,13 @@ export function priceRangeText(prices: readonly number[]): string {
   return min === max ? `${options} · ${brl(min)}` : `${options} de ${brlShort(min)} a ${brlShort(max)}`;
 }
 
-const isDataImage = (src: string | null): src is string => !!src && /^data:image\/[a-z0-9.+-]+;base64,/i.test(src);
+/** Só fotos raster em base64, inteiras (nada de SVG nem texto depois dos dados). */
+const RASTER_DATA_IMAGE = /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/]+={0,2}$/i;
+const isDataImage = (src: string | null): src is string => !!src && RASTER_DATA_IMAGE.test(src);
 
 function picture(item: SelectionDocumentItem, cls: string): string {
   return isDataImage(item.image)
-    ? `<img class="${cls}" src="${item.image}" alt="">`
+    ? `<img class="${cls}" src="${esc(item.image)}" alt="">`
     : `<div class="${cls} ph"><span>${esc(item.category || 'Produto')}</span></div>`;
 }
 
@@ -111,7 +113,9 @@ function productPages(input: SelectionDocumentInput): string {
   const pages: string[] = [];
   for (let i = 0; i < input.items.length; i += 2) {
     const pair = input.items.slice(i, i + 2);
-    pages.push(`<section class="page two">${pair.map((item) => productBlock(input, item, true)).join('<hr>')}</section>`);
+    // Sobrou um no fim (9, 11...): um espaço vazio ocupa a outra metade, para o produto não esticar.
+    const filler = pair.length === 1 ? '<div class="product compact" aria-hidden="true"></div>' : '';
+    pages.push(`<section class="page two">${pair.map((item) => productBlock(input, item, true)).join('<hr>')}${filler}</section>`);
   }
   return pages.join('');
 }
@@ -162,12 +166,12 @@ h2 { font-size: 15pt; line-height: 1.15; overflow-wrap: anywhere; display: -webk
 .desc { font-size: 9.5pt; color: #475569; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden }
 .btn { display: block; flex: none; background: #16a34a; color: #fff; text-decoration: none; text-align: center; font-weight: 700; font-size: 12pt; height: 14mm; line-height: 14mm; border-radius: 3mm }
 .btn.alt { background: #0f766e }
-.caption { font-size: 7.5pt; color: #94a3b8; text-align: center }
+.caption { font-size: 7.5pt; color: #94a3b8; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .q { font-size: 13pt; margin-top: 4mm }
 .page.two { gap: 2mm; padding-bottom: 6mm }
 .page.two hr { border: none; border-top: 0.3mm dashed #cbd5e1; flex: none }
 .product.compact { flex: 1; gap: 1.5mm }
-.product.compact .photo { height: 44mm }
+.product.compact .photo { height: 40mm }
 .product.compact .num { font-size: 15pt; min-width: 10mm; height: 10mm; top: 2mm; left: 2mm }
 .product.compact h2 { font-size: 12pt; -webkit-line-clamp: 1 }
 .product.compact .price { font-size: 13pt }

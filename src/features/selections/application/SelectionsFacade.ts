@@ -12,7 +12,6 @@ import type {
   ReuseDraftDTO,
   SelectionDefaultsDTO,
   SelectionDTO,
-  SelectionFileDTO,
   SelectionsService,
   WhatsAppOpener
 } from './SelectionsService';
@@ -52,15 +51,6 @@ export class SelectionsFacade implements SelectionsService {
 
   generate(input: GenerateSelectionInput): Promise<GeneratedSelectionDTO> {
     return this.generator.execute(input);
-  }
-
-  async fileInfo(id: string): Promise<SelectionFileDTO | null> {
-    const s = this.p.selections.findById(id);
-    if (!s) return null;
-    const fileName = fileNameOf(s);
-    const size = await this.p.files.size(fileName);
-    if (size === null) return null;
-    return { fileName, folder: this.p.files.folder(), path: this.p.files.pathOf(fileName), pages: s.pageCount, sizeBytes: size };
   }
 
   setPinned(id: string, pinned: boolean): SelectionDTO {

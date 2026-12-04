@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs';
+import { lookup as dnsLookup } from 'node:dns/promises';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import { ElectronLogLogger } from '@shared/infrastructure/ElectronLogLogger';
@@ -168,7 +169,11 @@ if (!app.requestSingleInstanceLock()) {
       logger,
       appInfo: new ElectronAppInfo(),
       pdfRenderer: new ElectronPdfRenderer(),
-      imageResolver: new ImageDownloader({ fetch: (input, init) => fetch(input, init), shrink: shrinkWithNativeImage }),
+      imageResolver: new ImageDownloader({
+        fetch: (input, init) => fetch(input, init),
+        shrink: shrinkWithNativeImage,
+        lookup: async (hostname) => (await dnsLookup(hostname, { all: true })).map((a) => a.address)
+      }),
       selectionFiles: new ElectronSelectionFiles()
     });
     application.backup.seedDemoOnFirstRun();

@@ -130,7 +130,13 @@ test('gera o PDF da seleção: formato do celular, links do ateliê, até 1,5 MB
   await expect(page.locator('#catalog-selection-count')).toHaveText('8 selecionados');
   expect(brl(await page.locator('#catalog-selection-range').textContent())).toBe('na ordem em que foram marcados · R$ 14 a R$ 42');
   await expect(page.locator('#catalog-selection-pdf')).toHaveText('Gerar PDF (8)');
+  await expect(card('p3').locator('[data-select-order]')).toHaveText('1');
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'selection-bar.png') });
+  // Abrir "Etiquetar" no meio não muda a ordem marcada.
+  await page.click('#catalog-selection-tag');
+  await page.click('[data-action="close-bulk-tags"] >> nth=0');
+  await expect(card('p3').locator('[data-select-order]')).toHaveText('1');
+  await expect(card('p1').locator('[data-select-order]')).toHaveText('2');
   await page.click('#catalog-selection-pdf');
 
   // Modal: título sugerido já selecionado, itens numerados, e o WhatsApp do ateliê pedido uma vez.
@@ -210,9 +216,14 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
   await page.click('#catalog-selection-pdf');
   await expect(page.locator('#selection-title')).toHaveValue('Seleção de produtos');
   await expect(page.locator('#selection-atelier')).toContainText('(66) 99632-9017');
+  // "alterar" troca o número ali mesmo e salva nos Dados do ateliê.
+  await page.click('#selection-atelier [data-action="change-atelier-phone"]');
+  await page.fill('#selection-atelier-phone', '(66) 99632-9018');
   await page.click('#selection-generate');
   await expect(page.locator('#selection-title-heading')).toHaveText('Seleção L1 pronta', { timeout: 30_000 });
   await expect(page.locator('#selection-file-info')).toContainText('4 páginas');
+  expect(await page.evaluate(() => window.nessadaia.atelier.profile())).toMatchObject({ whatsappPhone: '66996329018', quoteValidityDays: 10 });
+  expect(readPdf(join(folder, 'Seleção de produtos - L1.pdf')).uris[0]!.startsWith('https://api.whatsapp.com/send?phone=5566996329018&text=')).toBe(true);
   // Sem destinatário, a conversa abre só com o texto, e a saudação é "Oi!".
   await expect(page.locator('#selection-open-chat')).toHaveText('Abrir conversa (escolher no WhatsApp)');
   await page.click('#selection-open-chat');
@@ -240,20 +251,48 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
   await expect(page.locator('#catalog-adjusting')).toBeHidden();
   await page.click('#catalog-selection-exit');
 
-  // Gaveta: Reusar gera a L2 com o título herdado, "Para" vazio e os mesmos itens.
+  // Depois do envio, o Chaveiro sai do catálogo e o Topo de bolo muda de preço.
+  await page.evaluate(async () => {
+    await window.nessadaia.catalog.remove('a');
+    const topo = (await window.nessadaia.catalog.get('c'))!;
+    await window.nessadaia.catalog.save({ ...topo, priceCents: 5200 });
+    await window.nessadaia.customers.save({ name: 'Ana Lima', phone: '11955554444', address: 'Rua das Flores, 10' });
+  });
+
+  // Gaveta: avisa o item que saiu; Reusar gera a L2 com o título herdado, "Para" vazio, sem o excluído e com o preço atual.
   await page.click('[data-action="open-selections"]');
   await expect(drawerCard('L1')).toContainText('Aniversário');
   await expect(drawerCard('L1')).toContainText('3 itens');
+  await expect(drawerCard('L1')).toContainText('1 item não existe mais no catálogo');
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'selection-drawer.png') });
   await drawerCard('L1').locator('[data-selection-action="reuse"]').click();
   await expect(page.locator('#selection-title-heading')).toHaveText('Gerar seleção em PDF');
   await expect(page.locator('#selection-title')).toHaveValue('Aniversário');
   await expect(page.locator('#selection-recipient')).toHaveValue('');
-  await expect(page.locator('#selection-items li')).toHaveText([/1Chaveiro/, /2Vaso/, /3Topo de bolo/]);
+  await expect(page.locator('#selection-notice')).toHaveText('1 item da L1 não existe mais no catálogo e saiu desta lista.');
+  await expect(page.locator('#selection-items li')).toHaveText([/1Vaso/, /2Topo de bolo/]);
+  expect(brl(await page.locator('#selection-items li').nth(1).textContent())).toContain('R$ 52,00');
+
+  // "Para" com a cliente do cadastro: o PDF e o arquivo levam só o primeiro nome.
   await page.fill('#selection-recipient', 'Ana');
+  await page.locator('#selection-recipient-options [role="option"]', { hasText: 'Ana Lima' }).click();
+  await expect(page.locator('#selection-recipient-hint')).toHaveText('Cliente cadastrada · WhatsApp (11) 95555-4444');
   await page.click('#selection-generate');
   await expect(page.locator('#selection-title-heading')).toHaveText('Seleção L2 pronta', { timeout: 30_000 });
   expect(readdirSync(folder).sort()).toEqual(['Aniversário - Ana - L2.pdf', 'Aniversário - L1.pdf']);
+  const l2 = readPdf(join(folder, 'Aniversário - Ana - L2.pdf'));
+  expect(l2.pages).toBe(4);
+  expect(l2.uris.map((u) => decodeURIComponent(u.split('&text=')[1]!)).filter((t) => t.includes('Gostei do item'))).toEqual([
+    'Oi! Gostei do item 1 da lista L2 - Aniversário: Vaso - R$ 30,00.\nQuantidade: ',
+    'Oi! Gostei do item 2 da lista L2 - Aniversário: Topo de bolo - R$ 52,00.\nQuantidade: '
+  ]);
+
+  // Abrir conversa vai para o WhatsApp da cliente, com a legenda.
+  await page.click('#selection-open-chat');
+  const chat = (await opened()).at(-1)!;
+  expect(decodeURIComponent(chat.target)).toBe(
+    'https://api.whatsapp.com/send?phone=5511955554444&text=Oi Ana! Separei a lista “Aniversário” para você. É só tocar em "Quero este" no que gostar (ou me mandar o número do item).'
+  );
   await page.keyboard.press('Escape');
 
   // Fixar e Excluir (com confirmação; o PDF fica na pasta).
@@ -268,31 +307,64 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
   await page.fill('#selections-search', '');
   await expect(page.locator('#selections-list [data-selection]')).toHaveCount(1);
   expect(readdirSync(folder)).toHaveLength(2);
+
+  // Nenhum item da L1 sobrou no catálogo: Reusar fica bloqueado, com a explicação à vista.
+  await page.evaluate(async () => {
+    await window.nessadaia.catalog.remove('b');
+    await window.nessadaia.catalog.remove('c');
+  });
+  await page.keyboard.press('Escape');
+  await page.click('[data-action="open-selections"]');
+  await expect(drawerCard('L1').locator('[data-selection-action="reuse"]')).toBeDisabled();
+  await expect(drawerCard('L1').locator('[data-reuse-blocked]')).toHaveText('Todos os itens saíram do catálogo: não dá para reusar esta lista.');
 });
 
-test('Criar orçamento: itens 2 e 5 pelo preço da lista, quantidade recalcula, e nada é salvo antes de Salvar', async () => {
-  await seed([1, 2, 3, 4, 5].map((n) => ({ id: `p${n}`, name: `Produto ${n}`, price: n * 10 })));
+test('Até R$ 50 + Selecionar visíveis → Gerar PDF; Criar orçamento com os itens 2 e 5 pelo preço da lista, que recalcula, e nada é salvo antes de Salvar', async () => {
+  await seed([1, 2, 3, 4, 5, 6].map((n) => ({ id: `p${n}`, name: `Produto ${n}`, price: n * 10 })));
   await page.evaluate(() => window.nessadaia.atelier.saveWhatsApp('66996329017'));
 
-  await selectInOrder(['p1', 'p2', 'p3', 'p4', 'p5']);
+  // "Até R$ 50" deixa o de R$ 60 de fora; "Selecionar todos os visíveis" marca na ordem da tela, e essa é a numeração.
+  await page.click('#catalog-price-filters [data-price="5000"]');
+  await page.click('[data-action="toggle-selection"]');
+  await expect(page.locator('#catalog-select-visible')).toHaveText('Selecionar todos os visíveis (5)');
+  await page.click('#catalog-select-visible');
+  const visible = await page.locator('#catalog-grid [data-product-id]').evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.productId!));
+  expect(visible).toHaveLength(5);
+  expect(visible).not.toContain('p6');
+  // O selo do card mostra a posição na lista.
+  await expect(page.locator('#catalog-grid [data-select-order]')).toHaveText(['1', '2', '3', '4', '5']);
+  const priceOf = (id: string) => Number(id.slice(1)) * 10;
   await page.click('#catalog-selection-pdf');
+  await expect(page.locator('#selection-items li')).toHaveCount(5);
   await page.fill('#selection-recipient', 'Juliana');
   await page.click('#selection-generate');
   await expect(page.locator('#selection-title-heading')).toHaveText('Seleção L1 pronta', { timeout: 30_000 });
+  await expect(page.locator('#selection-file-name')).toHaveText('Seleção de produtos - Juliana - L1.pdf');
+  const links = readPdf(join(folder, 'Seleção de produtos - Juliana - L1.pdf')).uris.map((u) => decodeURIComponent(u.split('&text=')[1]!));
+  expect(links.filter((t) => t.includes('Gostei do item'))).toEqual(
+    visible.map((id, i) => `Oi! Gostei do item ${i + 1} da lista L1 - Seleção de produtos: Produto ${id.slice(1)} - R$ ${priceOf(id)},00.\nQuantidade: `)
+  );
   await page.keyboard.press('Escape');
 
-  // O preço do produto 2 sobe depois do envio: o orçamento usa o da lista (ainda válida).
-  await page.evaluate(async () => {
-    const p = (await window.nessadaia.catalog.get('p2'))!;
+  // O preço do item 2 sobe depois do envio: o orçamento usa o da lista (ainda válida).
+  const second = visible[1]!;
+  const fifth = visible[4]!;
+  await page.evaluate(async (id) => {
+    const p = (await window.nessadaia.catalog.get(id))!;
     await window.nessadaia.catalog.save({ ...p, priceCents: 9900 });
-  });
+  }, second);
 
   await page.click('[data-action="open-selections"]');
   await drawerCard('L1').locator('[data-selection-action="quote"]').click();
   await expect(drawerCard('L1')).toContainText('Quais itens Juliana escolheu?');
+  await expect(drawerCard('L1').locator('[data-selection-action="open-quote"]')).toBeDisabled();
   await drawerCard('L1').locator('[data-quote-position="2"]').check();
   await drawerCard('L1').locator('[data-quote-position="5"]').check();
   await expect(drawerCard('L1').locator('[data-selection-action="open-quote"]')).toHaveText('Abrir orçamento (2 itens)');
+  // Fixar redesenha a gaveta sem perder o que foi marcado.
+  await drawerCard('L1').locator('[data-selection-action="pin"]').click();
+  await expect(drawerCard('L1').locator('[data-selection-action="open-quote"]')).toHaveText('Abrir orçamento (2 itens)');
+  await expect(drawerCard('L1').locator('[data-quote-position="2"]')).toBeChecked();
   const before = await page.evaluate(() => window.nessadaia.orders.list().then((o) => o.length));
   await drawerCard('L1').locator('[data-selection-action="open-quote"]').click();
 
@@ -303,15 +375,17 @@ test('Criar orçamento: itens 2 e 5 pelo preço da lista, quantidade recalcula, 
   await expect(page.locator('#order-customer-search')).toHaveValue('Juliana');
   const rows = page.locator('#order-items [data-item-key]');
   await expect(rows).toHaveCount(2);
-  await expect(rows.nth(0).locator('[data-item-field="description"]')).toHaveValue('Produto 2');
-  await expect(rows.nth(0).locator('[data-item-field="amount"]')).toHaveValue('20.00');
-  expect(brl(await rows.nth(0).locator('[data-item-hint]').textContent())).toContain('Preço da lista L1: R$ 20,00 cada');
-  await expect(rows.nth(1).locator('[data-item-field="amount"]')).toHaveValue('50.00');
+  await expect(rows.nth(0).locator('[data-item-field="description"]')).toHaveValue(`Produto ${second.slice(1)}`);
+  const listPrice = priceOf(second);
+  await expect(rows.nth(0).locator('[data-item-field="amount"]')).toHaveValue(`${listPrice}.00`);
+  expect(brl(await rows.nth(0).locator('[data-item-hint]').textContent())).toContain(`Preço da lista L1: R$ ${listPrice},00 cada`);
+  await expect(rows.nth(1).locator('[data-item-field="description"]')).toHaveValue(`Produto ${fifth.slice(1)}`);
+  await expect(rows.nth(1).locator('[data-item-field="amount"]')).toHaveValue(`${priceOf(fifth)}.00`);
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'selection-quote.png') });
 
   // Quantidade recalcula pelo preço da lista (e não pelo do catálogo).
   await rows.nth(0).locator('[data-item-field="quantity"]').fill('3');
-  await expect(rows.nth(0).locator('[data-item-field="amount"]')).toHaveValue('60.00');
+  await expect(rows.nth(0).locator('[data-item-field="amount"]')).toHaveValue(`${listPrice * 3}.00`);
 
   // Fechar sem salvar não cria pedido.
   await page.locator('#modal-order [data-action="close-order-modal"]').first().click();
@@ -319,7 +393,7 @@ test('Criar orçamento: itens 2 e 5 pelo preço da lista, quantidade recalcula, 
   expect(await page.evaluate(() => window.nessadaia.orders.list().then((o) => o.length))).toBe(before);
 });
 
-test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou mais, 2 por página', async () => {
+test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou mais, 2 por página, inclusive com número ímpar', async () => {
   await seed(Array.from({ length: 31 }, (_, i) => ({ id: `p${i + 1}`, name: `Peça ${i + 1}`, price: 10 })));
   await page.click('[data-action="toggle-selection"]');
   await page.click('#catalog-select-visible');
@@ -330,11 +404,12 @@ test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou
 
   await page.evaluate(() => window.nessadaia.atelier.saveWhatsApp('66996329017'));
   await card('p31').click();
+  await card('p30').click();
   await page.click('#catalog-selection-pdf');
-  await expect(page.locator('#selection-subtitle')).toHaveText('30 produtos · 2 por página (compacto)');
+  await expect(page.locator('#selection-subtitle')).toHaveText('29 produtos · 2 por página (compacto)');
   await page.click('#selection-generate');
   await expect(page.locator('#selection-file-info')).toContainText('17 páginas', { timeout: 30_000 });
   const path = join(folder, 'Seleção de produtos - L1.pdf');
   if (SHOTS) copyFileSync(path, join(SHOTS, 'selection-30.pdf'));
-  expect(readPdf(path).pages).toBe(17); // capa + 15 páginas com 2 produtos + página final
+  expect(readPdf(path).pages).toBe(17); // capa + 15 páginas (a última com 1 produto) + página final
 });

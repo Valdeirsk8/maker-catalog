@@ -45,9 +45,11 @@ export class GenerateSelectionPdf {
     assertDomain(products.length > 0, 'Os produtos escolhidos não estão mais no catálogo.');
 
     const today = p.clock.today();
+    assertDomain(String(input.validUntil ?? '').trim() !== '', 'Informe até quando os preços valem.');
     const validUntil = LocalDate.parse(input.validUntil);
     assertDomain(!validUntil.isBefore(today), 'A validade dos preços não pode ser antes de hoje.');
     const orderBy = input.orderBy ? LocalDate.parse(input.orderBy) : null;
+    assertDomain(!orderBy || !orderBy.isBefore(today), 'O "Peça até" não pode ser antes de hoje.');
 
     const customer = input.customerId ? p.customers.findById(input.customerId) : null;
     const revision = {

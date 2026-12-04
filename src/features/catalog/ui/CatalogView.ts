@@ -41,7 +41,8 @@ const PRICE_IDLE = 'px-3 py-2 rounded-xl text-xs font-semibold bg-white text-sla
 /** O PDF pode ter até 30 produtos (o modo seleção em si não tem limite). */
 export const MAX_PDF_ITEMS = 30;
 const SELECTION_TITLE_MAX = 40;
-const reais = (cents: number) => (cents % 100 === 0 ? `R$ ${cents / 100}` : formatBRL(cents));
+/** "R$ 14", "R$ 1.200" ou "R$ 14,50". */
+const reais = (cents: number) => formatBRL(cents).replace(/,00$/, '');
 
 /** O que o modo seleção pede às Seleções em PDF (ligado em renderer/main.ts). */
 export interface CatalogSelectionLinks {
@@ -69,7 +70,8 @@ function cardTags(tags: readonly string[], active: readonly string[]): string {
 }
 
 /** Card compacto do modo seleção: o card todo marca e desmarca. */
-function compactCard(prod: ProductDTO, selected: boolean): string {
+function compactCard(prod: ProductDTO, order: number | null): string {
+  const selected = order !== null;
   const c = categoryStyle(prod.category);
   const swatch = `<div class="w-full h-24" style="background-color: ${c.bg}"></div>`;
   const photo = prod.image
@@ -79,7 +81,7 @@ function compactCard(prod: ProductDTO, selected: boolean): string {
     <button type="button" role="checkbox" aria-checked="${selected}" data-select-product="${escapeHtml(prod.id)}" data-product-id="${escapeHtml(prod.id)}"
       class="relative text-left bg-white rounded-2xl border-2 ${selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'} shadow-sm overflow-hidden transition">
       ${photo}
-      <span class="absolute top-2 left-2 w-5 h-5 rounded-md border-2 flex items-center justify-center text-xs font-bold ${selected ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white/90 border-slate-300 text-transparent'}">✓</span>
+      <span data-select-order class="absolute top-2 left-2 min-w-5 h-5 px-1 rounded-md border-2 flex items-center justify-center text-xs font-bold ${selected ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white/90 border-slate-300 text-transparent'}">${selected ? order : '✓'}</span>
       <span class="block px-3 py-2">
         <span class="block text-sm font-bold text-slate-900 truncate">${escapeHtml(prod.name)}</span>
         <span class="block text-xs font-semibold text-indigo-600">${formatBRL(prod.priceCents)}</span>
@@ -244,6 +246,7 @@ export class CatalogView {
     if (!products) return;
     this.products = products;
     if (!this.hasFilters) this.known = new Map(products.map((p) => [p.id, p]));
+    else for (const p of products) this.known.set(p.id, p);
     await this.pruneSelection();
     // O resumo primeiro: ele ocupa espaço na linha da faixa, que é medida depois.
     this.renderSummary();
@@ -297,7 +300,10 @@ export class CatalogView {
     }
     const selection = this.selection;
     grid.innerHTML = selection
-      ? this.products.map((p) => compactCard(p, selection.has(p.id))).join('')
+      ? (() => {
+          const order = new Map([...selection].map((id, i) => [id, i + 1]));
+          return this.products.map((p) => compactCard(p, order.get(p.id) ?? null)).join('');
+        })()
       : this.products.map((p) => productCard(p, this.selectedTags)).join('');
   }
 
@@ -514,6 +520,8 @@ export class CatalogView {
     const active = this.selection !== null;
     const count = this.selection?.size ?? 0;
     byId('catalog-selection-tools').classList.toggle('hidden', !active);
+    // A dica de "Enviar Foto + Texto" não vale no modo seleção: some para caber mais produtos na tela.
+    byId('catalog-share-tip').classList.toggle('hidden', active);
     byId('catalog-selection-bar').classList.toggle('hidden', !active);
     document.querySelectorAll<HTMLElement>('[data-action="toggle-selection"]').forEach((b) => b.setAttribute('aria-pressed', String(active)));
     byId('catalog-select-visible').textContent = `Selecionar todos os visíveis (${this.products.length})`;
@@ -535,8 +543,9 @@ export class CatalogView {
     if (!this.selection || this.selection.size === 0) return;
     const all = await attempt(() => api.catalog.list());
     if (!all) return;
-    const chosen = all.filter((p) => this.selection!.has(p.id));
-    // Produtos excluídos enquanto estavam selecionados saem da seleção.
+    // Na ordem em que foram marcados (é a numeração do PDF); excluídos enquanto selecionados saem.
+    const byProduct = new Map(all.map((p) => [p.id, p]));
+    const chosen = [...this.selection].flatMap((id) => (byProduct.has(id) ? [byProduct.get(id)!] : []));
     this.selection = new Set(chosen.map((p) => p.id));
     this.renderSelectionBar();
     if (chosen.length > 0) this.bulkTags.open(chosen, this.tagInfo.tags);

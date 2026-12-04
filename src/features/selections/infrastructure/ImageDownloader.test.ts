@@ -36,7 +36,10 @@ function fakeFetch(routes: Record<string, () => Response | Promise<Response>>) {
 
 const image = (bytes = 2000, type = 'image/jpeg') => () => new Response(body(bytes), { headers: { 'content-type': type } });
 
-function downloader(routes: Record<string, () => Response | Promise<Response>>, over: { timeoutMs?: number } = {}) {
+function downloader(
+  routes: Record<string, () => Response | Promise<Response>>,
+  over: { timeoutMs?: number; lookup?: (host: string) => Promise<string[]> } = {}
+) {
   const server = fakeFetch(routes);
   const shrunk: number[] = [];
   const d = new ImageDownloader({
@@ -44,7 +47,8 @@ function downloader(routes: Record<string, () => Response | Promise<Response>>, 
     shrink: (bytes) => (shrunk.push(bytes.byteLength), SHRUNK),
     timeoutMs: over.timeoutMs ?? 200,
     maxBytes: 100_000,
-    passThroughBytes: 1000
+    passThroughBytes: 1000,
+    lookup: over.lookup
   });
   return { d, asked: server.asked, shrunk };
 }
@@ -57,6 +61,10 @@ describe('ImageDownloader', () => {
     expect(await d.resolve(`data:image/png;base64,${'A'.repeat(4000)}`)).toBe(SHRUNK);
     expect(shrunk).toEqual([3000]);
     expect(await d.resolve('data:text/html;base64,PGI+')).toBeNull();
+    // SVG não vai para o PDF; espaços no base64 são tirados.
+    expect(await d.resolve('data:image/svg+xml;base64,PHN2Zz4=')).toBeNull();
+    expect(await d.resolve('data:image/png;base64,AAAA\n BBBB')).toBe('data:image/png;base64,AAAABBBB');
+    expect(shrunk).toEqual([3000]);
   });
 
   it('baixa http(s) e reduz', async () => {
@@ -98,7 +106,7 @@ describe('ImageDownloader', () => {
       'https://fotos.com/ok': () => new Response(null, { status: 301, headers: { location: '/final.jpg' } }),
       'https://fotos.com/final.jpg': image(500)
     });
-    for (const url of ['http://localhost/a.jpg', 'http://127.0.0.1/a.jpg', 'http://10.0.0.2/a.jpg', 'http://192.168.1.5/a.jpg', 'http://169.254.169.254/latest', 'http://[::1]/a.jpg']) {
+    for (const url of ['http://localhost./a.jpg', 'http://100.64.0.1/a.jpg', 'http://localhost/a.jpg', 'http://127.0.0.1/a.jpg', 'http://10.0.0.2/a.jpg', 'http://192.168.1.5/a.jpg', 'http://169.254.169.254/latest', 'http://[::1]/a.jpg']) {
       expect(await d.resolve(url)).toBeNull();
     }
     expect(await d.resolve('https://fotos.com/r')).toBeNull();
@@ -108,11 +116,21 @@ describe('ImageDownloader', () => {
     expect(await d.resolve('não é um link')).toBeNull();
   });
 
+  it('um nome que aponta (DNS) para a rede local também é recusado', async () => {
+    const { d, asked } = downloader(
+      { 'https://interno.exemplo.com/a.jpg': image(500), 'https://fotos.com/a.jpg': image(500) },
+      { lookup: async (host) => (host === 'interno.exemplo.com' ? ['192.168.0.7'] : ['8.8.8.8']) }
+    );
+    expect(await d.resolve('https://interno.exemplo.com/a.jpg')).toBeNull();
+    expect(await d.resolve('https://fotos.com/a.jpg')).toBe(SHRUNK);
+    expect(asked).toEqual(['https://fotos.com/a.jpg']);
+  });
+
   it('isPrivateHost', () => {
-    for (const host of ['localhost', 'app.localhost', '127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.1', '192.168.0.1', '169.254.1.1', '0.0.0.0', '[::1]', 'fd00::1', 'fe80::1']) {
+    for (const host of ['localhost', 'app.localhost', '127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.1', '192.168.0.1', '169.254.1.1', '0.0.0.0', '[::1]', 'fd00::1', 'fe80::1', 'localhost.', '100.64.0.1', '100.127.255.255']) {
       expect(isPrivateHost(host), host).toBe(true);
     }
-    for (const host of ['fotos.com', 'fcbarcelona.com', 'fdx.com.br', '172.32.0.1', '8.8.8.8', 'i.imgur.com']) {
+    for (const host of ['fotos.com', 'fcbarcelona.com', 'fdx.com.br', '172.32.0.1', '8.8.8.8', 'i.imgur.com', '100.128.0.1', 'fotos.com.']) {
       expect(isPrivateHost(host), host).toBe(false);
     }
   });

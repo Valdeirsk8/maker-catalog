@@ -112,18 +112,24 @@ export class SelectionModal {
       showToast('Nenhum dos produtos marcados está mais no catálogo.', 'amber');
       return;
     }
-    this.request = request;
+    // A lista em ajuste foi excluída pela gaveta: vira uma lista nova.
+    const gone = request.adjustingId !== null && !previous;
+    this.request = gone ? { ...request, adjustingId: null } : request;
     this.profile = profile;
     this.editingPhone = !profile.whatsappPhone;
     this.generated = null;
     this.customer = null;
 
-    const adjusting = request.adjustingId ? previous : null;
+    const adjusting = this.request.adjustingId ? previous : null;
     setInputValue('selection-title', adjusting?.title ?? request.suggestedTitle);
     setInputValue('selection-recipient', adjusting?.recipientName ?? '');
     if (adjusting?.customerId) {
+      // A cliente continua ligada mesmo se o nome dela foi corrigido no cadastro.
       const customer = await attempt(() => api.customers.get(adjusting.customerId!));
-      if (customer && customer.name === adjusting.recipientName) this.customer = customer;
+      if (customer) {
+        this.customer = customer;
+        setInputValue('selection-recipient', customer.name);
+      }
     }
     // Validade e "Peça até" que já passaram não voltam (o PDF não sai com data vencida).
     const validUntil = adjusting && adjusting.validUntil >= defaults.today ? adjusting.validUntil : defaults.validUntil;
@@ -137,7 +143,12 @@ export class SelectionModal {
     const n = this.items.length;
     const dropped = request.productIds.length - n;
     byId('selection-subtitle').textContent = `${productsText(n)} · ${n >= COMPACT_FROM ? '2 por página (compacto)' : '1 por página'}${adjusting ? ' · regera a mesma lista' : ''}`;
-    const notice = [request.notice, dropped > 0 && !request.notice ? `${productsText(dropped)} saíram do catálogo e não entram.` : '']
+    const droppedText = dropped === 1 ? '1 produto saiu do catálogo e não entra.' : `${dropped} produtos saíram do catálogo e não entram.`;
+    const notice = [
+      gone ? 'A lista que estava em ajuste foi excluída: esta será uma lista nova.' : '',
+      request.notice,
+      dropped > 0 && !request.notice ? droppedText : ''
+    ]
       .filter(Boolean)
       .join(' ');
     byId('selection-notice').textContent = notice;

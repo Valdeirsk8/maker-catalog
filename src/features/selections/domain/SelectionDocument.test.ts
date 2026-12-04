@@ -70,8 +70,14 @@ describe('selectionDocumentHtml', () => {
     expect(pages(selectionDocumentHtml(input({ items: Array.from({ length: 8 }, (_, i) => item(i + 1)) })))).toBe(10);
     const nine = selectionDocumentHtml(input({ items: Array.from({ length: 9 }, (_, i) => item(i + 1)) }));
     expect(pages(nine)).toBe(2 + 5);
-    expect(nine.match(/class="product compact"/g)).toHaveLength(9);
+    expect(nine.match(/class="product compact">/g)).toHaveLength(9);
     expect(nine).toContain('Item 9 de 9');
+    // O 9º fica sozinho na última página: um espaço vazio ocupa a outra metade (o produto não estica).
+    const last = nine.split('<section class="page two">').at(-1)!;
+    expect(last).toContain('Item 9 de 9');
+    expect(last).toContain('<div class="product compact" aria-hidden="true"></div>');
+    const ten = selectionDocumentHtml(input({ items: Array.from({ length: 10 }, (_, i) => item(i + 1)) }));
+    expect(ten).not.toContain('aria-hidden="true"></div>');
   });
 
   it('mosaico da capa: de 1 a 6 fotos, sem buracos (cada linha soma 6 colunas)', () => {
@@ -87,6 +93,18 @@ describe('selectionDocumentHtml', () => {
     expect(html).not.toContain('<img');
     expect(html).toContain('<span>Decoração</span>');
     expect(html).not.toContain('https://site/x.jpg');
+  });
+
+  it('só aceita foto raster em base64 inteira: SVG ou texto colado depois dos dados vira o marcador', () => {
+    const bad = ['data:image/svg+xml;base64,PHN2Zz4=', 'data:image/png;base64,AA"><a href="x', 'data:image/png;base64,AA== onerror=x'];
+    for (const image of bad) {
+      const html = selectionDocumentHtml(input({ items: [item(1, { image, category: 'Kits' })] }));
+      expect(html, image).not.toContain('<img');
+      expect(html).not.toContain('href="x');
+    }
+    expect(selectionDocumentHtml(input({ items: [item(1, { image: 'data:image/png;base64,iVBORw0KGgo=' })] }))).toContain(
+      'src="data:image/png;base64,iVBORw0KGgo="'
+    );
   });
 
   it('escapa o texto da usuária', () => {

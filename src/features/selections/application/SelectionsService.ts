@@ -100,7 +100,6 @@ export interface SelectionsService {
   list(search?: string): SelectionDTO[];
   get(id: string): SelectionDTO | null;
   generate(input: GenerateSelectionInput): Promise<GeneratedSelectionDTO>;
-  fileInfo(id: string): Promise<SelectionFileDTO | null>;
   setPinned(id: string, pinned: boolean): SelectionDTO;
   /** Exclui a seleção (o PDF fica na pasta). */
   remove(id: string): void;
@@ -118,7 +117,6 @@ export const SELECTIONS_METHODS = [
   'list',
   'get',
   'generate',
-  'fileInfo',
   'setPinned',
   'remove',
   'reuse',

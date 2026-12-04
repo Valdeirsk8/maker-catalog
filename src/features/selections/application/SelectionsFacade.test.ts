@@ -157,7 +157,6 @@ describe.each<[string, () => Repos]>([
     });
     expect([...files.stored.keys()]).toEqual(['Ideias de Natal - Camila - L1.pdf']);
     expect(facade.list().map((s) => s.label)).toEqual(['L1']);
-    expect(await facade.fileInfo(result.selection.id)).toEqual(result.file);
   });
 
   it('o HTML não leva anotações internas, telefone, endereço nem sobrenome da cliente', async () => {
@@ -179,7 +178,9 @@ describe.each<[string, () => Repos]>([
     repos.atelier.save(AtelierProfile.DEFAULT);
     await expect(generate()).rejects.toThrow('Cadastre o WhatsApp do ateliê');
     repos.atelier.save(AtelierProfile.create({ whatsappPhone: '66996329017', quoteValidityDays: 7 }));
-    await expect(generate({ validUntil: '2026-12-03' })).rejects.toThrow('não pode ser antes de hoje');
+    await expect(generate({ validUntil: '2026-12-03' })).rejects.toThrow('A validade dos preços não pode ser antes de hoje');
+    await expect(generate({ validUntil: '' })).rejects.toThrow('Informe até quando os preços valem.');
+    await expect(generate({ orderBy: '2026-12-03' })).rejects.toThrow('O "Peça até" não pode ser antes de hoje.');
     expect(files.stored.size).toBe(0);
     expect(facade.list()).toEqual([]);
   });

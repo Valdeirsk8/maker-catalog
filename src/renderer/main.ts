@@ -65,7 +65,9 @@ function bootstrap(): void {
         adjustingId: null,
         orderBy: draft.orderBy,
         notice: draft.removedCount
-          ? `${draft.removedCount === 1 ? '1 item' : `${draft.removedCount} itens`} da ${draft.label} não existem mais no catálogo e saíram desta lista.`
+          ? draft.removedCount === 1
+            ? `1 item da ${draft.label} não existe mais no catálogo e saiu desta lista.`
+            : `${draft.removedCount} itens da ${draft.label} não existem mais no catálogo e saíram desta lista.`
           : undefined
       });
     },

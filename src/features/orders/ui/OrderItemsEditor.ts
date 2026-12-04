@@ -122,7 +122,8 @@ export class OrderItemsEditor {
         amountCents: d.unitPriceCents * d.quantity,
         addedOn: null,
         manual: false,
-        unitPriceCents: d.unitPriceCents,
+        // Sem dica, o preço é o atual do catálogo (lista vencida): a linha se comporta como um item do catálogo.
+        unitPriceCents: d.hint || !d.productId ? d.unitPriceCents : null,
         unitHint: d.hint ?? null
       });
     }
