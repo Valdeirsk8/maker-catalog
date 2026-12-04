@@ -6,6 +6,9 @@ import type { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabas
 import { CatalogFacade } from '@features/catalog/application/CatalogFacade';
 import { SqliteCatalogCategoryRepository } from '@features/catalog/infrastructure/SqliteCatalogCategoryRepository';
 import { SqliteProductRepository } from '@features/catalog/infrastructure/SqliteProductRepository';
+import { CustomersFacade } from '@features/customers/application/CustomersFacade';
+import { SqliteCustomerRepository } from '@features/customers/infrastructure/SqliteCustomerRepository';
+import { CustomerOrderStatsReader } from '@features/orders/application/CustomerOrderStats';
 import { OrdersFacade } from '@features/orders/application/OrdersFacade';
 import { SqliteOrderRepository } from '@features/orders/infrastructure/SqliteOrderRepository';
 import { CashFlowFacade } from '@features/cashflow/application/CashFlowFacade';
@@ -45,16 +48,18 @@ export interface PlatformAdapters {
 export function createApplication(db: SqliteDatabase, platform: PlatformAdapters) {
   const products = new SqliteProductRepository(db);
   const productCategories = new SqliteCatalogCategoryRepository(db);
+  const customers = new SqliteCustomerRepository(db);
   const orders = new SqliteOrderRepository(db);
   const transactions = new SqliteCashTransactionRepository(db);
   const cashCategories = new SqliteCashCategoryRepository(db);
   const appState = new SqliteAppStateRepository(db);
 
-  const store = new DataStore(db, { products, productCategories, orders, transactions, cashCategories, appState }, platform.ids);
+  const store = new DataStore(db, { products, productCategories, customers, orders, transactions, cashCategories, appState }, platform.ids);
 
   return {
     catalog: new CatalogFacade(products, productCategories, platform.ids, db),
-    orders: new OrdersFacade(orders, platform.ids, platform.clock),
+    customers: new CustomersFacade(customers, new CustomerOrderStatsReader(orders), platform.ids),
+    orders: new OrdersFacade(orders, customers, platform.ids, platform.clock, db),
     cashflow: new CashFlowFacade(transactions, cashCategories, platform.ids, platform.clock, db),
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),

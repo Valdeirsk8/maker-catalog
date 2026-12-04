@@ -1,4 +1,4 @@
-export type TabName = 'catalogo' | 'pedidos' | 'caixa' | 'calculadora';
+export type TabName = 'catalogo' | 'pedidos' | 'clientes' | 'caixa' | 'calculadora';
 
 const activators = new Map<TabName, () => void>();
 const ACTIVE = ['bg-indigo-600', 'text-white', 'shadow-sm'];

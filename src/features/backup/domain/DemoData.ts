@@ -12,10 +12,15 @@ export function buildDemoDocument(today: LocalDate): BackupDocument {
       { id: 'prod_3', name: 'Topo de Bolo Temático Personalizado', category: 'Decoração', price: 32, image: '', desc: 'Nome e idade com acabamento impecável e haste para bolo. Reutilizável como decoração.', internal: '1h25m | 38g PLA' },
       { id: 'prod_4', name: 'Porta-Joias Organizador Minimalista', category: 'Utilidades', price: 45, image: '', desc: 'Porta-anéis e brincos com divisórias internas e tampa texturizada.', internal: '3h15m | 95g PLA' }
     ],
+    customers: [
+      { id: 'cli_1', name: 'Camila Andrade', phone: '11988887777', address: 'Rua das Acácias, 120, apto 32 - Vila Mariana, São Paulo' },
+      { id: 'cli_2', name: 'Rafael Costa', phone: '11977776666', address: '' },
+      { id: 'cli_3', name: 'Juliana Mendes', phone: '11966665555', address: 'Retira no ateliê' }
+    ],
     orders: [
-      { id: 'ord_1', client: 'Camila Andrade', phone: '11988887777', item: 'Kit de Colorir Reutilizável (4 Peças + Giz)', qty: 2, total: 76, due: day(0), status: 'Imprimindo', payment: 'Sinal 50% Pago', notes: 'Tema Dinossauros e Unicórnio. Embalar para presente.' },
-      { id: 'ord_2', client: 'Rafael Costa', phone: '11977776666', item: 'Chaveiro Nome Personalizado 3D', qty: 10, total: 100, due: day(3), status: 'Aprovado / Na Fila', payment: 'Pendente', notes: 'Lembrancinha aniversário: 5 azul/branco e 5 rosa/branco.' },
-      { id: 'ord_3', client: 'Juliana Mendes', phone: '11966665555', item: 'Topo de Bolo Temático Personalizado', qty: 1, total: 32, due: day(-1), status: 'Pronto', payment: 'Pago Total', notes: 'Nome: Heitor - 4 anos (Dourado e Preto).' }
+      { id: 'ord_1', customerId: 'cli_1', client: 'Camila Andrade', phone: '11988887777', item: 'Kit de Colorir Reutilizável (4 Peças + Giz)', qty: 2, total: 76, due: day(0), status: 'Imprimindo', payment: 'Sinal 50% Pago', notes: 'Tema Dinossauros e Unicórnio. Embalar para presente.' },
+      { id: 'ord_2', customerId: 'cli_2', client: 'Rafael Costa', phone: '11977776666', item: 'Chaveiro Nome Personalizado 3D', qty: 10, total: 100, due: day(3), status: 'Aprovado / Na Fila', payment: 'Pendente', notes: 'Lembrancinha aniversário: 5 azul/branco e 5 rosa/branco.' },
+      { id: 'ord_3', customerId: 'cli_3', client: 'Juliana Mendes', phone: '11966665555', item: 'Topo de Bolo Temático Personalizado', qty: 1, total: 32, due: day(-1), status: 'Pronto', payment: 'Pago Total', notes: 'Nome: Heitor - 4 anos (Dourado e Preto).' }
     ],
     transactions: [
       { id: 'tx_1', type: 'entrada', category: 'Venda de Peça', desc: 'Sinal 50% - Camila Andrade (2 Kits Colorir)', amount: 38, date: day(-2) },

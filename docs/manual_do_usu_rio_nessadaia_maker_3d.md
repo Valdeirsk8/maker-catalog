@@ -12,13 +12,13 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 | [Cubo 3D] nessadaia Maker 3D                                  [Limpar Exemplos] [⚙ Configurações ▾] |
 |           Gestão, Pedidos & Catálogo                                                              |
 +---------------------------------------------------------------------------------------------------+
-| [ Catálogo & Vitrine ]  [ Fila de Pedidos (2) ]  [ Fluxo de Caixa ]  [ Calculadora Rápida ]       |
+| [ Catálogo & Vitrine ]  [ Fila de Pedidos (2) ]  [ Clientes ]  [ Fluxo de Caixa ]  [ Calculadora ] |
 +---------------------------------------------------------------------------------------------------+
 ```
 
 ### Recursos do Topo:
 * **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias de Produtos**, **Categorias Financeiras** e **Sobre o app**.
-* **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos e lançamentos financeiros.
+* **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos, clientes e lançamentos financeiros.
   * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
   * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
 * **Importar Backup** (em Configurações): Restaura um arquivo `.json` salvo anteriormente.
@@ -109,7 +109,7 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 ```
 
 ### Campos do Pedido (`+ Novo Pedido / Orçamento`):
-* **Nome do Cliente & WhatsApp:** Identificação e telefone opcional (se preencher o telefone, o botão do WhatsApp já abre direto na conversa do cliente).
+* **Cliente:** Digite parte do nome ou do telefone e escolha a cliente na lista (dá para usar as setas e o Enter). Se ela ainda não estiver cadastrada, escolha **+ Cadastrar “nome” como nova cliente** e preencha ali mesmo o WhatsApp e o endereço: a cliente e o pedido são salvos juntos. Com a cliente escolhida, **Editar** abre o cadastro dela por cima do pedido (Esc fecha só o cadastro) e **Trocar** volta à busca.
 * **Puxar do catálogo...:** Seleciona um produto já cadastrado e preenche o nome e calcula o valor automaticamente conforme a quantidade.
 * **Qtd, Valor Total (R$) e Prazo de Entrega:** Registra exatamente o que foi combinado com o cliente.
 * **A definir:** Marque quando ainda não há data de entrega (comum em orçamentos). Ao escolher *Orçamento* num pedido novo, ela já vem marcada. O card e a mensagem do WhatsApp mostram "A Definir" no lugar da data. Quando combinar o prazo, desmarque e informe a data.
@@ -127,13 +127,48 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 * **Troca Rápida de Status e "Marcar Pago Total":**
   * **Como usar:** Mude o status direto no cartão do pedido. Ao clicar em **Marcar Pago Total**, o sistema pergunta se você deseja lançar o valor recebido automaticamente no Fluxo de Caixa.
   * **Por que importa:** Evita digitação dupla e garante que nenhuma venda paga fique de fora do seu controle financeiro.
+* **Ver os pedidos de uma cliente:** Na aba **Clientes**, clique em **Ver pedidos**. A Fila mostra todos os pedidos dela, inclusive os entregues, com a etiqueta **Cliente: nome ✕**. Clique no ✕ para voltar a todos.
 * **Botão "Cobrar / Avisar no WhatsApp":**
   * **Como usar:** Gera uma mensagem educada com o resumo do pedido, status atual, data de entrega e quanto falta pagar (descontando os 50% de sinal, se já pagos).
   * **Por que importa:** Profissionaliza o atendimento e facilita a cobrança do restante na entrega sem constrangimento.
 
 ---
 
-## 💰 Tela 3: Fluxo de Caixa & Reserva de Manutenção
+## 👥 Tela 3: Clientes
+
+O cadastro de quem compra de você: nome, WhatsApp e endereço, num lugar só.
+
+```text
++---------------------------------------------------------------------------------------------------+
+| Clientes                                [🔍 Nome, telefone ou endereço...] [Ordenar v] [+ Nova Cliente] |
+| 3 clientes cadastradas · 3 com pedido em aberto                                                   |
++---------------------------------------------------------------------------------------------------+
+|  +------------------------------------------+  +------------------------------------------+       |
+|  | (CA) Camila Andrade             [✎] [🗑] |  | (RC) Rafael Costa               [✎] [🗑] |       |
+|  |      (11) 98888-7777                     |  |      (11) 97777-6666                     |       |
+|  | 📍 Rua das Acácias, 120...      [Copiar] |  | Sem endereço cadastrado                  |       |
+|  | [1 pedido] [1 em aberto]                 |  | [1 pedido] [1 em aberto]                 |       |
+|  | [Ver pedidos]       [+ Pedido] [WhatsApp]|  | [Ver pedidos]       [+ Pedido] [WhatsApp]|       |
+|  +------------------------------------------+  +------------------------------------------+       |
++---------------------------------------------------------------------------------------------------+
+```
+
+### Campos da Cliente (`+ Nova Cliente`):
+* **Nome:** Obrigatório.
+* **WhatsApp:** Opcional, com DDD, como `(11) 99999-8888`. Se o número já for de outra cliente, aparece um aviso para conferir se não é a mesma pessoa, mas dá para salvar assim mesmo (mãe e filha podem dividir o número).
+* **Endereço:** Opcional e livre: rua, número, complemento, bairro e cidade, ou algo como "Retira no ateliê".
+
+### Recursos da Tela e Por que Importam:
+* **Busca e Ordem:** Encontre a cliente pelo nome, telefone (sem a máscara) ou endereço. Ordene por nome ou por quem fez pedido mais recentemente.
+* **Copiar endereço:** Põe o endereço na área de transferência, para colar no app de entrega.
+* **WhatsApp, + Pedido e Ver pedidos:** Abrem a conversa com a cliente, um pedido novo já com ela escolhida e a Fila só com os pedidos dela.
+* **Corrigir o telefone uma vez só:** O pedido usa o cadastro da cliente. Corrigiu o WhatsApp dela? Todos os pedidos já usam o número novo.
+* **Excluir:** Só para cliente sem pedidos. Se ela tiver pedidos, exclua os pedidos antes.
+* **Clientes que já existiam:** Ao atualizar o app, cada nome que aparecia nos pedidos virou uma cliente. Se o mesmo nome aparecia com telefones diferentes, ficou uma cliente para cada telefone. Confira a aba e edite o que precisar.
+
+---
+
+## 💰 Tela 4: Fluxo de Caixa & Reserva de Manutenção
 
 Mostra claramente se o seu trabalho está dando lucro real e separa dinheiro para manter sua impressora funcionando.
 
@@ -169,7 +204,7 @@ Mostra claramente se o seu trabalho está dando lucro real e separa dinheiro par
 
 ---
 
-## 🧮 Tela 4: Calculadora Rápida de Preço
+## 🧮 Tela 5: Calculadora Rápida de Preço
 
 Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a um orçamento personalizado.
 
@@ -202,6 +237,6 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 
 1. **Criou uma peça ou kit novo?** Calcule na **Calculadora Rápida** e clique em **Salvar direto no Catálogo** com uma boa foto.
 2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC).
-3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** puxando o item do catálogo e definindo a data de entrega.
+3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), puxando o item do catálogo e definindo a data de entrega.
 4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
 5. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.

@@ -34,6 +34,14 @@ async function fromSettings(page: Page, action: string): Promise<void> {
   await page.click(`#settings-menu-panel [data-action="${action}"]`);
 }
 
+/** No pedido: digita o nome no campo "Cliente" e escolhe "+ Cadastrar “X” como nova cliente". */
+async function newCustomerInOrder(page: Page, name: string, phone = ''): Promise<void> {
+  await page.fill('#order-customer-search', name);
+  await page.locator('#order-customer-options [role="option"]', { hasText: `Cadastrar “${name}”` }).click();
+  await expect(page.locator('#order-new-customer-name')).toHaveValue(name);
+  if (phone) await page.fill('#order-new-customer-phone', phone);
+}
+
 const openedUrls = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as unknown as { openedUrls: string[] }).openedUrls);
 
@@ -196,7 +204,7 @@ test('pedido puxado do catálogo, quitação e lançamento automático no caixa'
   expect(brl(await page.locator('#stat-orders-receivable').textContent())).toBe('R$ 138,00');
 
   await page.click('[data-action="new-order"]');
-  await page.fill('#order-client', 'Mariana Silva');
+  await newCustomerInOrder(page, 'Mariana Silva');
   await page.fill('#order-qty', '3');
   await page.selectOption('#order-catalog-quickfill', 'prod_1');
   await expect(page.locator('#order-item')).toHaveValue('Chaveiro Nome Personalizado 3D');
@@ -279,7 +287,7 @@ test('orçamento sem data fica com prazo "A Definir" no card e no WhatsApp', asy
 
   await page.click('[data-action="new-order"]');
   await expect(page.locator('#order-due-tbd')).not.toBeChecked();
-  await page.fill('#order-client', 'Paula Reis');
+  await newCustomerInOrder(page, 'Paula Reis');
   await page.fill('#order-item', 'Luminária Lua 15 cm');
   await page.fill('#order-total', '90');
   await page.selectOption('#order-status', 'Orçamento'); // pedido novo, data intocada: marca "A definir"
@@ -328,8 +336,136 @@ test('corretor em português e menu do botão direito com as ações de edição
   await expect.poll(menus).toEqual([['Desfazer', 'Refazer', '---', 'Recortar', 'Copiar', 'Colar', '---', 'Selecionar tudo']]);
 
   await expect(page.locator('#order-notes')).not.toHaveAttribute('spellcheck', 'false');
-  await expect(page.locator('#order-client')).toHaveAttribute('spellcheck', 'false');
+  await expect(page.locator('#order-customer-search')).toHaveAttribute('spellcheck', 'false');
+  await expect(page.locator('#customer-name')).toHaveAttribute('spellcheck', 'false');
+  await expect(page.locator('#customer-address')).not.toHaveAttribute('spellcheck', 'false');
   await expect(page.locator('#order-search')).toHaveAttribute('spellcheck', 'false');
+});
+
+const customerNames = (page: Page) => page.locator('#customers-list [data-customer-name]').allTextContents();
+
+test('clientes: cadastra pela aba, avisa telefone repetido, busca, copia o endereço e abre o WhatsApp', async () => {
+  await captureExternalLinks(app);
+  await page.click('[data-tab="clientes"]');
+  await expect.poll(() => customerNames(page)).toEqual(['Camila Andrade', 'Juliana Mendes', 'Rafael Costa']);
+  await expect(page.locator('#customers-summary')).toHaveText('3 clientes cadastradas · 3 com pedido em aberto');
+
+  await page.click('[data-action="new-customer"]');
+  await page.fill('#customer-name', 'Mariana Silva');
+  await page.fill('#customer-phone', '(11) 98888-7777'); // o mesmo da Camila
+  await expect(page.locator('#customer-phone-warning')).toContainText('já está cadastrado para Camila Andrade');
+  await page.fill('#customer-phone', '11 99999-8888');
+  await expect(page.locator('#customer-phone-warning')).toBeHidden();
+  await page.fill('#customer-address', 'Rua das Acácias, 120 - Jd. Primavera');
+  await page.click('#customer-form button[type="submit"]');
+  await expect(page.locator('#modal-customer')).toBeHidden();
+
+  const mariana = page.locator('[data-customer-id]', { hasText: 'Mariana Silva' });
+  await expect(mariana).toContainText('(11) 99999-8888');
+  await expect(mariana).toContainText('Sem pedidos');
+  await expect(mariana.locator('[data-customer-action="orders"]')).toBeDisabled();
+
+  await page.fill('#customer-search', 'primavera');
+  await expect.poll(() => customerNames(page)).toEqual(['Mariana Silva']);
+  await page.fill('#customer-search', '99999');
+  await expect.poll(() => customerNames(page)).toEqual(['Mariana Silva']);
+  await page.fill('#customer-search', '');
+
+  await mariana.locator('[data-customer-action="copy-address"]').click();
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe('Rua das Acácias, 120 - Jd. Primavera');
+  await mariana.locator('[data-customer-action="whatsapp"]').click();
+  await expect.poll(() => openedUrls(app)).toEqual(['https://api.whatsapp.com/send?phone=5511999998888&text=']);
+
+  // Excluir: só sem pedidos.
+  await page.locator('[data-customer-id]', { hasText: 'Camila Andrade' }).locator('[data-customer-action="delete"]').click();
+  await expect(page.locator('#toast-container')).toContainText('A cliente Camila Andrade tem 1 pedido.');
+  await mariana.locator('[data-customer-action="delete"]').click();
+  await page.click('#confirm-ok-btn');
+  await expect.poll(() => customerNames(page)).toEqual(['Camila Andrade', 'Juliana Mendes', 'Rafael Costa']);
+});
+
+test('pedido com cliente nova pelo campo Cliente; a busca acha as cadastradas pelo teclado', async () => {
+  await page.click('[data-tab="pedidos"]');
+  await page.click('[data-action="new-order"]');
+  await page.fill('#order-item', 'Vaso');
+  await page.fill('#order-total', '45');
+  await page.click('#order-form button[type="submit"]');
+  await expect(page.locator('#toast-container')).toContainText('Escolha a cliente do pedido ou cadastre uma nova.');
+
+  // Cliente já cadastrada, pelo teclado: busca sem acento, seta e Enter.
+  await page.fill('#order-customer-search', 'julia');
+  await expect(page.locator('#order-customer-options [role="option"]').first()).toContainText('Juliana Mendes');
+  await expect(page.locator('#order-customer-options')).toContainText('(11) 96666-5555 · 1 pedido');
+  await page.press('#order-customer-search', 'Enter');
+  await expect(page.locator('#order-customer-summary')).toBeVisible();
+  await expect(page.locator('#order-customer-name')).toHaveText('Juliana Mendes');
+  await expect(page.locator('#order-customer-address')).toContainText('Retira no ateliê');
+
+  // Trocar por uma cliente nova, com WhatsApp e endereço.
+  await page.click('#order-customer-summary [data-action="change-order-customer"]');
+  await newCustomerInOrder(page, 'Paula Reis', '(21) 98888-7777');
+  await page.fill('#order-new-customer-address', 'Retira no ateliê');
+  await page.click('#order-form button[type="submit"]');
+
+  const card = page.locator('[data-order-id]', { hasText: 'Paula Reis' });
+  await expect(card).toContainText('Vaso');
+  await page.click('[data-tab="clientes"]');
+  const paula = page.locator('[data-customer-id]', { hasText: 'Paula Reis' });
+  await expect(paula).toContainText('(21) 98888-7777');
+  await expect(paula).toContainText('1 pedido');
+  await expect(paula).toContainText('1 em aberto');
+});
+
+test('editar o telefone da cliente por cima do pedido muda o WhatsApp de todos os pedidos dela', async () => {
+  await captureExternalLinks(app);
+  await page.click('[data-tab="clientes"]');
+  // Mais um pedido da Camila, pelo atalho "+ Pedido" do card.
+  await page.locator('[data-customer-id]', { hasText: 'Camila Andrade' }).locator('[data-customer-action="new-order"]').click();
+  await expect(page.locator('#modal-order')).toBeVisible();
+  await expect(page.locator('#order-customer-name')).toHaveText('Camila Andrade');
+  await page.fill('#order-item', 'Luminária Lua');
+  await page.fill('#order-total', '32');
+  await page.click('#order-form button[type="submit"]');
+
+  await page.click('[data-tab="pedidos"]');
+  await page.locator('[data-order-id]', { hasText: 'Luminária Lua' }).locator('[data-order-action="edit"]').click();
+  await page.click('[data-action="edit-order-customer"]');
+  await expect(page.locator('#modal-customer')).toBeVisible();
+  await expect(page.locator('#customer-phone')).toHaveValue('(11) 98888-7777');
+
+  // Esc fecha só o cadastro da cliente; o pedido continua aberto.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#modal-customer')).toBeHidden();
+  await expect(page.locator('#modal-order')).toBeVisible();
+
+  await page.click('[data-action="edit-order-customer"]');
+  await page.fill('#customer-phone', '(11) 91234-5678');
+  await page.click('#customer-form button[type="submit"]');
+  await expect(page.locator('#order-customer-phone')).toHaveText('(11) 91234-5678');
+  await page.click('#order-form button[type="submit"]');
+
+  for (const item of ['Luminária Lua', 'Kit de Colorir']) {
+    await page.locator('[data-order-id]', { hasText: item }).locator('[data-order-action="notify"]').click();
+  }
+  await expect.poll(() => openedUrls(app)).toHaveLength(2);
+  for (const url of await openedUrls(app)) expect(url).toContain('phone=5511912345678');
+});
+
+test('"Ver pedidos" abre a fila só com os pedidos da cliente, inclusive os entregues', async () => {
+  await page.click('[data-tab="pedidos"]');
+  await page.locator('[data-order-id]', { hasText: 'Rafael Costa' }).locator('[data-order-status]').selectOption('Entregue');
+  await page.selectOption('#filter-order-status', 'Ativos');
+  await page.click('[data-tab="clientes"]');
+  await page.locator('[data-customer-id]', { hasText: 'Rafael Costa' }).locator('[data-customer-action="orders"]').click();
+
+  await expect(page.locator('#view-pedidos')).toBeVisible();
+  await expect(page.locator('#orders-customer-filter')).toHaveText(/Cliente: Rafael Costa/);
+  await expect(page.locator('#filter-order-status')).toHaveValue('Todos');
+  await expect.poll(() => orderClients(page)).toEqual(['Rafael Costa']);
+
+  await page.click('#orders-customer-filter-clear');
+  await expect(page.locator('#orders-customer-filter')).toBeHidden();
+  await expect.poll(() => orderClients(page)).toHaveLength(3);
 });
 
 test('fluxo de caixa: lançamento manual, filtros e exclusão', async () => {
@@ -522,22 +658,28 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
   await expect(page.locator('#catalog-grid')).toContainText('R$ 45,90');
   await page.click('[data-tab="pedidos"]');
   await expect(page.locator('[data-order-id="o1"]')).toContainText('Entrega: 20/12/2026');
+  await expect(page.locator('[data-order-id="o1"]')).toContainText('Luana Prado');
+  await page.click('[data-tab="clientes"]');
+  const luana = page.locator('[data-customer-id]', { hasText: 'Luana Prado' });
+  await expect(luana).toContainText('(11) 95555-4444');
+  await expect(luana).toContainText('1 pedido');
   await app.close();
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
     { version: 3 },
     { version: 4 },
-    { version: 5 }
+    { version: 5 },
+    { version: 6 }
   ]);
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 5');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 6');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);

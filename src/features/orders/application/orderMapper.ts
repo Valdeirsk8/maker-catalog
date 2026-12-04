@@ -1,13 +1,14 @@
 import type { LocalDate } from '@shared/domain/LocalDate';
-import type { Order } from '../domain/Order';
+import type { Order, OrderContact } from '../domain/Order';
 import type { OrderDTO } from './OrdersService';
 
-export function toOrderDTO(order: Order, today: LocalDate): OrderDTO {
+export function toOrderDTO(order: Order, today: LocalDate, contact: OrderContact): OrderDTO {
   const p = order.toProps();
   return {
     id: p.id,
-    client: p.client,
-    phone: p.phone,
+    customerId: p.customerId,
+    client: contact.name,
+    phone: contact.phone,
     item: p.item,
     quantity: p.quantity,
     totalCents: p.total.cents,

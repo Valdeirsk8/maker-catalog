@@ -6,6 +6,7 @@ import type { ProductRepository } from '@features/catalog/domain/ProductReposito
 import { categoriesMissingFor, type CashCategory } from '@features/cashflow/domain/CashCategory';
 import type { CashCategoryRepository } from '@features/cashflow/domain/CashCategoryRepository';
 import type { CashTransactionRepository } from '@features/cashflow/domain/CashTransactionRepository';
+import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import type { OrderRepository } from '@features/orders/domain/OrderRepository';
 import type { AppStateRepository } from '../domain/AppStateRepository';
 import type { BackupContents } from './BackupTranslator';
@@ -14,6 +15,7 @@ export interface DataStoreRepositories {
   products: ProductRepository;
   productCategories: CatalogCategoryRepository;
   orders: OrderRepository;
+  customers: CustomerRepository;
   transactions: CashTransactionRepository;
   cashCategories: CashCategoryRepository;
   appState: AppStateRepository;
@@ -32,6 +34,7 @@ export class DataStore {
     return {
       isDemo: r.appState.isDemo(),
       products: r.products.findAll(),
+      customers: r.customers.findAll(),
       orders: r.orders.findAll(),
       transactions: r.transactions.findAll(),
       cashCategories: r.cashCategories.findAll(),
@@ -50,9 +53,12 @@ export class DataStore {
     const newId = () => this.ids.next();
     this.uow.run(() => {
       r.products.deleteAll();
+      // Pedidos apontam para clientes (chave estrangeira): apaga os pedidos antes e grava as clientes antes.
       r.orders.deleteAll();
+      r.customers.deleteAll();
       r.transactions.deleteAll();
       [...contents.products].reverse().forEach((p) => r.products.save(p));
+      contents.customers.forEach((c) => r.customers.save(c));
       [...contents.orders].reverse().forEach((o) => r.orders.save(o));
       [...contents.transactions].reverse().forEach((t) => r.transactions.save(t));
 

@@ -1,5 +1,6 @@
 import type { AsyncService } from '@shared/infrastructure/ipc/ipcContract';
 import type { CatalogService } from '@features/catalog/application/CatalogService';
+import type { CustomersService } from '@features/customers/application/CustomersService';
 import type { OrdersService } from '@features/orders/application/OrdersService';
 import type { CashFlowService } from '@features/cashflow/application/CashFlowService';
 import type { PricingService } from '@features/pricing/application/PricingService';
@@ -12,6 +13,7 @@ import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
 /** API exposta pela ponte segura (contextBridge) em `window.nessadaia`. */
 export interface NessadaiaApi {
   catalog: AsyncService<CatalogService>;
+  customers: AsyncService<CustomersService>;
   orders: AsyncService<OrdersService>;
   cashflow: AsyncService<CashFlowService>;
   pricing: AsyncService<PricingService>;

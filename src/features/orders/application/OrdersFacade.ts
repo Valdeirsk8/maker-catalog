@@ -1,5 +1,7 @@
 import type { Clock } from '@shared/application/Clock';
 import type { IdGenerator } from '@shared/application/IdGenerator';
+import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import { DomainError } from '@shared/domain/DomainError';
 import { OrderMessages } from '../domain/OrderMessages';
 import type { OrderRepository } from '../domain/OrderRepository';
@@ -13,6 +15,7 @@ import type {
   OrdersSummaryDTO,
   SaveOrderInput
 } from './OrdersService';
+import { OrderContacts } from './OrderContacts';
 import { toOrderDTO } from './orderMapper';
 import { ChangeOrderStatus } from './use-cases/ChangeOrderStatus';
 import { GetOrdersSummary } from './use-cases/GetOrdersSummary';
@@ -29,14 +32,16 @@ export class OrdersFacade implements OrdersService {
 
   constructor(
     private readonly orders: OrderRepository,
+    private readonly customers: CustomerRepository,
     ids: IdGenerator,
-    private readonly clock: Clock
+    private readonly clock: Clock,
+    uow: UnitOfWork
   ) {
-    this.listOrders = new ListOrders(orders, clock);
+    this.listOrders = new ListOrders(orders, customers, clock);
     this.getSummary = new GetOrdersSummary(orders, clock);
-    this.saveOrder = new SaveOrder(orders, ids, clock);
-    this.changeOrderStatus = new ChangeOrderStatus(orders, clock);
-    this.markOrderAsPaid = new MarkOrderAsPaid(orders, clock);
+    this.saveOrder = new SaveOrder(orders, customers, ids, clock, uow);
+    this.changeOrderStatus = new ChangeOrderStatus(orders, customers, clock);
+    this.markOrderAsPaid = new MarkOrderAsPaid(orders, customers, clock);
   }
 
   list(filter?: OrderFilter): OrderDTO[] {
@@ -49,7 +54,7 @@ export class OrdersFacade implements OrdersService {
 
   get(id: string): OrderDTO | null {
     const order = this.orders.findById(id);
-    return order ? toOrderDTO(order, this.clock.today()) : null;
+    return order ? toOrderDTO(order, this.clock.today(), OrderContacts.of(this.customers, order).contactOf(order)) : null;
   }
 
   save(input: SaveOrderInput): OrderDTO {
@@ -71,6 +76,7 @@ export class OrdersFacade implements OrdersService {
   statusMessage(id: string): OrderMessageDTO {
     const order = this.orders.findById(id);
     if (!order) throw new DomainError('Pedido não encontrado.');
-    return { text: OrderMessages.statusUpdate(order), phone: order.phone };
+    const contact = OrderContacts.of(this.customers, order).requireContact(order);
+    return { text: OrderMessages.statusUpdate(order, contact.name), phone: contact.phone };
   }
 }

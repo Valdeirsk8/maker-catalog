@@ -10,9 +10,9 @@ const CHECK = '\u2705';
 
 /** Serviço de domínio: mensagem de atualização/cobrança para a cliente. */
 export const OrderMessages = {
-  statusUpdate(order: Order): string {
+  statusUpdate(order: Order, clientName: string): string {
     const pending = order.pendingAmount();
-    let msg = `Olá *${order.client}*! Tudo bem? ${SMILE}\n`;
+    let msg = `Olá *${clientName}*! Tudo bem? ${SMILE}\n`;
     msg += 'Passando para atualizar sobre o seu pedido na *nessadaia Maker 3D*:\n\n';
     msg += `${BOX} *Item:* ${order.quantity}x ${order.item}\n`;
     msg += `${GEAR} *Status:* ${order.status}\n`;

@@ -4,6 +4,7 @@ import { migrationHistory } from './0002_migration_history';
 import { cashCategories } from './0003_cash_categories';
 import { productCategories } from './0004_product_categories';
 import { optionalDueDate } from './0005_optional_due_date';
+import { customers } from './0006_customers';
 
 /**
  * Todas as migrações, em ordem. Para mudar o esquema: crie
@@ -14,7 +15,8 @@ export const MIGRATIONS: readonly Migration[] = [
   migrationHistory,
   cashCategories,
   productCategories,
-  optionalDueDate
+  optionalDueDate,
+  customers
 ];
 
 export type { Migration } from './Migration';

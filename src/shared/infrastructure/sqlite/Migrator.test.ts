@@ -51,7 +51,7 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
@@ -60,7 +60,8 @@ describe('Migrator', () => {
       { version: 2, name: 'migration_history', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 3, name: 'cash_categories', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 4, name: 'product_categories', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 5, name: 'optional_due_date', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 5, name: 'optional_due_date', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 6, name: 'customers', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -71,17 +72,18 @@ describe('Migrator', () => {
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
     expect(db.migrationReport).toMatchObject({
       from: 1,
-      to: 5,
-      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date']
+      to: 6,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers']
     });
-    expect(db.schemaVersion).toBe(5);
+    expect(db.schemaVersion).toBe(6);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
       { version: 2, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 3, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 4, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 5, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 5, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 6, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -102,7 +104,7 @@ describe('Migrator', () => {
       ('o2', 'Rafael', '', 'Chaveiro', 10, 10000, '2026-12-05', 'Orçamento', 'Pendente', '', 2)`);
     const before = db.prepare('SELECT * FROM orders ORDER BY position').all();
 
-    new Migrator(MIGRATIONS).migrate(db);
+    new Migrator(MIGRATIONS.slice(0, 5)).migrate(db);
 
     expect(version(db)).toBe(5);
     expect(db.prepare('SELECT * FROM orders ORDER BY position').all()).toEqual(before);
@@ -113,6 +115,58 @@ describe('Migrator', () => {
       { name: 'idx_orders_due_date' }
     ]);
     expect(tables(db)).not.toContain('orders_new');
+  });
+
+  it('cria as clientes a partir dos pedidos e liga cada pedido à sua cliente', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 5)).migrate(db);
+    // position: maior = mais recente.
+    db.exec(`INSERT INTO orders (id, client, phone, item, quantity, total_cents, due_date, production_status, payment_status, notes, position) VALUES
+      ('o1', 'Mariana Silva',  '11999998888',     'Kit',      1, 1000, '2026-12-01', 'Entregue',   'Pago Total', '', 1),
+      ('o2', 'mariana  silva', '',                'Vaso',     1, 2000, NULL,         'Orçamento',  'Pendente',   '', 2),
+      ('o3', 'Mariána Silva',  '(11) 99999-8888', 'Chaveiro', 2, 3000, '2026-12-09', 'Imprimindo', 'Pendente',   'x', 3),
+      ('o4', 'Ana',            '11977776666',     'Topo',     1, 3200, '2026-12-05', 'Pronto',     'Pendente',   '', 4),
+      ('o5', 'Ana',            '21955554444',     'Topo',     1, 3200, '2026-12-06', 'Pronto',     'Pendente',   '', 5),
+      ('o6', 'ana',            '',                'Lua',      1, 9000, '2026-12-07', 'Pronto',     'Pendente',   '', 6),
+      ('o7', '${'x'.repeat(120)}', 'ligar 9999-8888', 'Vaso', 1, 100, '2026-12-08', 'Pronto',     'Pendente',   '', 7)`);
+    const before = db.prepare('SELECT id, item, quantity, total_cents, due_date, production_status, payment_status, notes, position FROM orders ORDER BY position').all();
+
+    new Migrator(MIGRATIONS).migrate(db);
+
+    expect(version(db)).toBe(6);
+    const customers = db.prepare('SELECT id, name, phone, address, position FROM customers ORDER BY position').all() as { id: string; name: string; phone: string; address: string }[];
+    expect(customers.map(({ name, phone, address }) => ({ name, phone, address }))).toEqual([
+      { name: 'Mariána Silva', phone: '11999998888', address: '' },
+      { name: 'Ana', phone: '11977776666', address: '' },
+      { name: 'Ana', phone: '21955554444', address: '' }, // nome do pedido mais recente com este telefone
+      { name: 'x'.repeat(120), phone: '99998888', address: '' }
+    ]);
+    const nameOf = Object.fromEntries(customers.map((c) => [c.id, `${c.name.slice(0, 13)} ${c.phone}`]));
+    const linked = db.prepare('SELECT id, customer_id FROM orders ORDER BY position').all() as { id: string; customer_id: string }[];
+    expect(linked.map((o) => [o.id, nameOf[o.customer_id]])).toEqual([
+      ['o1', 'Mariána Silva 11999998888'],
+      ['o2', 'Mariána Silva 11999998888'],
+      ['o3', 'Mariána Silva 11999998888'],
+      ['o4', 'Ana 11977776666'],
+      ['o5', 'Ana 21955554444'],
+      ['o6', 'Ana 21955554444'], // sem telefone: fica com o pedido mais recente da Ana que tem telefone
+      ['o7', `${'x'.repeat(13)} 99998888`]
+    ]);
+    expect(db.prepare('SELECT id, item, quantity, total_cents, due_date, production_status, payment_status, notes, position FROM orders ORDER BY position').all()).toEqual(before);
+    expect(db.prepare("SELECT name FROM pragma_table_info('orders')").all().map((c) => (c as { name: string }).name)).not.toContain('client');
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'orders' AND name NOT LIKE 'sqlite_%' ORDER BY name").all()).toEqual([
+      { name: 'idx_orders_customer' },
+      { name: 'idx_orders_due_date' }
+    ]);
+    db.exec('PRAGMA foreign_keys = ON');
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    expect(() => db.exec("UPDATE orders SET customer_id = 'nao-existe' WHERE id = 'o1'")).toThrow(/FOREIGN KEY/);
+  });
+
+  it('migração 6 em banco sem pedidos só cria a tabela de clientes', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS).migrate(db);
+    expect(db.prepare('SELECT COUNT(*) AS n FROM customers').get()).toEqual({ n: 0 });
   });
 
   it('grava as categorias padrão e cadastra as que já estavam nos lançamentos', () => {

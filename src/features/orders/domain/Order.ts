@@ -13,9 +13,8 @@ import {
 
 export interface OrderProps {
   id: string;
-  client: string;
-  /** WhatsApp opcional da cliente (apenas dígitos ou formatado). */
-  phone: string;
+  /** Cliente do cadastro (agregado Customer, referenciado pelo id). */
+  customerId: string;
   item: string;
   quantity: number;
   total: Money;
@@ -24,6 +23,12 @@ export interface OrderProps {
   status: ProductionStatus;
   payment: PaymentStatus;
   notes: string;
+}
+
+/** Nome e telefone da cliente do pedido, vindos do cadastro de clientes. */
+export interface OrderContact {
+  name: string;
+  phone: string;
 }
 
 /** Resultado da quitação de um pedido: quanto entrou agora no caixa. */
@@ -49,11 +54,8 @@ export class Order {
   get id(): string {
     return this.props.id;
   }
-  get client(): string {
-    return this.props.client;
-  }
-  get phone(): string {
-    return this.props.phone;
+  get customerId(): string {
+    return this.props.customerId;
   }
   get item(): string {
     return this.props.item;
@@ -96,13 +98,13 @@ export class Order {
    * maiúsculas nem acentos. Termos com dígitos também casam com o telefone
    * sem a máscara ("99999" encontra "(11) 99999-8888").
    */
-  matches(term: string): boolean {
+  matches(term: string, contact: OrderContact): boolean {
     const text = normalizeSearchText(term);
     if (!text) return true;
-    const { client, phone, item, notes } = this.props;
-    if ([client, phone, item, notes].some((field) => normalizeSearchText(field).includes(text))) return true;
+    const { item, notes } = this.props;
+    if ([contact.name, contact.phone, item, notes].some((field) => normalizeSearchText(field).includes(text))) return true;
     const digits = digitsOnly(term);
-    return digits.length >= MIN_PHONE_SEARCH_DIGITS && digitsOnly(phone).includes(digits);
+    return digits.length >= MIN_PHONE_SEARCH_DIGITS && digitsOnly(contact.phone).includes(digits);
   }
 
   isUrgent(today: LocalDate): boolean {
@@ -127,13 +129,13 @@ export class Order {
   }
 
   /** Quita o pedido e devolve o valor que entrou agora, para lançar no caixa. */
-  markAsPaid(): PaymentReceipt {
+  markAsPaid(clientName: string): PaymentReceipt {
     if (this.props.payment === 'Pago Total') throw new DomainError('Este pedido já está quitado.');
     const amountReceived = this.pendingAmount();
     this.props.payment = 'Pago Total';
     return {
       amountReceived,
-      description: `Pedido: ${this.props.client} (${this.props.quantity}x ${this.props.item})`
+      description: `Pedido: ${clientName} (${this.props.quantity}x ${this.props.item})`
     };
   }
 
@@ -144,8 +146,7 @@ export class Order {
   private static normalize(props: OrderProps): OrderProps {
     return {
       ...props,
-      client: String(props.client ?? '').trim(),
-      phone: String(props.phone ?? '').trim(),
+      customerId: String(props.customerId ?? '').trim(),
       item: String(props.item ?? '').trim(),
       notes: String(props.notes ?? '').trim()
     };
@@ -153,7 +154,7 @@ export class Order {
 
   private static validate(p: OrderProps): void {
     assertDomain(p.id, 'Pedido sem identificador.');
-    assertDomain(p.client.length > 0, 'Informe o nome da cliente.');
+    assertDomain(p.customerId.length > 0, 'Escolha a cliente do pedido ou cadastre uma nova.');
     assertDomain(p.item.length > 0, 'Informe o produto ou a descrição do pedido.');
     assertDomain(Number.isInteger(p.quantity) && p.quantity >= 1, 'A quantidade deve ser um número inteiro maior que zero.');
     assertDomain(!p.total.isNegative(), 'O valor total não pode ser negativo.');

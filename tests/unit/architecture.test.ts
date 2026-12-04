@@ -67,6 +67,12 @@ describe('Arquitetura hexagonal', () => {
     expect(crossing).toEqual([]);
   });
 
+  it('Clientes não depende de Pedidos (Pedidos usa Clientes; os contadores vêm por uma porta)', () => {
+    const customers = all.filter((f) => layerOf(f)[0] === 'features' && layerOf(f)[1] === 'customers');
+    expect(customers.length).toBeGreaterThan(0);
+    expect(violations(customers, /(features\/|\.\.\/)orders\//)).toEqual([]);
+  });
+
   it('cada feature segue a organização feature-first', () => {
     for (const feature of readdirSync(join(ROOT, 'features'))) {
       const layers = readdirSync(join(ROOT, 'features', feature));

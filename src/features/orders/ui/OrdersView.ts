@@ -134,6 +134,10 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 /** Tela 2: Fila de Pedidos & Prazos. */
 export class OrdersView {
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  /** "Ver pedidos" da aba Clientes: filtra pelo cadastro, não pelo nome digitado. */
+  private customerFilter: { id: string; name: string } | null = null;
+  /** Só a renderização mais recente desenha (as respostas do processo principal podem chegar fora de ordem). */
+  private renderRequest = 0;
 
   constructor(private readonly modal: OrderModal) {}
 
@@ -147,6 +151,10 @@ export class OrdersView {
       this.searchTimer = setTimeout(() => void this.render(), SEARCH_DELAY_MS);
     });
     byId('orders-clear-filters').addEventListener('click', () => void this.clearFilters());
+    byId('orders-customer-filter-clear').addEventListener('click', () => {
+      this.customerFilter = null;
+      void this.render();
+    });
 
     const list = byId('orders-list');
     delegate(list, 'click', '[data-order-action]', (btn) => {
@@ -167,8 +175,9 @@ export class OrdersView {
 
   async render(): Promise<void> {
     const filter = this.currentFilter();
+    const request = ++this.renderRequest;
     const [summary, orders] = await Promise.all([attempt(() => api.orders.summary()), attempt(() => api.orders.list(filter))]);
-    if (!summary || !orders) return;
+    if (!summary || !orders || request !== this.renderRequest) return;
 
     byId('stat-orders-open').textContent = String(summary.openCount);
     byId('badge-pedidos-abertos').textContent = String(summary.openCount);
@@ -194,29 +203,35 @@ export class OrdersView {
 
     const container = byId('orders-list');
     if (orders.length === 0) {
-      container.innerHTML = filter.search
+      container.innerHTML = filter.search || filter.customerId
         ? `
         <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-          <p class="text-slate-600 font-semibold">Nenhum pedido com “${escapeHtml(filter.search)}”.</p>
+          <p class="text-slate-600 font-semibold">${filter.search ? `Nenhum pedido com “${escapeHtml(filter.search)}”.` : 'Nenhum pedido desta cliente com esses filtros.'}</p>
           <p class="text-xs text-slate-400 mt-1">A busca olha o nome e o telefone da cliente, o produto e as observações.</p>
-          <button type="button" data-action="clear-order-search" class="mt-3 text-xs text-indigo-600 font-semibold hover:underline">Limpar busca</button>
+          <button type="button" data-action="clear-order-search" class="mt-3 text-xs text-indigo-600 font-semibold hover:underline">Limpar busca e filtros</button>
         </div>`
         : `
         <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
           <p class="text-slate-600 font-semibold">Nenhum pedido encontrado com esses filtros.</p>
           <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo Pedido / Orçamento" para registrar uma encomenda.</p>
         </div>`;
-      container.querySelector('[data-action="clear-order-search"]')?.addEventListener('click', () => {
-        setInputValue('order-search', '');
-        void this.render();
-      });
+      container.querySelector('[data-action="clear-order-search"]')?.addEventListener('click', () => void this.clearFilters());
       return;
     }
     container.innerHTML = orders.map(orderCard).join('');
   }
 
+  /** Mostra todos os pedidos da cliente, inclusive os entregues (os outros filtros são limpos). */
+  showCustomer(customer: { id: string; name: string }): void {
+    this.customerFilter = { id: customer.id, name: customer.name };
+    setInputValue('order-search', '');
+    setInputValue('filter-order-status', 'Todos');
+    setInputValue('filter-order-payment', 'Todos');
+  }
+
   private currentFilter(): OrderFilter {
     return {
+      customerId: this.customerFilter?.id,
       status: inputValue('filter-order-status') as OrderFilter['status'],
       payment: inputValue('filter-order-payment') as OrderFilter['payment'],
       search: inputValue('order-search').trim(),
@@ -232,12 +247,15 @@ export class OrdersView {
     const sort = filter.sort ?? DEFAULT_SORT;
     parts.push(SORT_INFO[sort] ?? SORT_INFO[DEFAULT_SORT]);
     byId('orders-result-info').textContent = parts.join(' · ');
+    byId('orders-customer-filter').classList.toggle('hidden', !this.customerFilter);
+    byId('orders-customer-filter-name').textContent = this.customerFilter ? `Cliente: ${this.customerFilter.name}` : '';
 
-    const customized = !!filter.search || filter.status !== 'Todos' || filter.payment !== 'Todos' || sort !== DEFAULT_SORT;
+    const customized = !!this.customerFilter || !!filter.search || filter.status !== 'Todos' || filter.payment !== 'Todos' || sort !== DEFAULT_SORT;
     byId('orders-clear-filters').classList.toggle('hidden', !customized);
   }
 
   private async clearFilters(): Promise<void> {
+    this.customerFilter = null;
     setInputValue('order-search', '');
     setInputValue('filter-order-status', 'Todos');
     setInputValue('filter-order-payment', 'Todos');

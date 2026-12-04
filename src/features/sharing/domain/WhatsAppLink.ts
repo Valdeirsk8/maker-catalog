@@ -1,3 +1,5 @@
+import { PhoneNumber } from '@shared/domain/PhoneNumber';
+
 /**
  * Link de conversa do WhatsApp com texto pré-preenchido.
  * Telefones com 10+ dígitos recebem o DDI 55 (Brasil) quando ausente.
@@ -5,10 +7,10 @@
 export function buildWhatsAppUrl(text: string, phone = ''): string {
   const cleanText = String(text ?? '').replace(/\uFFFD/g, '');
   const encoded = encodeURIComponent(cleanText);
-  const digits = String(phone ?? '').replace(/\D/g, '');
-  if (digits.length >= 10) {
-    const fullPhone = digits.startsWith('55') ? digits : `55${digits}`;
-    return `https://api.whatsapp.com/send?phone=${fullPhone}&text=${encoded}`;
+  // Número nacional (sem o 55): um DDD 55 (RS) com 10 ou 11 dígitos não é confundido com o código do país.
+  const national = PhoneNumber.key(phone);
+  if (national.length >= 10) {
+    return `https://api.whatsapp.com/send?phone=55${national}&text=${encoded}`;
   }
   return `https://api.whatsapp.com/send?text=${encoded}`;
 }

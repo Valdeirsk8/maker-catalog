@@ -7,8 +7,7 @@ import { OrderMessages } from './OrderMessages';
 const today = LocalDate.parse('2026-12-02');
 const props = (over: Partial<OrderProps> = {}): OrderProps => ({
   id: 'o1',
-  client: 'Camila Andrade',
-  phone: '11988887777',
+  customerId: 'cli_1',
   item: 'Kit de Colorir',
   quantity: 2,
   total: Money.fromReais(76),
@@ -35,15 +34,15 @@ describe('Order', () => {
 
   it('ao quitar devolve apenas o restante recebido agora', () => {
     const order = Order.create(props());
-    const receipt = order.markAsPaid();
+    const receipt = order.markAsPaid('Camila Andrade');
     expect(receipt.amountReceived.cents).toBe(3800);
     expect(receipt.description).toBe('Pedido: Camila Andrade (2x Kit de Colorir)');
     expect(order.payment).toBe('Pago Total');
-    expect(() => order.markAsPaid()).toThrow('já está quitado');
+    expect(() => order.markAsPaid('Camila Andrade')).toThrow('já está quitado');
   });
 
   it.each([
-    [{ client: ' ' }, 'Informe o nome da cliente.'],
+    [{ customerId: ' ' }, 'Escolha a cliente do pedido'],
     [{ item: '' }, 'Informe o produto'],
     [{ quantity: 0 }, 'quantidade'],
     [{ quantity: 1.5 }, 'quantidade'],
@@ -55,12 +54,12 @@ describe('Order', () => {
   });
 
   it('gera mensagem de cobrança com valor pendente ou quitado', () => {
-    const pending = OrderMessages.statusUpdate(Order.create(props())).replace(/\u00a0/g, ' ');
+    const pending = OrderMessages.statusUpdate(Order.create(props()), 'Camila Andrade').replace(/\u00a0/g, ' ');
     expect(pending).toContain('Olá *Camila Andrade*!');
     expect(pending).toContain('*Previsão/Prazo:* 02/12/2026');
     expect(pending).toContain('*Valor pendente:* R$ 38,00 (Sinal 50% Pago)');
 
-    const paid = OrderMessages.statusUpdate(Order.create(props({ payment: 'Pago Total' }))).replace(/\u00a0/g, ' ');
+    const paid = OrderMessages.statusUpdate(Order.create(props({ payment: 'Pago Total' })), 'Camila Andrade').replace(/\u00a0/g, ' ');
     expect(paid).toContain('*Pagamento:* Quitado (R$ 76,00)');
   });
 });
@@ -74,19 +73,21 @@ describe('Order: prazo "A Definir" e busca', () => {
   });
 
   it('a mensagem mostra "A Definir" no lugar da data', () => {
-    expect(OrderMessages.statusUpdate(Order.create(props({ dueDate: null })))).toContain('*Previsão/Prazo:* A Definir');
-    expect(OrderMessages.statusUpdate(Order.create(props()))).toContain('*Previsão/Prazo:* 02/12/2026');
+    expect(OrderMessages.statusUpdate(Order.create(props({ dueDate: null })), 'Camila Andrade')).toContain('*Previsão/Prazo:* A Definir');
+    expect(OrderMessages.statusUpdate(Order.create(props()), 'Camila Andrade')).toContain('*Previsão/Prazo:* 02/12/2026');
   });
 
   it('busca ignora maiúsculas, acentos e a máscara do telefone', () => {
-    const order = Order.create(props({ client: 'Camila Andrade', phone: '(11) 98888-7777', item: 'Kit de Colorir', notes: 'Tema Dinossauros' }));
-    expect(order.matches('')).toBe(true);
-    expect(order.matches('  camila  ')).toBe(true);
-    expect(order.matches('COLORIR')).toBe(true);
-    expect(order.matches('dinossáuros')).toBe(true);
-    expect(order.matches('98888')).toBe(true);
-    expect(order.matches('11988887777')).toBe(true);
-    expect(order.matches('12345')).toBe(false);
-    expect(order.matches('unicórnio')).toBe(false);
+    const contact = { name: 'Camila Andrade', phone: '11988887777' };
+    const order = Order.create(props({ item: 'Kit de Colorir', notes: 'Tema Dinossauros' }));
+    const matches = (term: string) => order.matches(term, contact);
+    expect(matches('')).toBe(true);
+    expect(matches('  camila  ')).toBe(true);
+    expect(matches('COLORIR')).toBe(true);
+    expect(matches('dinossáuros')).toBe(true);
+    expect(matches('98888')).toBe(true);
+    expect(matches('11988887777')).toBe(true);
+    expect(matches('12345')).toBe(false);
+    expect(matches('unicórnio')).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import type { IpcMain } from 'electron';
 import { registerIpcService } from '@shared/infrastructure/ipc/registerIpcService';
 import { CATALOG_FEATURE, CATALOG_METHODS } from '@features/catalog/application/CatalogService';
+import { CUSTOMERS_FEATURE, CUSTOMERS_METHODS } from '@features/customers/application/CustomersService';
 import { ORDERS_FEATURE, ORDERS_METHODS } from '@features/orders/application/OrdersService';
 import { CASHFLOW_FEATURE, CASHFLOW_METHODS } from '@features/cashflow/application/CashFlowService';
 import { PRICING_FEATURE, PRICING_METHODS } from '@features/pricing/application/PricingService';
@@ -13,6 +14,7 @@ import type { Application } from './composition';
 /** Publica a porta de entrada de cada feature como canais IPC. */
 export function registerIpc(ipcMain: IpcMain, app: Application): void {
   registerIpcService(ipcMain, CATALOG_FEATURE, CATALOG_METHODS, app.catalog);
+  registerIpcService(ipcMain, CUSTOMERS_FEATURE, CUSTOMERS_METHODS, app.customers);
   registerIpcService(ipcMain, ORDERS_FEATURE, ORDERS_METHODS, app.orders);
   registerIpcService(ipcMain, CASHFLOW_FEATURE, CASHFLOW_METHODS, app.cashflow);
   registerIpcService(ipcMain, PRICING_FEATURE, PRICING_METHODS, app.pricing);

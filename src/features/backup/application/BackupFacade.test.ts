@@ -113,12 +113,14 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 5, isDemo: false, categories: [], productCategories: [] });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 6, isDemo: false, categories: [], productCategories: [] });
+    expect(exported.customers).toEqual([{ id: expect.any(String), name: 'Camila', phone: '11988887777', address: '' }]);
     expect(exported.products).toEqual([
       legacyBackup.products[0],
       { ...legacyBackup.products[1], price: 12.5 }
     ]);
-    expect(exported.orders).toEqual(legacyBackup.orders);
+    // Os pedidos levam a cliente do cadastro e continuam com nome e telefone (leitura humana e versões antigas).
+    expect(exported.orders).toEqual(legacyBackup.orders.map((o) => ({ ...o, customerId: exported.customers[0].id })));
     expect(exported.transactions).toEqual(legacyBackup.transactions);
 
     const fresh = setup().app;
@@ -202,5 +204,73 @@ describe('Backup', () => {
     expect(() => app.backup.importFromJson(JSON.stringify({ ...legacyBackup, productCategories: [{ name: '' }] }))).toThrow(
       'Categoria de produto 1'
     );
+  });
+
+  describe('clientes (versão 6)', () => {
+    const NL = String.fromCharCode(10);
+    const order = (id: string, client: string, phone: string) => ({ ...legacyBackup.orders[0], id, client, phone });
+
+    it('backup antigo sem clientes: cria as clientes pela regra da migração', () => {
+      const old = {
+        ...legacyBackup,
+        orders: [order('o3', 'Camila', ''), order('o2', 'camíla', '(11) 98888-7777'), order('o1', 'Rafael', '11977776666')]
+      };
+      app.backup.importFromJson(JSON.stringify(old));
+      expect(app.customers.list().map((c) => [c.name, c.phone, c.orderCount])).toEqual([
+        ['camíla', '11988887777', 2],
+        ['Rafael', '11977776666', 1]
+      ]);
+      const camila = app.customers.list()[0]!;
+      expect(app.orders.list({ customerId: camila.id }).map((o) => o.id).sort()).toEqual(['o2', 'o3']);
+    });
+
+    it('exporta e reimporta as clientes, com endereço e ordem de cadastro', async () => {
+      const ana = app.customers.save({ name: 'Ana', phone: '11999998888', address: 'Rua A, 1' + NL + 'Apto 2' });
+      app.customers.save({ name: 'Bia', phone: '', address: '' });
+      app.orders.save({ customerId: ana.id, item: 'Vaso', quantity: 1, totalCents: 4500, dueDate: null, status: 'Orçamento', payment: 'Pendente', notes: '' });
+
+      await app.backup.exportToFile();
+      const content = ctx.saved.at(-1)!.content;
+      const doc = JSON.parse(content);
+      expect(doc.customers).toEqual([
+        { id: ana.id, name: 'Ana', phone: '11999998888', address: 'Rua A, 1' + NL + 'Apto 2' },
+        { id: expect.any(String), name: 'Bia', phone: '', address: '' }
+      ]);
+      expect(doc.orders[0]).toMatchObject({ customerId: ana.id, client: 'Ana', phone: '11999998888' });
+
+      const fresh = setup().app;
+      fresh.backup.importFromJson(content);
+      expect(fresh.customers.list()).toEqual(app.customers.list());
+      expect(fresh.orders.list()).toEqual(app.orders.list());
+    });
+
+    it('importa clientes com dados antigos fora do padrão sem falhar', () => {
+      const doc = {
+        ...legacyBackup,
+        version: 6,
+        customers: [{ id: 'c1', name: 'x'.repeat(90), phone: '9999-8888', address: '' }],
+        orders: [{ ...order('o1', 'x', ''), customerId: 'c1' }]
+      };
+      app.backup.importFromJson(JSON.stringify(doc));
+      expect(app.customers.list()).toEqual([expect.objectContaining({ id: 'c1', phone: '99998888', phoneFormatted: '99998888', orderCount: 1 })]);
+    });
+
+    it('pedido apontando para cliente que não veio no arquivo ganha cliente pelo nome', () => {
+      const doc = { ...legacyBackup, version: 6, customers: [], orders: [{ ...order('o1', 'Camila', '11988887777'), customerId: 'sumiu' }] };
+      app.backup.importFromJson(JSON.stringify(doc));
+      expect(app.orders.list()[0]).toMatchObject({ client: 'Camila', phone: '11988887777' });
+    });
+
+    it('os exemplos têm clientes, e "Limpar Exemplos" apaga as clientes', () => {
+      app.backup.seedDemoOnFirstRun();
+      expect(app.customers.list().map((c) => [c.name, c.orderCount])).toEqual([
+        ['Camila Andrade', 1],
+        ['Juliana Mendes', 1],
+        ['Rafael Costa', 1]
+      ]);
+      expect(app.orders.list().map((o) => o.client).sort()).toEqual(['Camila Andrade', 'Juliana Mendes', 'Rafael Costa']);
+      app.backup.clearDemoData();
+      expect(app.customers.list()).toEqual([]);
+    });
   });
 });

@@ -15,6 +15,10 @@ import { CashCategoriesModal } from '@features/cashflow/ui/CashCategoriesModal';
 import { CashFlowView } from '@features/cashflow/ui/CashFlowView';
 import { CatalogCategoriesModal } from '@features/catalog/ui/CatalogCategoriesModal';
 import { CatalogView } from '@features/catalog/ui/CatalogView';
+import { CustomerModal } from '@features/customers/ui/CustomerModal';
+import { CustomersView } from '@features/customers/ui/CustomersView';
+import { avatarClass, initials } from '@features/customers/ui/customerStyle';
+import { watchPhoneOwner } from '@features/customers/ui/phoneWarning';
 import { ProductModal } from '@features/catalog/ui/ProductModal';
 import { OrderModal } from '@features/orders/ui/OrderModal';
 import { OrdersView } from '@features/orders/ui/OrdersView';
@@ -24,13 +28,25 @@ import { UpdateBanner } from '@features/updates/ui/UpdateBanner';
 /** Composição da interface: cria as telas de cada feature e conecta as interações entre elas. */
 function bootstrap(): void {
   const renderAll = async () => {
-    await Promise.all([catalog.render(), orders.render(), cashflow.render(), backup.refresh()]);
+    await Promise.all([catalog.render(), orders.render(), customers.render(), cashflow.render(), backup.refresh()]);
   };
 
   const productModal = new ProductModal(() => void renderAll());
   const catalog = new CatalogView(productModal);
-  const orderModal = new OrderModal(() => void renderAll());
+  const customerModal = new CustomerModal(() => void renderAll());
+  const orderModal = new OrderModal(() => void renderAll(), {
+    editCustomer: (id) => customerModal.open(id),
+    avatar: (name) => ({ initials: initials(name), className: avatarClass(name) }),
+    watchPhoneOwner: (input, warning) => watchPhoneOwner(input, warning)
+  });
   const orders = new OrdersView(orderModal);
+  const customers = new CustomersView(customerModal, {
+    newOrderFor: (customerId) => void orderModal.open(null, { customerId }),
+    showOrdersOf: (customer) => {
+      orders.showCustomer(customer); // filtro antes de abrir a aba, que renderiza a Fila
+      switchTab('pedidos');
+    }
+  });
   const cashflow = new CashFlowView();
   const pricing = new PricingView((draft) => {
     switchTab('catalogo');
@@ -45,10 +61,11 @@ function bootstrap(): void {
   initConfirmDialog();
   initTabs();
   initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
-  [productModal, catalog, productCategories, orderModal, orders, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
+  [productModal, catalog, productCategories, customerModal, orderModal, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());
+  onTabActivated('clientes', () => void customers.render());
   onTabActivated('caixa', () => void cashflow.render());
   onTabActivated('calculadora', () => void pricing.calculate());
   onDataChanged(renderAll);

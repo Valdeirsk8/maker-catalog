@@ -1,6 +1,8 @@
 import type { Clock } from '@shared/application/Clock';
 import { DomainError } from '@shared/domain/DomainError';
+import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import type { OrderRepository } from '../../domain/OrderRepository';
+import { OrderContacts } from '../OrderContacts';
 import type { MarkAsPaidResultDTO } from '../OrdersService';
 import { toOrderDTO } from '../orderMapper';
 
@@ -11,16 +13,18 @@ import { toOrderDTO } from '../orderMapper';
 export class MarkOrderAsPaid {
   constructor(
     private readonly orders: OrderRepository,
+    private readonly customers: CustomerRepository,
     private readonly clock: Clock
   ) {}
 
   execute(id: string): MarkAsPaidResultDTO {
     const order = this.orders.findById(id);
     if (!order) throw new DomainError('Pedido não encontrado.');
-    const receipt = order.markAsPaid();
+    const contact = OrderContacts.of(this.customers, order).contactOf(order);
+    const receipt = order.markAsPaid(contact.name);
     this.orders.save(order);
     return {
-      order: toOrderDTO(order, this.clock.today()),
+      order: toOrderDTO(order, this.clock.today(), contact),
       receivedCents: receipt.amountReceived.cents,
       cashDescription: receipt.description
     };

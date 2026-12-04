@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
-import { FixedClock, SequentialIdGenerator } from '@shared/testing/doubles';
+import { FixedClock, ImmediateUnitOfWork, SequentialIdGenerator } from '@shared/testing/doubles';
+import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
+import { InMemoryCustomerRepository } from '@features/customers/infrastructure/InMemoryCustomerRepository';
+import { SqliteCustomerRepository } from '@features/customers/infrastructure/SqliteCustomerRepository';
 import type { OrderRepository } from '../domain/OrderRepository';
 import { InMemoryOrderRepository } from '../infrastructure/InMemoryOrderRepository';
 import { SqliteOrderRepository } from '../infrastructure/SqliteOrderRepository';
@@ -8,9 +12,10 @@ import { OrdersFacade } from './OrdersFacade';
 import type { SaveOrderInput } from './OrdersService';
 import type { OrderSort } from '../domain/OrderSorting';
 
-const input = (over: Partial<SaveOrderInput> = {}): SaveOrderInput => ({
-  client: 'Rafael Costa',
-  phone: '11977776666',
+/** Pedido com cliente nova (cada chamada cadastra uma cliente com este nome e telefone). */
+type TestInput = Partial<SaveOrderInput> & { client?: string; phone?: string };
+const input = ({ client = 'Rafael Costa', phone = '11977776666', ...over }: TestInput = {}): SaveOrderInput => ({
+  newCustomer: { name: client, phone, address: '' },
   item: 'Chaveiro Nome',
   quantity: 10,
   totalCents: 10000,
@@ -21,14 +26,28 @@ const input = (over: Partial<SaveOrderInput> = {}): SaveOrderInput => ({
   ...over
 });
 
-describe.each<[string, () => OrderRepository]>([
-  ['em memória', () => new InMemoryOrderRepository()],
-  ['SQLite', () => new SqliteOrderRepository(SqliteDatabase.open(':memory:'))]
-])('OrdersFacade (%s)', (_name, makeRepo) => {
+interface Repos {
+  orders: OrderRepository;
+  customers: CustomerRepository;
+  uow: UnitOfWork;
+}
+
+const inMemory = (): Repos => ({ orders: new InMemoryOrderRepository(), customers: new InMemoryCustomerRepository(), uow: new ImmediateUnitOfWork() });
+const sqlite = (): Repos => {
+  const db = SqliteDatabase.open(':memory:');
+  return { orders: new SqliteOrderRepository(db), customers: new SqliteCustomerRepository(db), uow: db };
+};
+
+describe.each<[string, () => Repos]>([
+  ['em memória', inMemory],
+  ['SQLite', sqlite]
+])('OrdersFacade (%s)', (_name, makeRepos) => {
   let orders: OrdersFacade;
+  let repos: Repos;
 
   beforeEach(() => {
-    orders = new OrdersFacade(makeRepo(), new SequentialIdGenerator('ord'), new FixedClock('2026-12-02'));
+    repos = makeRepos();
+    orders = new OrdersFacade(repos.orders, repos.customers, new SequentialIdGenerator('ord'), new FixedClock('2026-12-02'), repos.uow);
   });
 
   it('ordena a fila pelo prazo mais próximo', () => {

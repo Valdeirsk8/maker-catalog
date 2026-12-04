@@ -6,6 +6,8 @@ import { CatalogCategory } from '@features/catalog/domain/CatalogCategory';
 import { Product } from '@features/catalog/domain/Product';
 import { CashCategory } from '@features/cashflow/domain/CashCategory';
 import { CashTransaction } from '@features/cashflow/domain/CashTransaction';
+import { Customer } from '@features/customers/domain/Customer';
+import { groupLegacyCustomers } from '@features/customers/domain/LegacyCustomers';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
 import { Order } from '@features/orders/domain/Order';
 import type { PaymentStatus, ProductionStatus } from '@features/orders/domain/OrderStatus';
@@ -14,6 +16,8 @@ import { BACKUP_APP_ID, BACKUP_VERSION, type BackupDocument } from '../domain/Ba
 export interface BackupContents {
   isDemo: boolean;
   products: Product[];
+  /** Clientes, na ordem de cadastro (a mais antiga primeiro). */
+  customers: Customer[];
   orders: Order[];
   transactions: CashTransaction[];
   /** Categorias financeiras. `undefined` (backup antigo) mantém as atuais. */
@@ -52,13 +56,18 @@ export class BackupTranslator {
     }
     if (
       (doc.categories !== undefined && !Array.isArray(doc.categories)) ||
-      (doc.productCategories !== undefined && !Array.isArray(doc.productCategories))
+      (doc.productCategories !== undefined && !Array.isArray(doc.productCategories)) ||
+      (doc.customers !== undefined && !Array.isArray(doc.customers))
     ) {
       throw new DomainError('Arquivo de backup inválido.');
     }
 
+    const rawOrders = doc.orders as Raw[];
+    const { customers, customerOfOrder } = this.parseCustomers(doc.customers as Raw[] | undefined, rawOrders);
+
     return {
       isDemo: doc.isDemo === true,
+      customers,
       products: (doc.products as Raw[]).map((p, i) =>
         this.guard(`Produto ${i + 1}`, () =>
           Product.create({
@@ -72,12 +81,11 @@ export class BackupTranslator {
           })
         )
       ),
-      orders: (doc.orders as Raw[]).map((o, i) =>
+      orders: rawOrders.map((o, i) =>
         this.guard(`Pedido ${i + 1}`, () =>
           Order.create({
             id: str(o.id) || this.ids.next(),
-            client: str(o.client),
-            phone: str(o.phone),
+            customerId: customerOfOrder[i]!,
             item: str(o.item),
             quantity: Math.trunc(num(o.qty)) || 1,
             total: reais(o.total),
@@ -115,7 +123,36 @@ export class BackupTranslator {
     };
   }
 
+  /**
+   * Clientes do backup, lidas com `restore` (tolerante como a migração 6: dado antigo
+   * fora do padrão não impede a importação). Pedidos sem cliente válida (backup
+   * anterior à versão 6) ganham clientes pela mesma regra da migração.
+   */
+  private parseCustomers(raw: Raw[] | undefined, orders: Raw[]): { customers: Customer[]; customerOfOrder: string[] } {
+    const customers = (raw ?? []).map((c) =>
+      Customer.restore({
+        id: str(c.id) || this.ids.next(),
+        name: str(c.name).trim() || 'Cliente sem nome',
+        phone: str(c.phone),
+        address: str(c.address)
+      })
+    );
+    const known = new Set(customers.map((c) => c.id));
+    const customerOfOrder: string[] = orders.map((o) => (known.has(str(o.customerId)) ? str(o.customerId) : ''));
+
+    const orphans = orders.map((o, i) => ({ o, i })).filter(({ i }) => !customerOfOrder[i]);
+    if (orphans.length > 0) {
+      const grouping = groupLegacyCustomers(orphans.map(({ o }) => ({ client: str(o.client), phone: str(o.phone) })));
+      const created = grouping.customers.map((c) => Customer.restore({ id: this.ids.next(), name: c.name, phone: c.phone, address: '' }));
+      orphans.forEach(({ i }, k) => (customerOfOrder[i] = created[grouping.customerOf[k]!]!.id));
+      // A regra percorre do pedido mais recente ao mais antigo; o cadastro guarda a mais antiga primeiro.
+      customers.push(...created.reverse());
+    }
+    return { customers, customerOfOrder };
+  }
+
   serialize(contents: BackupContents, exportedAt: string): string {
+    const customers = new Map(contents.customers.map((c) => [c.id, c]));
     const doc: BackupDocument = {
       app: BACKUP_APP_ID,
       version: BACKUP_VERSION,
@@ -130,10 +167,12 @@ export class BackupTranslator {
         desc: p.description,
         internal: p.internalNotes
       })),
+      customers: contents.customers.map((c) => ({ id: c.id, name: c.name, phone: c.phone, address: c.address })),
       orders: contents.orders.map((o) => ({
         id: o.id,
-        client: o.client,
-        phone: o.phone,
+        customerId: o.customerId,
+        client: customers.get(o.customerId)?.name ?? '',
+        phone: customers.get(o.customerId)?.phone ?? '',
         item: o.item,
         qty: o.quantity,
         total: o.total.reais,

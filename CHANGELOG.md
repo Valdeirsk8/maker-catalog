@@ -2,6 +2,23 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Cadastro de clientes** ([#3](https://github.com/Valdeirsk8/maker-catalog/issues/3)): nova aba **Clientes**, com nome, WhatsApp e endereço (opcional). Busque por nome, telefone ou endereço e ordene por nome ou pelo pedido mais recente. Cada card mostra o telefone formatado, o endereço com o botão **Copiar** e quantos pedidos a cliente tem. Os botões **WhatsApp**, **+ Pedido** e **Ver pedidos** levam direto à conversa, a um pedido novo e à Fila filtrada por ela.
+- No pedido, o campo **Cliente** busca no cadastro por nome ou telefone. Uma cliente nova pode ser cadastrada ali mesmo, com WhatsApp e endereço. Com a cliente escolhida, **Editar** abre o cadastro dela por cima do pedido.
+- Telefone já cadastrado para outra cliente gera um aviso, sem impedir o cadastro.
+
+### Alterado
+- O pedido passa a apontar para a cliente do cadastro. Corrigir o telefone da cliente corrige o WhatsApp de todos os pedidos dela.
+- Migração 6 do banco: cria as clientes a partir dos pedidos que já existem. Nomes iguais (sem diferenciar maiúsculas e acentos) viram uma cliente só; o mesmo nome com telefones diferentes vira uma cliente por telefone. A cópia de segurança é feita antes, como sempre.
+- O backup (`.json`) passa para o formato versão 6, com as clientes. Um backup antigo, sem clientes, gera as clientes pela mesma regra da migração.
+- A aba "Calculadora Rápida de Preço" passou a se chamar só **Calculadora**, para as cinco abas caberem na tela.
+- Uma cliente pode ser excluída só se não tiver pedidos.
+
+### Corrigido
+- O botão do WhatsApp com telefone de DDD 55 (Rio Grande do Sul) abria a conversa sem o código do país.
+
 ## [1.5.0] - 2026-12-03
 
 ### Adicionado

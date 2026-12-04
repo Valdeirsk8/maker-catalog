@@ -7,6 +7,7 @@ src/
 ├── features/
 │   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, textos de venda)
 │   ├── orders/      Fila de Pedidos & Prazos (prazos, pagamentos, cobrança)
+│   ├── customers/   Clientes (nome, WhatsApp, endereço); não depende de orders: os contadores de pedidos vêm pela porta CustomerOrdersReader
 │   ├── cashflow/    Fluxo de Caixa (lançamentos, categorias, balanço, reserva de 10%)
 │   ├── pricing/     Calculadora Rápida de Preço
 │   ├── sharing/     WhatsApp, área de transferência e card promocional
@@ -18,10 +19,10 @@ src/
 │       ├── infrastructure/  Adaptadores de saída: SQLite, Electron (diálogos, clipboard, shell)
 │       └── ui/              Adaptador de entrada visual (tela no processo de renderização)
 ├── shared/          Shared kernel
-│   ├── domain/          Money (centavos), LocalDate (fuso local), DomainError
+│   ├── domain/          Money (centavos), LocalDate (fuso local), PhoneNumber, SearchText, DomainError
 │   ├── application/     Portas transversais: Clock, IdGenerator, UnitOfWork, Logger, Scheduler
 │   ├── infrastructure/  SqliteDatabase + Migrator + migrações, adaptador IPC, log, relógio e UUID
-│   ├── ui/              Toast, modal de confirmação, abas, formatação, ponte `api`
+│   ├── ui/              Toast, modal de confirmação, abas, combobox, formatação, ponte `api`
 │   └── testing/         Dublês de teste (relógio fixo, ids sequenciais)
 ├── main/            Processo principal do Electron: raiz de composição, registro IPC e menu do botão direito (corretor pt-BR)
 ├── preload/         Ponte segura (contextBridge) com os clientes IPC tipados

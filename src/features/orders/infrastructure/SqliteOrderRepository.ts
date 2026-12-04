@@ -7,8 +7,7 @@ import type { PaymentStatus, ProductionStatus } from '../domain/OrderStatus';
 
 interface OrderRow {
   id: string;
-  client: string;
-  phone: string;
+  customer_id: string;
   item: string;
   quantity: number;
   total_cents: number;
@@ -33,13 +32,13 @@ export class SqliteOrderRepository implements OrderRepository {
   save(order: Order): void {
     const o = order.toProps();
     this.db.execute(
-      `INSERT INTO orders (id, client, phone, item, quantity, total_cents, due_date, production_status, payment_status, notes, position)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM orders))
+      `INSERT INTO orders (id, customer_id, item, quantity, total_cents, due_date, production_status, payment_status, notes, position)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM orders))
        ON CONFLICT (id) DO UPDATE SET
-         client = excluded.client, phone = excluded.phone, item = excluded.item, quantity = excluded.quantity,
+         customer_id = excluded.customer_id, item = excluded.item, quantity = excluded.quantity,
          total_cents = excluded.total_cents, due_date = excluded.due_date,
          production_status = excluded.production_status, payment_status = excluded.payment_status, notes = excluded.notes`,
-      o.id, o.client, o.phone, o.item, o.quantity, o.total.cents, o.dueDate?.iso ?? null, o.status, o.payment, o.notes
+      o.id, o.customerId, o.item, o.quantity, o.total.cents, o.dueDate?.iso ?? null, o.status, o.payment, o.notes
     );
   }
 
@@ -55,8 +54,7 @@ export class SqliteOrderRepository implements OrderRepository {
 function toEntity(row: OrderRow): Order {
   return Order.restore({
     id: row.id,
-    client: row.client,
-    phone: row.phone,
+    customerId: row.customer_id,
     item: row.item,
     quantity: row.quantity,
     total: Money.fromCents(row.total_cents),

@@ -3,7 +3,10 @@ import type { DueState, PaymentStatus, ProductionStatus } from '../domain/OrderS
 
 export interface OrderDTO {
   id: string;
+  customerId: string;
+  /** Nome da cliente, do cadastro. */
   client: string;
+  /** WhatsApp da cliente (só dígitos), do cadastro. */
   phone: string;
   item: string;
   quantity: number;
@@ -17,10 +20,19 @@ export interface OrderDTO {
   pendingCents: number;
 }
 
+/** Cliente cadastrada junto com o pedido ("+ Cadastrar como nova cliente"). */
+export interface NewCustomerInput {
+  name: string;
+  phone: string;
+  address: string;
+}
+
 export interface SaveOrderInput {
   id?: string | null;
-  client: string;
-  phone: string;
+  /** Cliente já cadastrada. Informe esta OU `newCustomer`. */
+  customerId?: string | null;
+  /** Cliente nova, gravada na mesma transação do pedido. */
+  newCustomer?: NewCustomerInput | null;
   item: string;
   quantity: number;
   totalCents: number;
@@ -35,6 +47,8 @@ export interface OrderFilter {
   /** 'Ativos' = tudo que ainda não foi entregue. */
   status?: 'Todos' | 'Ativos' | ProductionStatus;
   payment?: 'Todos' | PaymentStatus;
+  /** Só os pedidos desta cliente ("Ver pedidos" da aba Clientes). */
+  customerId?: string;
   /** Cliente, telefone, produto ou observações (sem diferenciar maiúsculas nem acentos). */
   search?: string;
   /** Padrão: 'due-asc' (entrega mais próxima, entregues no fim). */

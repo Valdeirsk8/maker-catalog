@@ -31,12 +31,18 @@ function compareByDue(direction: 1 | -1) {
 
 const clientCollator = new Intl.Collator('pt-BR', { sensitivity: 'base' });
 
-const COMPARATORS: Record<OrderSort, (a: Ranked, b: Ranked) => number> = {
-  'due-asc': compareByDue(1),
-  'due-desc': compareByDue(-1),
-  recent: (a, b) => a.recency - b.recency,
-  client: (a, b) => clientCollator.compare(a.order.client, b.order.client) || compareByDue(1)(a, b)
-};
+function comparator(sort: OrderSort, clientName: (order: Order) => string): (a: Ranked, b: Ranked) => number {
+  switch (sort) {
+    case 'due-desc':
+      return compareByDue(-1);
+    case 'recent':
+      return (a, b) => a.recency - b.recency;
+    case 'client':
+      return (a, b) => clientCollator.compare(clientName(a.order), clientName(b.order)) || compareByDue(1)(a, b);
+    default:
+      return compareByDue(1);
+  }
+}
 
 /**
  * Ordena a Fila. Recebe os pedidos na ordem do repositório (cadastro mais
@@ -46,9 +52,9 @@ const COMPARATORS: Record<OrderSort, (a: Ranked, b: Ranked) => number> = {
  * "A Definir", por último os entregues (do prazo mais recente ao mais antigo,
  * e os sem data no fim).
  */
-export function sortOrders(orders: readonly Order[], sort: OrderSort = 'due-asc'): Order[] {
+export function sortOrders(orders: readonly Order[], sort: OrderSort, clientName: (order: Order) => string): Order[] {
   return orders
     .map((order, recency) => ({ order, recency }))
-    .sort(COMPARATORS[sort])
+    .sort(comparator(sort, clientName))
     .map((r) => r.order);
 }

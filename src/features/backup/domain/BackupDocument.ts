@@ -15,6 +15,9 @@ export interface BackupProductV1 {
 
 export interface BackupOrderV1 {
   id: string;
+  /** Desde a versão 6: a cliente do cadastro (`customers`). */
+  customerId?: string;
+  /** Nome e telefone da cliente. Desde a versão 6 são cópia do cadastro, para leitura humana e versões antigas. */
   client: string;
   phone: string;
   item: string;
@@ -49,6 +52,15 @@ export interface BackupProductCategoryV4 {
   name: string;
 }
 
+/** Cliente do cadastro (desde a versão 6). */
+export interface BackupCustomerV6 {
+  id: string;
+  name: string;
+  /** Só os dígitos; vazio = sem WhatsApp. */
+  phone: string;
+  address: string;
+}
+
 export interface BackupDocument {
   app?: string;
   version?: number;
@@ -61,7 +73,9 @@ export interface BackupDocument {
   categories?: BackupCategoryV3[];
   /** Desde a versão 4. Ausente em backups antigos: as categorias atuais são mantidas. */
   productCategories?: BackupProductCategoryV4[];
+  /** Desde a versão 6. Ausente em backups antigos: as clientes são criadas a partir dos pedidos. */
+  customers?: BackupCustomerV6[];
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 5;
+export const BACKUP_VERSION = 6;

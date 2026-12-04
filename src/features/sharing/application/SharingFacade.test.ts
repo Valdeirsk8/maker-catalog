@@ -20,6 +20,9 @@ describe('WhatsAppLink', () => {
   it('adiciona DDI 55 e remove formatação do telefone', () => {
     expect(buildWhatsAppUrl('Oi', '(11) 98888-7777')).toBe('https://api.whatsapp.com/send?phone=5511988887777&text=Oi');
     expect(buildWhatsAppUrl('Oi', '5511988887777')).toContain('phone=5511988887777');
+    // DDD 55 (RS): o número já começa com 55, mas ainda precisa do código do país.
+    expect(buildWhatsAppUrl('Oi', '(55) 99999-8888')).toContain('phone=5555999998888');
+    expect(buildWhatsAppUrl('', '11988887777')).toBe('https://api.whatsapp.com/send?phone=5511988887777&text=');
   });
 
   it('abre sem telefone quando ausente ou incompleto, codificando emojis', () => {

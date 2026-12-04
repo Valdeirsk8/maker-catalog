@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { createIpcClient } from '@shared/infrastructure/ipc/createIpcClient';
 import { subscribeIpcEvent } from '@shared/infrastructure/ipc/subscribeIpcEvent';
 import { CATALOG_FEATURE, CATALOG_METHODS, type CatalogService } from '@features/catalog/application/CatalogService';
+import { CUSTOMERS_FEATURE, CUSTOMERS_METHODS, type CustomersService } from '@features/customers/application/CustomersService';
 import { ORDERS_FEATURE, ORDERS_METHODS, type OrdersService } from '@features/orders/application/OrdersService';
 import { CASHFLOW_FEATURE, CASHFLOW_METHODS, type CashFlowService } from '@features/cashflow/application/CashFlowService';
 import { PRICING_FEATURE, PRICING_METHODS, type PricingService } from '@features/pricing/application/PricingService';
@@ -19,6 +20,7 @@ import type { NessadaiaApi } from './api';
 
 const api: NessadaiaApi = {
   catalog: createIpcClient<CatalogService>(ipcRenderer, CATALOG_FEATURE, CATALOG_METHODS),
+  customers: createIpcClient<CustomersService>(ipcRenderer, CUSTOMERS_FEATURE, CUSTOMERS_METHODS),
   orders: createIpcClient<OrdersService>(ipcRenderer, ORDERS_FEATURE, ORDERS_METHODS),
   cashflow: createIpcClient<CashFlowService>(ipcRenderer, CASHFLOW_FEATURE, CASHFLOW_METHODS),
   pricing: createIpcClient<PricingService>(ipcRenderer, PRICING_FEATURE, PRICING_METHODS),
