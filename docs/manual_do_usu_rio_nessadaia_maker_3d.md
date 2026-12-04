@@ -24,7 +24,11 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 * **Importar Backup** (em Configurações): Restaura um arquivo `.json` salvo anteriormente.
   * **Como usar:** Clique no botão, selecione o arquivo de backup e tudo volta exatamente como estava.
   * **Por que importa:** Permite transferir seus dados do computador para o celular (ou vice-versa) em segundos.
-* **Dados do ateliê** (em Configurações): o **WhatsApp do ateliê**, que recebe as respostas das clientes pelos botões do PDF, e a **validade das seleções e orçamentos** (padrão 7 dias). Informe o número com DDD.
+* **Dados do ateliê** (em Configurações): o **WhatsApp do ateliê**, que recebe as respostas das clientes pelos botões do PDF, a **validade das seleções e orçamentos** (padrão 7 dias), o **sinal sugerido** (padrão 50% do total), a **assinatura** que vai no fim das mensagens (opcional) e o **Pix**: tipo e chave, nome do recebedor e cidade.
+  * O nome do recebedor vai **só no Pix** (pode ser o seu nome pessoal, como está no banco); as mensagens e a imagem continuam com "nessadaia Maker 3D". O Pix não aceita acentos nem símbolos: embaixo dos campos aparece como o nome e a cidade vão sair (*Ateliê da Nessa* vira *ATELIE DA NESSA*).
+  * Prefira chave **aleatória, e-mail ou CNPJ**: a chave vai em todas as cobranças, e o app avisa quando é CPF ou celular (dá para salvar assim mesmo). Celular fixo não serve como chave.
+  * **Testar Pix de R$ 0,01** mostra o código e o QR Code de um Pix de 1 centavo para você pagar a si mesma pelo app do banco e conferir que está tudo certo antes de mandar para uma cliente.
+  * Sem chave, tudo funciona sem Pix. A chave fica só no seu computador: o código Pix é montado pelo próprio app, sem internet.
 * **Sobre o app** (em Configurações): Mostra a versão instalada e se há atualização. O app se atualiza sozinho: quando uma versão nova estiver pronta, aparece um aviso no canto da tela.
 * **Corretor ortográfico:** Palavras escritas errado ficam sublinhadas em vermelho nos campos de texto. Clique com o botão direito na palavra para escolher a correção ou adicioná-la ao dicionário. O mesmo menu tem Recortar, Copiar e Colar.
 * **Limpar Exemplos:** Apaga os itens fictícios iniciais. Só aparece enquanto os exemplos existem.
@@ -163,9 +167,15 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
   * **Por que importa:** Evita digitação dupla, mantém um pedido só por cliente mesmo quando ela pede mais coisas, e garante que nenhuma venda paga fique de fora do seu controle financeiro.
   * Um pedido **Entregue** não aceita itens novos: para mudar os itens, volte antes o status da produção (ou crie um pedido novo).
 * **Ver os pedidos de uma cliente:** Na aba **Clientes**, clique em **Ver pedidos**. A Fila mostra todos os pedidos dela, inclusive os entregues, com a etiqueta **Cliente: nome ✕**. Clique no ✕ para voltar a todos.
-* **Botão "Cobrar / Avisar no WhatsApp":**
-  * **Como usar:** Gera uma mensagem educada com os itens do pedido (com o valor de cada um, quando são vários), status atual, data de entrega, total, quanto já foi pago e quanto falta pagar.
-  * **Por que importa:** Profissionaliza o atendimento e facilita a cobrança do restante na entrega sem constrangimento.
+* **Botão "Cobrar / Avisar no WhatsApp" (prévia antes de abrir):**
+  * **Como usar:** O botão abre uma **prévia**, com a cliente em destaque (nome e telefone do cadastro), a **etapa** e a mensagem pronta, que você pode mudar só neste envio. A etapa já vem certa: a do status do pedido, ou **Cobrança** quando o pedido está Pronto ou Entregue e ainda falta receber. Cada etapa tem o seu roteiro, que cumprimenta pelo primeiro nome: **Orçamento** (itens, total, validade e o sinal), **Retomada** (para retomar um orçamento sem resposta, sem pressão), **Aprovado / Na Fila**, **Imprimindo**, **Pronto** (retirada ou entrega e o restante), **Entregue** (agradecimento) e **Cobrança**.
+  * **Pix deste envio:** escolha o valor na hora: **Sinal sugerido** (o % dos Dados do ateliê sobre o total, descontando o que já foi pago), **Restante** (o que falta receber), **Outro valor** (avisa se passar do restante) ou **Sem Pix**. Pedido quitado ou brinde de R$ 0,00 não tem Pix. Mudou o texto e depois trocou a etapa ou o valor? O app pergunta antes de refazer o texto.
+  * **Imagem do orçamento ou da cobrança:** com **Incluir a imagem** marcado, vai junto um resumo bonito com os itens, o total, o prazo, a validade (no orçamento), o já pago e o que falta, o valor do Pix e o QR Code (que dá para desmarcar). A imagem nunca leva observações, endereço nem telefone.
+  * **Como enviar (dois passos, porque o computador copia uma coisa por vez):** 1) **Abrir no WhatsApp**: a imagem é copiada e a conversa da cliente abre com o texto; cole a imagem com **Ctrl+V** e envie. 2) Volte ao app (a prévia continua aberta, com **Copiar Pix** em destaque), clique em **Copiar Pix** e cole numa **mensagem separada**: só o código, para a cliente copiar com um toque no celular. **Copiar texto** e **Copiar imagem** também estão ali.
+  * **Cliente sem WhatsApp no cadastro:** **Abrir no WhatsApp** fica desativado e aparece **Editar cliente** para incluir o número sem sair da prévia; enquanto isso, as cópias funcionam.
+  * **Sem chave Pix cadastrada:** a prévia avisa e o link **Abrir** leva aos Dados do ateliê; ao salvar, a prévia já mostra o Pix.
+  * **Por que importa:** A cliente recebe um orçamento com cara de proposta e paga o valor certo sem perguntar "qual o Pix?" nem digitar centavos. O app só abre a conversa: quem envia é sempre você.
+* **Aviso ao mudar o status:** Ao trocar o status pela troca rápida do cartão, aparece por uns 8 segundos o aviso *Status atualizado para "Pronto". Avisar Camila no WhatsApp?* com o botão **Avisar no WhatsApp**, que abre a prévia na etapa nova (no Pronto, já com o restante no Pix). Ele some sozinho e não atrapalha quem muda vários status seguidos. Não aparece para cliente sem WhatsApp, nem quando o status muda pelo formulário do pedido.
 
 ---
 
@@ -271,7 +281,7 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 ## 💡 Rotina Sugerida (Passo a Passo no Dia a Dia)
 
 1. **Criou uma peça ou kit novo?** Calcule na **Calculadora Rápida** e clique em **Salvar direto no Catálogo** com uma boa foto.
-2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC). Ela não sabe o que quer ("o que tem para o Natal?")? Use **Selecionar → Gerar PDF** (ou **Seleções → Reusar**) e mande 1 PDF em vez de várias fotos; quando ela responder com os números, **Seleções → Criar orçamento**.
+2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC). Ela não sabe o que quer ("o que tem para o Natal?")? Use **Selecionar → Gerar PDF** (ou **Seleções → Reusar**) e mande 1 PDF em vez de várias fotos; quando ela responder com os números, **Seleções → Criar orçamento**. Salve o pedido em *Orçamento* e use **Cobrar / Avisar no WhatsApp** para mandar a imagem do orçamento e o Pix do sinal.
 3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), incluindo os itens (do catálogo ou com descrição livre), o sinal recebido e a data de entrega. Pediu mais uma peça depois? Use **+ Item** no cartão do pedido.
 4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
 5. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.

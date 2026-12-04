@@ -4,6 +4,17 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+### Adicionado
+- **Atendimento guiado no WhatsApp** ([#6](https://github.com/Valdeirsk8/maker-catalog/issues/6)): o botão **Cobrar / Avisar no WhatsApp** abre uma **prévia** antes da conversa, com a cliente em destaque, a etapa e a mensagem pronta (editável só neste envio). São 7 roteiros, um por etapa (**Orçamento**, **Retomada**, **Aprovado / Na Fila**, **Imprimindo**, **Pronto**, **Entregue** e **Cobrança**), que cumprimentam pelo primeiro nome e tratam um item ou vários, nada pago, parcial, quitado e brinde.
+- **Pix copia e cola gerado no app**, sem internet: o valor é escolhido na hora (**sinal sugerido**, **restante**, **outro valor** ou **sem Pix**) e **Copiar Pix** copia só o código, para colar numa mensagem separada. Pedido quitado ou de R$ 0,00 não tem Pix.
+- **Imagem do orçamento e da cobrança** (PNG, no padrão do card do produto): itens, total, prazo, validade, já pago e o que falta, o valor do Pix e o QR Code. Nunca leva observações, endereço nem telefone. **Abrir no WhatsApp** copia a imagem e abre a conversa da cliente; a prévia continua aberta para o passo 2, **Copiar Pix**.
+- **Aviso ao mudar o status** pela troca rápida do cartão: *Status atualizado para "Pronto". Avisar Camila no WhatsApp?*, com o botão que abre a prévia na etapa nova. Some sozinho em cerca de 8 s.
+- **Configurações → Dados do ateliê** ganha o **Pix** (tipo e chave, nome do recebedor e cidade, já no formato do Pix), o **sinal sugerido** (padrão 50%), a **assinatura** das mensagens e o botão **Testar Pix de R$ 0,01**.
+
+### Alterado
+- Cliente sem WhatsApp no cadastro: a prévia não abre a conversa (antes abria o WhatsApp sem número); as cópias funcionam e o atalho **Editar cliente** inclui o número sem sair da prévia.
+- O backup (`.json`) passa para o formato versão 9, com o Pix, o sinal e a assinatura nos Dados do ateliê. Um backup da versão 8 mantém o Pix atual; **Limpar Exemplos** mantém os Dados do ateliê.
+
 ## [1.8.0] - 2026-12-04
 
 ### Adicionado
