@@ -178,7 +178,7 @@ export class OrderModal {
     showModal('modal-order');
     if (this.customerMode === 'search') byId<HTMLInputElement>('order-customer-search').focus();
     else if (!order || preset.addItem) this.items.focusAdd();
-    else byId('order-items').querySelector<HTMLInputElement>('input:not([disabled])')?.focus();
+    else (byId('order-items').querySelector<HTMLInputElement>('input:not([disabled])') ?? byId<HTMLInputElement>('order-paid')).focus();
     if (preset.addItem) byId('order-item-add').scrollIntoView({ block: 'center' });
   }
 
@@ -203,6 +203,11 @@ export class OrderModal {
       this.customerMode === 'new'
         ? { name: inputValue('order-new-customer-name'), phone: inputValue('order-new-customer-phone'), address: inputValue('order-new-customer-address') }
         : null;
+    if (this.items.hasPendingText()) {
+      showToast('Escolha o item na lista (ou "+ Incluir como descrição livre") antes de salvar, ou apague o texto.', 'rose');
+      this.items.focusAdd();
+      return;
+    }
     if (!customerId && !newCustomer) {
       showToast('Escolha a cliente do pedido ou cadastre uma nova.', 'rose');
       byId<HTMLInputElement>('order-customer-search').focus();
@@ -222,22 +227,23 @@ export class OrderModal {
     if (!saved) return;
     showToast(id ? 'Pedido atualizado!' : 'Pedido cadastrado na fila!', 'emerald');
     this.close();
-    await this.offerCashEntry(saved);
-    this.onSaved();
+    this.onSaved(); // a Fila e os totais já mudam atrás da pergunta do caixa
+    if (await this.offerCashEntry(saved)) this.onSaved();
   }
 
   /** O recebido aumentou ao salvar: oferece lançar a diferença no Fluxo de Caixa (sem digitar de novo). */
-  private async offerCashEntry(saved: SaveOrderResultDTO): Promise<void> {
+  private async offerCashEntry(saved: SaveOrderResultDTO): Promise<boolean> {
     const delta = saved.receivedDeltaCents;
-    if (delta <= 0) return;
+    if (delta <= 0) return false;
     const launch = await confirmAction({
       title: 'Lançar no Fluxo de Caixa?',
       message: `Você registrou ${formatBRL(delta)} recebidos de ${saved.order.client}. Deseja lançar essa entrada no seu Fluxo de Caixa?`,
       confirmText: 'Sim, Lançar Entrada',
       confirmClass: 'bg-emerald-600 hover:bg-emerald-700'
     });
-    if (!launch) return;
+    if (!launch) return false;
     const tx = await attempt(() => api.cashflow.registerOrderPayment(saved.cashDescription, delta));
     if (tx) showToast('Entrada registrada no Fluxo de Caixa!', 'emerald');
+    return !!tx;
   }
 }

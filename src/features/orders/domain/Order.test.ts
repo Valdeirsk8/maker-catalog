@@ -115,6 +115,18 @@ describe('Order', () => {
     expect(text.length).toBeLessThanOrEqual(120);
     expect(text.startsWith('Pedido: Mariana (1x Chaveiro modelo 0, 1x Chaveiro modelo 1')).toBe(true);
     expect(text.endsWith('…)')).toBe(true);
+    expect(text).not.toMatch(/,…\)$/);
+    // Corte logo depois de ", ": a vírgula sai junto com o espaço.
+    const cut = Order.create(props({ items: [item({ description: 'A'.repeat(100) }), item({ id: 'i2', description: 'B' })] })).cashDescription('Ana');
+    expect(cut).toBe(`Pedido: Ana (2x ${'A'.repeat(100)}…)`);
+  });
+
+  it('total zero (brinde) fica "Pendente" e a mensagem não diz que está quitado', () => {
+    const gift = Order.create(props({ items: [item({ amount: Money.ZERO })], paid: Money.ZERO }));
+    expect(gift.paymentStatus()).toBe('Pendente');
+    const msg = OrderMessages.statusUpdate(gift, 'Ana').replace(/ /g, ' ');
+    expect(msg).not.toContain('Quitado');
+    expect(msg).toContain('*Total:* R$ 0,00');
   });
 
   it.each([

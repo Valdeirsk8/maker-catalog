@@ -28,8 +28,10 @@ export const OrderMessages = {
       const paid = order.paid.isPositive() ? ` (já pago: ${order.paid.format()})` : '';
       msg += `${MONEY} *Total:* ${total.format()}${paid}\n`;
       msg += `${MONEY} *Valor pendente:* ${pending.format()}\n`;
-    } else {
+    } else if (order.paymentStatus() === 'Pago Total') {
       msg += `${CHECK} *Pagamento:* Quitado (${total.format()})\n`;
+    } else {
+      msg += `${MONEY} *Total:* ${total.format()}\n`; // total zero (brinde): não está "quitado"
     }
     msg += '\nQualquer dúvida estou à disposição!';
     return msg;

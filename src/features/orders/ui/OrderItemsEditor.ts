@@ -37,6 +37,10 @@ function productOption(p: ProductDTO): string {
     </div>`;
 }
 
+/** Subtotal alterado à mão fica em âmbar (como no design); o do catálogo, branco. */
+const MANUAL_CLASSES = ['bg-amber-50', 'border-amber-300'];
+const AUTO_CLASSES = ['bg-white', 'border-slate-200'];
+
 const ICON_TRASH =
   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>';
 
@@ -102,7 +106,16 @@ export class OrderItemsEditor {
   setLocked(locked: boolean): void {
     if (this.locked === locked) return;
     this.locked = locked;
+    if (locked) {
+      this.picker.close();
+      setInputValue('order-item-search', '');
+    }
     this.render();
+  }
+
+  /** Texto digitado em "Incluir item" sem escolher uma opção (seria perdido ao salvar). */
+  hasPendingText(): boolean {
+    return !this.locked && inputValue('order-item-search').trim().length > 0;
   }
 
   focusAdd(): void {
@@ -122,7 +135,10 @@ export class OrderItemsEditor {
 
   private differsFromCatalog(row: ItemRow): boolean {
     const product = row.productId ? this.catalog.get(row.productId) : undefined;
-    return !!product && row.amountCents !== product.priceCents * row.quantity;
+    if (!product) return false;
+    // Quantidade incompleta (apagada para digitar outra) não muda a marcação.
+    if (!Number.isInteger(row.quantity) || row.quantity <= 0) return row.manual;
+    return row.amountCents !== product.priceCents * row.quantity;
   }
 
   private addFromCatalog(product: ProductDTO): void {
@@ -144,6 +160,7 @@ export class OrderItemsEditor {
   }
 
   private remove(key: number): void {
+    if (this.locked) return;
     this.rows = this.rows.filter((r) => r.key !== key);
     this.render();
     this.focusAdd();
@@ -157,21 +174,26 @@ export class OrderItemsEditor {
     const field = input.dataset.itemField;
     if (field === 'description') row.description = input.value;
     if (field === 'quantity') {
-      row.quantity = parseInt(input.value, 10) || 0;
+      // Number, não parseInt: "1.5" não vira 1 escondido (o domínio recusa), e "2e1" é 20.
+      const q = Number(input.value);
+      row.quantity = input.value.trim() && Number.isFinite(q) ? q : 0;
       // Recalcula pelo catálogo só se o subtotal não foi alterado à mão.
       const product = row.productId ? this.catalog.get(row.productId) : undefined;
-      if (product && !row.manual && row.quantity > 0) {
+      if (product && !row.manual && Number.isInteger(row.quantity) && row.quantity > 0) {
         row.amountCents = product.priceCents * row.quantity;
         const amount = rowEl.querySelector<HTMLInputElement>('[data-item-field="amount"]');
         if (amount) amount.value = centsToInput(row.amountCents);
       }
+      row.manual = this.differsFromCatalog(row);
     }
     if (field === 'amount') {
       row.amountCents = reaisToCents(input.value);
       row.manual = this.differsFromCatalog(row);
     }
     rowEl.querySelector('[data-item-hint]')!.innerHTML = this.hint(row);
-    rowEl.querySelector('[data-item-field="amount"]')!.classList.toggle('bg-amber-50', row.manual);
+    const amount = rowEl.querySelector('[data-item-field="amount"]')!;
+    for (const cls of MANUAL_CLASSES) amount.classList.toggle(cls, row.manual);
+    for (const cls of AUTO_CLASSES) amount.classList.toggle(cls, !row.manual);
     this.refreshTotals();
   }
 
@@ -179,7 +201,9 @@ export class OrderItemsEditor {
     const parts: string[] = [];
     const product = row.productId ? this.catalog.get(row.productId) : undefined;
     if (product && row.manual) {
-      parts.push(`<span class="text-amber-700 font-semibold">Valor alterado à mão (catálogo: ${formatBRL(product.priceCents * row.quantity)})</span>`);
+      const validQty = Number.isInteger(row.quantity) && row.quantity > 0;
+      const catalog = validQty ? ` (catálogo: ${formatBRL(product.priceCents * row.quantity)})` : '';
+      parts.push(`<span class="text-amber-700 font-semibold">Valor alterado à mão${catalog}</span>`);
     } else if (product) {
       parts.push(`Catálogo: ${formatBRL(product.priceCents)} cada`);
     } else if (row.productId) {
@@ -197,7 +221,7 @@ export class OrderItemsEditor {
     const container = byId('order-items');
     container.innerHTML =
       this.rows.length === 0
-        ? '<p class="px-3 py-4 text-xs text-slate-400 text-center">Nenhum item ainda. Inclua o primeiro na caixa abaixo.</p>'
+        ? '<p role="listitem" class="px-3 py-4 text-xs text-slate-400 text-center">Nenhum item ainda. Inclua o primeiro na caixa abaixo.</p>'
         : this.rows
             .map(
               (r) => `
@@ -205,7 +229,7 @@ export class OrderItemsEditor {
           <div class="grid grid-cols-[1fr_5rem_7.5rem_2rem] gap-2 items-center">
             <input type="text" data-item-field="description" value="${escapeHtml(r.description)}" maxlength="200" aria-label="Descrição do item" ${disabled} class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50" />
             <input type="number" data-item-field="quantity" value="${r.quantity}" min="1" step="1" aria-label="Quantidade de ${escapeHtml(r.description)}" ${disabled} class="w-full px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-center focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50" />
-            <input type="number" data-item-field="amount" value="${centsToInput(r.amountCents)}" min="0" step="0.01" aria-label="Subtotal de ${escapeHtml(r.description)}" ${disabled} class="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-sm text-right font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50 ${r.manual ? 'bg-amber-50' : 'bg-white'}" />
+            <input type="number" data-item-field="amount" value="${centsToInput(r.amountCents)}" min="0" step="0.01" aria-label="Subtotal de ${escapeHtml(r.description)}" ${disabled} class="w-full px-2 py-1.5 border rounded-lg text-sm text-right font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-slate-50 ${(r.manual ? MANUAL_CLASSES : AUTO_CLASSES).join(' ')}" />
             <button type="button" data-item-remove title="Remover item" aria-label="Remover ${escapeHtml(r.description)}" class="${this.locked ? 'invisible' : ''} p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600">${ICON_TRASH}</button>
           </div>
           <p data-item-hint class="text-[11px] text-slate-400 mt-1">${this.hint(r)}</p>
@@ -225,8 +249,10 @@ export class OrderItemsEditor {
     byId('order-total-view').textContent = formatBRL(total);
     const pendingEl = byId('order-pending-view');
     pendingEl.textContent = formatBRL(pending);
-    pendingEl.className = `text-xl font-extrabold ${pending > 0 ? 'text-rose-600' : 'text-emerald-600'}`;
-    byId('order-payment-view').textContent = paymentStatusOf(total, paid);
+    const status = paymentStatusOf(total, paid);
+    const color = pending > 0 ? 'text-rose-600' : status === 'Pago Total' ? 'text-emerald-600' : 'text-slate-600';
+    pendingEl.className = `text-xl font-extrabold ${color}`;
+    byId('order-payment-view').textContent = status;
     const warning = byId('order-overpaid-warning');
     warning.classList.toggle('hidden', paid <= total);
     warning.textContent = paid > total ? `⚠️ Recebido é maior que o total em ${formatBRL(paid - total)}.` : '';

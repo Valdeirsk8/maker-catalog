@@ -56,7 +56,7 @@ export const orderItems: Migration = {
   INSERT INTO orders_new (id, customer_id, due_date, production_status, paid_cents, notes, position)
   SELECT id, customer_id, due_date, production_status, ?, notes, position FROM orders WHERE id = ?`);
     for (const o of orders) {
-      const percent = LEGACY_PAID_PERCENT[o.payment_status] ?? 0;
+      const percent = Object.hasOwn(LEGACY_PAID_PERCENT, o.payment_status) ? LEGACY_PAID_PERCENT[o.payment_status]! : 0;
       insertOrder.run(Math.round((o.total_cents * percent) / 100), o.id);
     }
 

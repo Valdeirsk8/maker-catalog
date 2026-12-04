@@ -136,8 +136,8 @@ export class BackupTranslator {
    */
   private parseItemsAndPayment(o: Raw, usedIds: Set<string>): { items: OrderItemProps[]; paid: Money } {
     const uniqueId = (raw: unknown) => {
-      const id = str(raw).trim();
-      const result = id && !usedIds.has(id) ? id : this.ids.next();
+      let result = str(raw).trim();
+      while (!result || usedIds.has(result)) result = this.ids.next();
       usedIds.add(result);
       return result;
     };
@@ -156,7 +156,7 @@ export class BackupTranslator {
       return { items, paid: reais(o.paid) };
     }
     const payment = str(o.payment);
-    if (!(payment in LEGACY_PAID_PERCENT)) throw new DomainError('Status de pagamento inválido.');
+    if (!Object.hasOwn(LEGACY_PAID_PERCENT, payment)) throw new DomainError('Status de pagamento inválido.');
     const total = reais(o.total);
     return {
       items: [{ id: uniqueId(''), productId: null, description: str(o.item), quantity: Math.trunc(num(o.qty)) || 1, amount: total, addedOn: null }],

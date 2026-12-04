@@ -191,7 +191,7 @@ export class Order {
     const summary = this.props.items.map((i) => `${i.quantity}x ${i.description}`).join(', ');
     const room = CASH_DESCRIPTION_MAX_LENGTH - head.length - 1;
     if (summary.length <= room) return `${head}${summary})`;
-    if (room > 1) return `${head}${summary.slice(0, room - 1).trimEnd()}${ELLIPSIS})`;
+    if (room > 1) return `${head}${summary.slice(0, room - 1).replace(/[\s,]+$/, '')}${ELLIPSIS})`;
     return `${head}${summary}`.slice(0, CASH_DESCRIPTION_MAX_LENGTH - 1) + ELLIPSIS;
   }
 

@@ -838,6 +838,8 @@ test('pedido com vários itens: sinal, "+ Item" depois e receber o restante no c
   await expect(rows.first().locator('[data-item-field="amount"]')).toHaveValue('64.00'); // preço × quantidade
   await rows.first().locator('[data-item-field="amount"]').fill('30');
   await expect(rows.first()).toContainText('Valor alterado à mão (catálogo: R$ 64,00)');
+  await expect(rows.first().locator('[data-item-field="amount"]')).toHaveClass(/bg-amber-50/);
+  await expect(rows.first().locator('[data-item-field="amount"]')).not.toHaveClass(/bg-white/);
   await rows.first().locator('[data-item-field="quantity"]').fill('3');
   await expect(rows.first().locator('[data-item-field="amount"]')).toHaveValue('30'); // à mão: não recalcula
   await rows.first().locator('[data-item-field="quantity"]').fill('2');
@@ -862,6 +864,11 @@ test('pedido com vários itens: sinal, "+ Item" depois e receber o restante no c
   // Dias depois: "+ Item" no card, R$ 25 a mais.
   await card.locator('[data-order-action="add-item"]').click();
   await expect(page.locator('#order-item-search')).toBeFocused();
+  // Texto digitado sem escolher a opção não some calado ao salvar.
+  await page.fill('#order-item-search', 'Chaveiro extra');
+  await page.click('#order-form button[type="submit"]');
+  await expect(page.locator('#toast-container')).toContainText('Escolha o item na lista');
+  await expect(page.locator('#modal-order')).toBeVisible();
   await addFreeItem(page, 'Chaveiro extra', '25');
   await expect(rows.last()).toContainText('incluído hoje');
   expect(brl(await page.locator('#order-total-view').textContent())).toBe('R$ 95,00');
@@ -883,6 +890,20 @@ test('pedido com vários itens: sinal, "+ Item" depois e receber o restante no c
   await expect(page.locator('#cash-history-tbody')).toContainText('Pedido: Bruna Lima (2x Topo de Bolo Temático Personalizado, 1x Chaveiro de brinde, 1x Chaveiro extra)');
 });
 
+test('brinde de R$ 0,00 fica Pendente, sem "Receber" nem "Quitado"', async () => {
+  await page.click('[data-tab="pedidos"]');
+  await page.click('[data-action="new-order"]');
+  await newCustomerInOrder(page, 'Lia Souza');
+  await addFreeItem(page, 'Chaveiro de brinde', '0');
+  await expect(page.locator('#order-payment-view')).toHaveText('Pendente');
+  await expect(page.locator('#order-pending-view')).toHaveClass(/text-slate-600/);
+  await page.click('#order-form button[type="submit"]');
+  const card = page.locator('[data-order-id]', { hasText: 'Lia Souza' });
+  await expect(card.locator('[data-order-payment]')).toHaveText('Pendente');
+  await expect(card.locator('[data-order-action="paid"]')).toHaveCount(0);
+  await expect(card).not.toContainText('Pagamento Quitado');
+});
+
 test('pedido entregue trava os itens; voltar o status libera', async () => {
   await page.click('[data-tab="pedidos"]');
   const card = page.locator('[data-order-id]', { hasText: 'Juliana Mendes' });
@@ -892,6 +913,7 @@ test('pedido entregue trava os itens; voltar o status libera', async () => {
   await expect(page.locator('#order-items-locked')).toBeVisible();
   await expect(page.locator('#order-item-add')).toBeHidden();
   await expect(page.locator('#order-items [data-item-field="description"]')).toBeDisabled();
+  await expect(page.locator('#order-paid')).toBeFocused();
   await page.selectOption('#order-status', 'Pronto');
   await expect(page.locator('#order-item-add')).toBeVisible();
   await expect(page.locator('#order-items [data-item-field="description"]')).toBeEnabled();

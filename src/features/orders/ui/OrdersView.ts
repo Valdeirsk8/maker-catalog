@@ -131,7 +131,9 @@ function orderCard(order: OrderDTO): string {
                 </svg>
                 Receber ${formatBRL(order.pendingCents)}
               </button>`
-            : '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">✓ Pagamento Quitado</span>'
+            : order.paymentStatus === 'Pago Total'
+              ? '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">✓ Pagamento Quitado</span>'
+              : '' /* total R$ 0,00: nada a receber, mas também não foi pago */
         }
         <button data-order-action="notify" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition ml-auto">
           <svg class="w-3.5 h-3.5 text-emerald-400" fill="currentColor" viewBox="0 0 24 24">
