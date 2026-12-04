@@ -153,7 +153,8 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 * **Prazo de Entrega:** A data combinada com a cliente.
 * **A definir:** Marque quando ainda não há data de entrega (comum em orçamentos). Ao escolher *Orçamento* num pedido novo, ela já vem marcada. O card e a mensagem do WhatsApp mostram "A Definir" no lugar da data. Quando combinar o prazo, desmarque e informe a data.
 * **Status da Produção:** *Orçamento*, *Aprovado / Na Fila*, *Imprimindo*, *Pronto* ou *Entregue*.
-* **Observações:** Espaço para cores escolhidas, nomes personalizados ou detalhes de embalagem.
+* **Observações:** Espaço para cores escolhidas, nomes personalizados ou detalhes de embalagem. Nunca vão para a cliente (nem na mensagem, nem na imagem).
+* **Contato com a cliente:** Ao editar um pedido, aparece no fim do formulário o último contato (ex.: *Último: 04/12 14:20 · Orçamento aberto no WhatsApp · Pix R$ 54,00 · válido até 11/12*). Clique para ver a linha do tempo inteira: cada mensagem aberta no WhatsApp pela prévia, o **Cliente aprovou** e as mudanças de status (pelo cartão ou pelo formulário). O texto diz "aberto" porque o app não sabe se você chegou a enviar.
 
 ### Recursos da Tela e Por que Importam:
 * **Cartões de Alerta no Topo e Etiquetas de Prazo:**
@@ -175,6 +176,12 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
   * **Cliente sem WhatsApp no cadastro:** **Abrir no WhatsApp** fica desativado e aparece **Editar cliente** para incluir o número sem sair da prévia; enquanto isso, as cópias funcionam.
   * **Sem chave Pix cadastrada:** a prévia avisa e o link **Abrir** leva aos Dados do ateliê; ao salvar, a prévia já mostra o Pix.
   * **Por que importa:** A cliente recebe um orçamento com cara de proposta e paga o valor certo sem perguntar "qual o Pix?" nem digitar centavos. O app só abre a conversa: quem envia é sempre você.
+* **"Cliente aprovou" (nos cartões em Orçamento):**
+  * **Como usar:** A cliente disse sim? Clique em **✓ Cliente aprovou** no cartão. Se o prazo ainda estiver "A Definir", o app pergunta a data combinada (ou **Deixar "A Definir"**). O pedido vai para **Aprovado / Na Fila** e já abre a prévia da **Cobrança** com o **sinal sugerido** no Pix; se o sinal já estiver pago, abre o aviso de **Aprovado / Na Fila**. Feche a prévia (Esc) se não quiser mandar nada agora.
+  * **Por que importa:** Um clique faz três coisas: muda o status, guarda o prazo e prepara a cobrança do sinal, enquanto a conversa ainda está quente.
+* **Validade e "Sem resposta" (orçamentos já enviados):**
+  * **Como usar:** Depois que você abre o orçamento no WhatsApp pela prévia, o cartão mostra *💬 Enviado em 04/12 14:20 · válido até 11/12*. A validade é a que foi prometida naquele envio: mudar os dias nos Dados do ateliê depois não muda o que já foi prometido. Passou a data, aparece o selo **Vencido** (só um aviso: você decide se mantém o preço). Com **3 dias ou mais** sem aprovação, aparece **Sem resposta há N dias** e o botão **↻ Retomar conversa**, que abre a prévia no roteiro de Retomada. No filtro de Produção, **Orçamentos sem resposta** mostra só esses. Orçamentos nunca enviados pelo app ficam de fora.
+  * **Por que importa:** Nenhum orçamento esquecido: toda manhã, um filtro mostra quem precisa de um "oi" de novo.
 * **Aviso ao mudar o status:** Ao trocar o status pela troca rápida do cartão, aparece por uns 8 segundos o aviso *Status atualizado para "Pronto". Avisar Camila no WhatsApp?* com o botão **Avisar no WhatsApp**, que abre a prévia na etapa nova (no Pronto, já com o restante no Pix). Ele some sozinho e não atrapalha quem muda vários status seguidos. Não aparece para cliente sem WhatsApp, nem quando o status muda pelo formulário do pedido.
 
 ---
@@ -262,7 +269,7 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 | Margem de Lucro (%):  [ 120]                          |  |                                         |
 |                                                       |  | PREÇO SUGERIDO: R$ 22,02                |
 |                                                       |  | Lucro líquido estimado: R$ 12,01        |
-|                                                       |  | [ Salvar direto no Catálogo ]           |
+|                                                       |  | [ Salvar no Catálogo ] [Gerar Orçamento] |
 +-------------------------------------------------------+  +-----------------------------------------+
 ```
 
@@ -275,13 +282,17 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 * **Botão "Salvar direto no Catálogo":**
   * **Como usar:** Assim que chegar no preço ideal, clique neste botão para abrir o cadastro do catálogo já com o preço sugerido, peso e tempo preenchidos.
   * **Por que importa:** Evita que você cobre barato demais sem perceber e garante que cada kit ou peça nova já entre no catálogo dando lucro real.
+* **Botão "Gerar Orçamento":**
+  * **Como usar:** Para uma peça sob encomenda (que não vai para o catálogo), clique em **Gerar Orçamento**: a Fila abre um pedido novo em **Orçamento**, com prazo **A Definir** e um item **Peça 3D sob encomenda** (quantidade 1, valor = preço sugerido). Mude a descrição para o nome da peça, escolha a cliente e salve. O peso e o tempo de impressão ficam nas **observações**, que nunca vão para a cliente.
+  * **Por que importa:** Do cálculo ao orçamento no WhatsApp em poucos cliques, sem copiar valores à mão.
 
 ---
 
 ## 💡 Rotina Sugerida (Passo a Passo no Dia a Dia)
 
 1. **Criou uma peça ou kit novo?** Calcule na **Calculadora Rápida** e clique em **Salvar direto no Catálogo** com uma boa foto.
-2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC). Ela não sabe o que quer ("o que tem para o Natal?")? Use **Selecionar → Gerar PDF** (ou **Seleções → Reusar**) e mande 1 PDF em vez de várias fotos; quando ela responder com os números, **Seleções → Criar orçamento**. Salve o pedido em *Orçamento* e use **Cobrar / Avisar no WhatsApp** para mandar a imagem do orçamento e o Pix do sinal.
-3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), incluindo os itens (do catálogo ou com descrição livre), o sinal recebido e a data de entrega. Pediu mais uma peça depois? Use **+ Item** no cartão do pedido.
-4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
-5. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.
+2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC). Ela não sabe o que quer ("o que tem para o Natal?")? Use **Selecionar → Gerar PDF** (ou **Seleções → Reusar**) e mande 1 PDF em vez de várias fotos; quando ela responder com os números, **Seleções → Criar orçamento**. Peça sob encomenda? **Calculadora → Gerar Orçamento**. Salve o pedido em *Orçamento* e use **Cobrar / Avisar no WhatsApp** para mandar a imagem do orçamento e o Pix do sinal. Ela aprovou? **✓ Cliente aprovou** no cartão e mande a cobrança do sinal.
+3. **Toda manhã:** No filtro de Produção, escolha **Orçamentos sem resposta** e use **↻ Retomar conversa** em quem está há 3 dias ou mais sem responder.
+4. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), incluindo os itens (do catálogo ou com descrição livre), o sinal recebido e a data de entrega. Pediu mais uma peça depois? Use **+ Item** no cartão do pedido.
+5. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
+6. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.

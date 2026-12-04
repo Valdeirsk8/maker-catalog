@@ -9,11 +9,16 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 - **Pix copia e cola gerado no app**, sem internet: o valor é escolhido na hora (**sinal sugerido**, **restante**, **outro valor** ou **sem Pix**) e **Copiar Pix** copia só o código, para colar numa mensagem separada. Pedido quitado ou de R$ 0,00 não tem Pix.
 - **Imagem do orçamento e da cobrança** (PNG, no padrão do card do produto): itens, total, prazo, validade, já pago e o que falta, o valor do Pix e o QR Code. Nunca leva observações, endereço nem telefone. **Abrir no WhatsApp** copia a imagem e abre a conversa da cliente; a prévia continua aberta para o passo 2, **Copiar Pix**.
 - **Aviso ao mudar o status** pela troca rápida do cartão: *Status atualizado para "Pronto". Avisar Camila no WhatsApp?*, com o botão que abre a prévia na etapa nova. Some sozinho em cerca de 8 s.
+- **Cliente aprovou** nos cartões em Orçamento: pergunta o prazo se estiver "A Definir", passa o pedido para **Aprovado / Na Fila** e já abre a prévia da **cobrança do sinal** (ou o aviso de Aprovado, se o sinal já foi pago).
+- **Linha do tempo de contato** no pedido (*Contato com a cliente*): cada mensagem aberta no WhatsApp pela prévia, com o Pix e a validade, o **Cliente aprovou** e as mudanças de status, pelo cartão ou pelo formulário.
+- **Validade e "Sem resposta"**: o cartão do orçamento enviado mostra quando foi e até quando vale (a validade prometida não muda se a configuração mudar), o selo **Vencido** e, com 3 dias ou mais sem aprovação, **Sem resposta há N dias** e o botão **Retomar conversa**. Novo filtro de Produção: **Orçamentos sem resposta**.
+- **Calculadora → Gerar Orçamento**: abre um pedido novo em Orçamento, com prazo A Definir e uma **Peça 3D sob encomenda** pelo preço sugerido; o peso e o tempo ficam só nas observações.
 - **Configurações → Dados do ateliê** ganha o **Pix** (tipo e chave, nome do recebedor e cidade, já no formato do Pix), o **sinal sugerido** (padrão 50%), a **assinatura** das mensagens e o botão **Testar Pix de R$ 0,01**.
 
 ### Alterado
 - Cliente sem WhatsApp no cadastro: a prévia não abre a conversa (antes abria o WhatsApp sem número); as cópias funcionam e o atalho **Editar cliente** inclui o número sem sair da prévia.
-- O backup (`.json`) passa para o formato versão 9, com o Pix, o sinal e a assinatura nos Dados do ateliê. Um backup da versão 8 mantém o Pix atual; **Limpar Exemplos** mantém os Dados do ateliê.
+- O backup (`.json`) passa para o formato versão 9, com o Pix, o sinal e a assinatura nos Dados do ateliê e a linha do tempo de cada pedido. Um backup da versão 8 mantém o Pix atual e importa os pedidos com a linha do tempo vazia; **Limpar Exemplos** mantém os Dados do ateliê.
+- Banco de dados: migração 10 (tabela da linha do tempo dos pedidos), aplicada sozinha na abertura, com cópia de segurança antes.
 
 ## [1.8.0] - 2026-12-04
 
