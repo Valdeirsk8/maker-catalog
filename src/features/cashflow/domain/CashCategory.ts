@@ -1,3 +1,4 @@
+import { normalizeCategoryName, sameCategoryName } from '@shared/domain/CategoryName';
 import { assertDomain } from '@shared/domain/DomainError';
 import type { CashTransaction } from './CashTransaction';
 import { DEFAULT_CATEGORIES, isTransactionType, type TransactionType } from './TransactionCategory';
@@ -14,13 +15,6 @@ export interface CashCategoryProps {
   /** Categoria padrão da instalação: não pode ser alterada nem excluída. */
   isDefault: boolean;
 }
-
-/** Junta espaços repetidos e tira os das pontas. */
-export function normalizeCategoryName(name: unknown): string {
-  return String(name ?? '').trim().replace(/\s+/g, ' ');
-}
-
-const comparable = (name: string) => normalizeCategoryName(name).toLocaleLowerCase('pt-BR');
 
 /** Categoria financeira de entrada ou de saída. */
 export class CashCategory {
@@ -72,8 +66,7 @@ export class CashCategory {
 
   /** Mesmo tipo e mesmo nome (ou rótulo), sem diferenciar maiúsculas de minúsculas. */
   conflictsWith(type: TransactionType, name: string): boolean {
-    const wanted = comparable(name);
-    return this.props.type === type && (comparable(this.props.name) === wanted || comparable(this.props.label) === wanted);
+    return this.props.type === type && (sameCategoryName(this.props.name, name) || sameCategoryName(this.props.label, name));
   }
 
   /** O lançamento está nesta categoria? */
