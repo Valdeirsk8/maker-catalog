@@ -7,7 +7,7 @@ import { attempt, showToast } from '@shared/ui/toast';
 import type { CustomerDTO } from '@features/customers/application/CustomersService';
 import type { SaveOrderResultDTO } from '../application/OrdersService';
 import type { ProductionStatus } from '../domain/OrderStatus';
-import { OrderItemsEditor } from './OrderItemsEditor';
+import { OrderItemsEditor, type OrderItemDraft } from './OrderItemsEditor';
 
 const MAX_CUSTOMER_OPTIONS = 8;
 const countText = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -23,6 +23,21 @@ export interface OrderCustomerLinks {
 }
 
 type CustomerMode = 'search' | 'chosen' | 'new';
+
+/** Pedido novo já preenchido (nada é salvo até "Salvar"). */
+export interface OrderPreset {
+  /** Cliente do cadastro ("+ Pedido" da aba Clientes, ou a da seleção). */
+  customerId?: string;
+  /** Sem cliente cadastrada: a busca vem preenchida, para escolher ou cadastrar. */
+  customerSearch?: string;
+  status?: ProductionStatus;
+  /** Prazo "A definir". */
+  dueToBeDefined?: boolean;
+  /** Itens novos do rascunho, com o preço por unidade combinado. */
+  items?: OrderItemDraft[];
+  /** Abre direto na caixa de incluir item ("+ Item" do card). */
+  addItem?: boolean;
+}
 
 function customerOption(c: CustomerDTO): string {
   const phone = c.phone ? escapeHtml(c.phoneFormatted) : '<span class="text-rose-600">sem WhatsApp</span>';
@@ -144,10 +159,10 @@ export class OrderModal {
   }
 
   /**
-   * Abre o pedido. `preset.customerId`: pedido novo já com a cliente ("+ Pedido" da aba
-   * Clientes). `preset.addItem`: abre direto na caixa de incluir item ("+ Item" do card).
+   * Abre o pedido. Num pedido novo, `preset` preenche cliente, status, prazo e itens
+   * (ex.: "Criar orçamento" de uma seleção). `preset.addItem`: abre na caixa de incluir item.
    */
-  async open(id: string | null = null, preset: { customerId?: string; addItem?: boolean } = {}): Promise<void> {
+  async open(id: string | null = null, preset: OrderPreset = {}): Promise<void> {
     setInputValue('order-id', '');
     setInputValue('order-customer-id', '');
     setInputValue('order-customer-search', '');
@@ -162,7 +177,7 @@ export class OrderModal {
 
     const order = id ? await attempt(() => api.orders.get(id)) : null;
     if (id && !order) return;
-    await this.items.load(order?.items ?? [], order?.paidCents ?? 0);
+    await this.items.load(order?.items ?? [], order?.paidCents ?? 0, order ? [] : (preset.items ?? []));
     if (order) {
       byId('modal-order-title').textContent = 'Editar Pedido / Orçamento';
       setInputValue('order-id', order.id);
@@ -173,10 +188,21 @@ export class OrderModal {
       setInputValue('order-notes', order.notes);
       this.openedStatus = order.status;
     }
+    if (!order && preset.status) setInputValue('order-status', preset.status);
+    if (!order && preset.dueToBeDefined) {
+      this.setDueToBeDefined(true);
+      this.dueUntouched = false;
+    }
     this.refreshItemsLock();
     if (!order && preset.customerId) await this.presetCustomer(preset.customerId);
     showModal('modal-order');
-    if (this.customerMode === 'search') byId<HTMLInputElement>('order-customer-search').focus();
+    if (!order && this.customerMode === 'search' && preset.customerSearch) {
+      // A busca já mostra as clientes parecidas e "+ Cadastrar “Juliana”".
+      const search = byId<HTMLInputElement>('order-customer-search');
+      search.value = preset.customerSearch;
+      search.focus();
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (this.customerMode === 'search') byId<HTMLInputElement>('order-customer-search').focus();
     else if (!order || preset.addItem) this.items.focusAdd();
     else (byId('order-items').querySelector<HTMLInputElement>('input:not([disabled])') ?? byId<HTMLInputElement>('order-paid')).focus();
     if (preset.addItem) byId('order-item-add').scrollIntoView({ block: 'center' });

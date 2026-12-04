@@ -10,6 +10,17 @@ import type { PaymentStatus } from '../domain/OrderStatus';
 const MAX_PRODUCT_OPTIONS = 8;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Item de um rascunho de pedido (ex.: "Criar orçamento" a partir de uma seleção). Entra como item novo. */
+export interface OrderItemDraft {
+  productId: string | null;
+  description: string;
+  quantity: number;
+  /** Preço combinado por unidade (ex.: o da lista L12): o subtotal acompanha a quantidade até ser editado à mão. */
+  unitPriceCents: number;
+  /** "Preço da lista L12: R$ 14,00 cada". */
+  hint?: string | null;
+}
+
 /** Linha da tabela de itens enquanto o pedido está aberto no formulário. */
 interface ItemRow {
   key: number;
@@ -22,6 +33,10 @@ interface ItemRow {
   addedOn: string | null;
   /** Subtotal diferente de preço × quantidade do catálogo (desconto, kit, combinado). */
   manual: boolean;
+  /** Preço por unidade combinado no rascunho (vale no lugar do catálogo); null = o do catálogo. */
+  unitPriceCents: number | null;
+  /** Dica do preço combinado. */
+  unitHint: string | null;
 }
 
 /** Mesma regra do domínio (Order.paymentStatus), para mostrar enquanto a usuária digita. */
@@ -81,8 +96,8 @@ export class OrderItemsEditor {
     );
   }
 
-  /** Prepara o formulário: itens do pedido (vazio = pedido novo) e o catálogo atual. */
-  async load(items: OrderItemDTO[], paidCents: number): Promise<void> {
+  /** Prepara o formulário: itens do pedido (vazio = pedido novo), os do rascunho (como itens novos) e o catálogo atual. */
+  async load(items: OrderItemDTO[], paidCents: number, drafts: readonly OrderItemDraft[] = []): Promise<void> {
     const products = (await attempt(() => api.catalog.list())) ?? [];
     this.catalog = new Map(products.map((p) => [p.id, p]));
     this.rows = items.map((i) => ({
@@ -93,8 +108,24 @@ export class OrderItemsEditor {
       quantity: i.quantity,
       amountCents: i.amountCents,
       addedOn: i.addedOn,
-      manual: false
+      manual: false,
+      unitPriceCents: null,
+      unitHint: null
     }));
+    for (const d of drafts) {
+      this.rows.push({
+        key: this.nextKey++,
+        id: null,
+        productId: d.productId,
+        description: d.description,
+        quantity: d.quantity,
+        amountCents: d.unitPriceCents * d.quantity,
+        addedOn: null,
+        manual: false,
+        unitPriceCents: d.unitPriceCents,
+        unitHint: d.hint ?? null
+      });
+    }
     this.rows.forEach((row) => (row.manual = this.differsFromCatalog(row)));
     setInputValue('order-item-search', '');
     this.picker.close();
@@ -133,12 +164,19 @@ export class OrderItemsEditor {
     return this.rows.reduce((sum, r) => sum + r.amountCents, 0);
   }
 
-  private differsFromCatalog(row: ItemRow): boolean {
+  /** Preço de referência por unidade: o combinado no rascunho ou o do catálogo. */
+  private unitPrice(row: ItemRow): number | null {
+    if (row.unitPriceCents !== null) return row.unitPriceCents;
     const product = row.productId ? this.catalog.get(row.productId) : undefined;
-    if (!product) return false;
+    return product ? product.priceCents : null;
+  }
+
+  private differsFromCatalog(row: ItemRow): boolean {
+    const unit = this.unitPrice(row);
+    if (unit === null) return false;
     // Quantidade incompleta (apagada para digitar outra) não muda a marcação.
     if (!Number.isInteger(row.quantity) || row.quantity <= 0) return row.manual;
-    return row.amountCents !== product.priceCents * row.quantity;
+    return row.amountCents !== unit * row.quantity;
   }
 
   private addFromCatalog(product: ProductDTO): void {
@@ -150,7 +188,7 @@ export class OrderItemsEditor {
   }
 
   private add(item: Pick<ItemRow, 'productId' | 'description' | 'quantity' | 'amountCents'>, focus: 'quantity' | 'amount'): void {
-    const row: ItemRow = { key: this.nextKey++, id: null, addedOn: null, manual: false, ...item };
+    const row: ItemRow = { key: this.nextKey++, id: null, addedOn: null, manual: false, unitPriceCents: null, unitHint: null, ...item };
     this.rows.push(row);
     setInputValue('order-item-search', '');
     this.render();
@@ -177,10 +215,10 @@ export class OrderItemsEditor {
       // Number, não parseInt: "1.5" não vira 1 escondido (o domínio recusa), e "2e1" é 20.
       const q = Number(input.value);
       row.quantity = input.value.trim() && Number.isFinite(q) ? q : 0;
-      // Recalcula pelo catálogo só se o subtotal não foi alterado à mão.
-      const product = row.productId ? this.catalog.get(row.productId) : undefined;
-      if (product && !row.manual && Number.isInteger(row.quantity) && row.quantity > 0) {
-        row.amountCents = product.priceCents * row.quantity;
+      // Recalcula pelo preço por unidade (catálogo ou combinado) só se o subtotal não foi alterado à mão.
+      const unit = this.unitPrice(row);
+      if (unit !== null && !row.manual && Number.isInteger(row.quantity) && row.quantity > 0) {
+        row.amountCents = unit * row.quantity;
         const amount = rowEl.querySelector<HTMLInputElement>('[data-item-field="amount"]');
         if (amount) amount.value = centsToInput(row.amountCents);
       }
@@ -200,7 +238,14 @@ export class OrderItemsEditor {
   private hint(row: ItemRow): string {
     const parts: string[] = [];
     const product = row.productId ? this.catalog.get(row.productId) : undefined;
-    if (product && row.manual) {
+    if (row.unitPriceCents !== null) {
+      const validQty = Number.isInteger(row.quantity) && row.quantity > 0;
+      parts.push(
+        row.manual
+          ? `<span class="text-amber-700 font-semibold">Valor alterado à mão${validQty ? ` (combinado: ${formatBRL(row.unitPriceCents * row.quantity)})` : ''}</span>`
+          : `<span class="text-violet-700">${escapeHtml(row.unitHint ?? `Preço combinado: ${formatBRL(row.unitPriceCents)} cada`)}</span>`
+      );
+    } else if (product && row.manual) {
       const validQty = Number.isInteger(row.quantity) && row.quantity > 0;
       const catalog = validQty ? ` (catálogo: ${formatBRL(product.priceCents * row.quantity)})` : '';
       parts.push(`<span class="text-amber-700 font-semibold">Valor alterado à mão${catalog}</span>`);
