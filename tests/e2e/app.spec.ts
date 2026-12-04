@@ -2,23 +2,9 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { initialSchema } from '../../src/shared/infrastructure/sqlite/migrations/0001_initial_schema';
-
-const PROJECT = join(__dirname, '..', '..');
-const brl = (text: string | null) => (text ?? '').replace(/\u00a0/g, ' ');
-
-async function launch(dataDir: string): Promise<{ app: ElectronApplication; page: Page }> {
-  const app = await electron.launch({
-    args: [PROJECT],
-    cwd: PROJECT,
-    env: { ...process.env, NESSADAIA_DATA_DIR: dataDir, NESSADAIA_NO_MAXIMIZE: '1' }
-  });
-  const page = await app.firstWindow();
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1366, 707));
-  await page.waitForSelector('#catalog-grid > *');
-  return { app, page };
-}
+import { brl, fromSettings, launch, PROJECT } from './support';
 
 /** Substitui shell.openExternal para capturar os links do WhatsApp sem abrir o navegador. */
 async function captureExternalLinks(app: ElectronApplication): Promise<void> {
@@ -28,12 +14,6 @@ async function captureExternalLinks(app: ElectronApplication): Promise<void> {
     shell.openExternal = async (url: string) => void g.openedUrls.push(url);
   });
 }
-/** Os backups e o Modo Vitrine ficam no menu de Configurações. */
-async function fromSettings(page: Page, action: string): Promise<void> {
-  await page.click('#settings-menu-btn');
-  await page.click(`#settings-menu-panel [data-action="${action}"]`);
-}
-
 /** No pedido: digita o nome no campo "Cliente" e escolhe "+ Cadastrar “X” como nova cliente". */
 async function newCustomerInOrder(page: Page, name: string, phone = ''): Promise<void> {
   await page.fill('#order-customer-search', name);
@@ -649,7 +629,7 @@ test('exporta e importa backup compatível com o protótipo web', async () => {
   await expect(page.locator('#toast-container')).toContainText('Backup JSON salvo');
   const exported = JSON.parse(readFileSync(backupFile, 'utf-8'));
   expect(exported.products).toHaveLength(4);
-  expect(exported.products[0]).toMatchObject({ id: 'prod_1', price: 12, desc: expect.any(String), internal: '35min | 12g PLA' });
+  expect(exported.products[0]).toMatchObject({ id: 'prod_1', price: 12, desc: expect.any(String), internal: '35min | 12g PLA', tags: ['Lembrancinha', 'Aniversário'] });
 
   // Simula um backup vindo da versão web com apenas 1 produto
   writeFileSync(backupFile, JSON.stringify({ isDemo: false, products: [exported.products[3]], orders: [], transactions: [] }));
@@ -696,7 +676,7 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 7 });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 8 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
@@ -704,12 +684,13 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
     { version: 4 },
     { version: 5 },
     { version: 6 },
-    { version: 7 }
+    { version: 7 },
+    { version: 8 }
   ]);
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 7');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 8');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
@@ -763,6 +744,7 @@ test('menu de Configurações reúne backup, Modo Vitrine e Sobre', async () => 
     /Importar Backup/,
     /Modo Vitrine/,
     /Categorias de Produtos/,
+    /Etiquetas de Produtos/,
     /Categorias Financeiras/,
     /Sobre o app/
   ]);
