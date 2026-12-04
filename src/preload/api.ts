@@ -9,6 +9,8 @@ import type { BackupService } from '@features/backup/application/BackupService';
 import type { AboutService } from '@features/about/application/AboutService';
 import type { UpdatesService } from '@features/updates/application/UpdatesService';
 import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
+import type { AtelierService } from '@features/atelier/application/AtelierService';
+import type { SelectionsService } from '@features/selections/application/SelectionsService';
 
 /** API exposta pela ponte segura (contextBridge) em `window.nessadaia`. */
 export interface NessadaiaApi {
@@ -24,4 +26,6 @@ export interface NessadaiaApi {
     onStatusChanged(listener: (status: UpdateStatus) => void): () => void;
   };
   about: AsyncService<AboutService>;
+  atelier: AsyncService<AtelierService>;
+  selections: AsyncService<SelectionsService>;
 }

@@ -9,6 +9,8 @@ import { SHARING_FEATURE, SHARING_METHODS } from '@features/sharing/application/
 import { BACKUP_FEATURE, BACKUP_METHODS } from '@features/backup/application/BackupService';
 import { UPDATES_FEATURE, UPDATES_METHODS } from '@features/updates/application/UpdatesService';
 import { ABOUT_FEATURE, ABOUT_METHODS } from '@features/about/application/AboutService';
+import { ATELIER_FEATURE, ATELIER_METHODS } from '@features/atelier/application/AtelierService';
+import { SELECTIONS_FEATURE, SELECTIONS_METHODS } from '@features/selections/application/SelectionsService';
 import type { Application } from './composition';
 
 /** Publica a porta de entrada de cada feature como canais IPC. */
@@ -22,4 +24,6 @@ export function registerIpc(ipcMain: IpcMain, app: Application): void {
   registerIpcService(ipcMain, BACKUP_FEATURE, BACKUP_METHODS, app.backup);
   registerIpcService(ipcMain, UPDATES_FEATURE, UPDATES_METHODS, app.updates);
   registerIpcService(ipcMain, ABOUT_FEATURE, ABOUT_METHODS, app.about);
+  registerIpcService(ipcMain, ATELIER_FEATURE, ATELIER_METHODS, app.atelier);
+  registerIpcService(ipcMain, SELECTIONS_FEATURE, SELECTIONS_METHODS, app.selections);
 }

@@ -22,6 +22,11 @@ import type { BackupFilePort } from '@features/backup/application/BackupService'
 import { BackupTranslator } from '@features/backup/application/BackupTranslator';
 import { DataStore } from '@features/backup/application/DataStore';
 import { SqliteAppStateRepository } from '@features/backup/infrastructure/SqliteAppStateRepository';
+import { AtelierFacade } from '@features/atelier/application/AtelierFacade';
+import { SqliteAtelierProfileRepository } from '@features/atelier/infrastructure/SqliteAtelierProfileRepository';
+import { SelectionsFacade } from '@features/selections/application/SelectionsFacade';
+import type { ImageResolver, PdfRenderer, SelectionFiles } from '@features/selections/application/SelectionsService';
+import { SqliteSelectionRepository } from '@features/selections/infrastructure/SqliteSelectionRepository';
 import { AboutFacade } from '@features/about/application/AboutFacade';
 import type { AppInfoProvider } from '@features/about/application/AboutService';
 import { UpdatesFacade } from '@features/updates/application/UpdatesFacade';
@@ -39,6 +44,9 @@ export interface PlatformAdapters {
   scheduler: Scheduler;
   logger: Logger;
   appInfo: AppInfoProvider;
+  pdfRenderer: PdfRenderer;
+  imageResolver: ImageResolver;
+  selectionFiles: SelectionFiles;
 }
 
 /**
@@ -53,8 +61,14 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
   const transactions = new SqliteCashTransactionRepository(db);
   const cashCategories = new SqliteCashCategoryRepository(db);
   const appState = new SqliteAppStateRepository(db);
+  const selections = new SqliteSelectionRepository(db);
+  const atelier = new SqliteAtelierProfileRepository(db);
 
-  const store = new DataStore(db, { products, productCategories, customers, orders, transactions, cashCategories, appState }, platform.ids);
+  const store = new DataStore(
+    db,
+    { products, productCategories, customers, orders, transactions, cashCategories, appState, selections, atelier },
+    platform.ids
+  );
 
   return {
     catalog: new CatalogFacade(products, productCategories, platform.ids, db),
@@ -64,6 +78,20 @@ export function createApplication(db: SqliteDatabase, platform: PlatformAdapters
     pricing: new PricingFacade(),
     sharing: new SharingFacade(platform.clipboard, platform.externalLinks, platform.imageFiles),
     backup: new BackupFacade(store, new BackupTranslator(platform.ids), platform.backupFiles, appState, platform.clock),
+    atelier: new AtelierFacade(atelier),
+    selections: new SelectionsFacade({
+      selections,
+      products,
+      customers,
+      atelier,
+      renderer: platform.pdfRenderer,
+      images: platform.imageResolver,
+      files: platform.selectionFiles,
+      whatsapp: platform.externalLinks,
+      ids: platform.ids,
+      clock: platform.clock,
+      uow: db
+    }),
     updates: new UpdatesFacade(platform.updater, platform.updateStatus, platform.scheduler, platform.logger),
     about: new AboutFacade(platform.appInfo)
   };

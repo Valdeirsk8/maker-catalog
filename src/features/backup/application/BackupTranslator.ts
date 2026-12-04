@@ -11,6 +11,8 @@ import { Customer } from '@features/customers/domain/Customer';
 import { groupLegacyCustomers } from '@features/customers/domain/LegacyCustomers';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
 import { Order } from '@features/orders/domain/Order';
+import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
+import { Selection } from '@features/selections/domain/Selection';
 import type { OrderItemProps } from '@features/orders/domain/OrderItem';
 import type { ProductionStatus } from '@features/orders/domain/OrderStatus';
 import { BACKUP_APP_ID, BACKUP_VERSION, type BackupDocument } from '../domain/BackupDocument';
@@ -26,6 +28,12 @@ export interface BackupContents {
   cashCategories?: CashCategory[];
   /** Categorias de produtos. `undefined` (backup antigo) mantém as atuais. */
   productCategories?: CatalogCategory[];
+  /** Seleções em PDF. `undefined` (backup antigo ou "Limpar Exemplos") = nenhuma. */
+  selections?: Selection[];
+  /** Último código de seleção usado no arquivo (o contador nunca desce). */
+  lastSelectionCode?: number;
+  /** Dados do ateliê. `undefined` (backup antigo ou "Limpar Exemplos") mantém os atuais. */
+  atelier?: AtelierProfile;
 }
 
 type Raw = Record<string, unknown>;
@@ -87,7 +95,8 @@ export class BackupTranslator {
     if (
       (doc.categories !== undefined && !Array.isArray(doc.categories)) ||
       (doc.productCategories !== undefined && !Array.isArray(doc.productCategories)) ||
-      (doc.customers !== undefined && !Array.isArray(doc.customers))
+      (doc.customers !== undefined && !Array.isArray(doc.customers)) ||
+      (doc.selections !== undefined && !Array.isArray(doc.selections))
     ) {
       throw new DomainError('Arquivo de backup inválido.');
     }
@@ -149,8 +158,55 @@ export class BackupTranslator {
       ),
       productCategories: (doc.productCategories as Raw[] | undefined)?.map((c, i) =>
         this.guard(`Categoria de produto ${i + 1}`, () => CatalogCategory.create({ id: str(c.id) || this.ids.next(), name: str(c.name) }))
-      )
+      ),
+      ...this.parseSelections(doc.selections as unknown[] | undefined, doc.lastSelectionCode),
+      ...(doc.atelier !== undefined ? { atelier: this.guard('Dados do ateliê', () => this.parseAtelier(doc.atelier)) } : {})
     };
+  }
+
+  /**
+   * Seleções com o código preservado (o PDF já enviado cita "L12"). Ids de item
+   * repetidos ganham um id novo, como nos itens de pedido; código repetido recusa o arquivo.
+   */
+  private parseSelections(raw: unknown[] | undefined, lastCode: unknown): Pick<BackupContents, 'selections' | 'lastSelectionCode'> {
+    if (raw === undefined) return {};
+    const usedItemIds = new Set<string>();
+    const usedCodes = new Set<number>();
+    const selections = raw.map((value, i) =>
+      this.guard(`Seleção ${i + 1}`, () => {
+        const s = asObject(value);
+        const code = num(s.code);
+        if (usedCodes.has(code)) throw new DomainError(`código L${code} repetido.`);
+        usedCodes.add(code);
+        if (!Array.isArray(s.items)) throw new DomainError('sem itens.');
+        return Selection.create({
+          id: str(s.id).trim() || this.ids.next(),
+          code,
+          title: str(s.title),
+          customerId: str(s.customerId).trim() || null,
+          recipientName: str(s.recipient),
+          validUntil: LocalDate.parse(str(s.validUntil).trim()),
+          orderBy: str(s.orderBy).trim() ? LocalDate.parse(str(s.orderBy).trim()) : null,
+          pinned: s.pinned === true,
+          createdAt: LocalDate.parse(str(s.created).trim()),
+          items: (s.items as unknown[]).map((v) => {
+            const item = asObject(v);
+            let id = str(item.id).trim();
+            while (!id || usedItemIds.has(id)) id = this.ids.next();
+            usedItemIds.add(id);
+            return { id, productId: str(item.productId).trim() || null, productName: str(item.name), price: reais(item.price) };
+          })
+        });
+      })
+    );
+    const counter = Math.trunc(num(lastCode));
+    return { selections, lastSelectionCode: Math.max(counter > 0 ? counter : 0, ...selections.map((s) => s.code)) };
+  }
+
+  /** Dados do ateliê: o que estiver fora do formato volta ao padrão (não recusa o arquivo). */
+  private parseAtelier(raw: unknown): AtelierProfile {
+    const a = asObject(raw);
+    return AtelierProfile.restore({ whatsappPhone: a.whatsapp, quoteValidityDays: a.validityDays });
   }
 
   /**
@@ -264,7 +320,21 @@ export class BackupTranslator {
         date: t.date.iso
       })),
       categories: (contents.cashCategories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, type: c.type, name: c.name })),
-      productCategories: (contents.productCategories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, name: c.name }))
+      productCategories: (contents.productCategories ?? []).filter((c) => !c.isDefault).map((c) => ({ id: c.id, name: c.name })),
+      selections: (contents.selections ?? []).map((s) => ({
+        id: s.id,
+        code: s.code,
+        title: s.title,
+        customerId: s.customerId,
+        recipient: s.recipientName,
+        validUntil: s.validUntil.iso,
+        orderBy: s.orderBy?.iso ?? '',
+        pinned: s.pinned,
+        created: s.createdAt.iso,
+        items: s.items.map((i) => ({ id: i.id, productId: i.productId, name: i.productName, price: i.price.reais }))
+      })),
+      lastSelectionCode: contents.lastSelectionCode ?? 0,
+      ...(contents.atelier ? { atelier: { whatsapp: contents.atelier.whatsappPhone, validityDays: contents.atelier.quoteValidityDays } } : {})
     };
     return JSON.stringify(doc, null, 2);
   }

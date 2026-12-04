@@ -19,12 +19,13 @@ const legacyBackup = {
   ]
 };
 
-function setup() {
+function setup(idPrefix = 'gen') {
   const saved: { name: string; content: string }[] = [];
+  const pdfs = new Map<string, number>();
   let toOpen: string | null = null;
   const app = createApplication(SqliteDatabase.open(':memory:'), {
     clock: new FixedClock('2026-12-02'),
-    ids: new SequentialIdGenerator('gen'),
+    ids: new SequentialIdGenerator(idPrefix),
     clipboard: { writeText: async () => {}, writePngImage: async () => {} },
     externalLinks: { open: async () => {} },
     imageFiles: { savePng: async () => null },
@@ -36,7 +37,18 @@ function setup() {
     updateStatus: { publish: () => {} },
     scheduler: new ManualScheduler(),
     logger: new MemoryLogger(),
-    appInfo: { current: () => ({ name: 'nessadaia Maker 3D', version: '1.2.0', electron: '', chrome: '', node: '' }) }
+    appInfo: { current: () => ({ name: 'nessadaia Maker 3D', version: '1.2.0', electron: '', chrome: '', node: '' }) },
+    pdfRenderer: { render: async () => new Uint8Array(10) },
+    imageResolver: { resolve: async () => null },
+    selectionFiles: {
+      folder: () => 'C:/Seleções',
+      pathOf: (name) => `C:/Seleções/${name}`,
+      write: async (name, content) => void pdfs.set(name, content.byteLength),
+      remove: async (name) => void pdfs.delete(name),
+      size: async (name) => pdfs.get(name) ?? null,
+      showInFolder: async () => {},
+      open: async () => {}
+    }
   });
   return { app, saved, willOpen: (json: string | null) => (toOpen = json) };
 }
@@ -113,7 +125,7 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 7, isDemo: false, categories: [], productCategories: [] });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 8, isDemo: false, categories: [], productCategories: [] });
     expect(exported.customers).toEqual([{ id: expect.any(String), name: 'Camila', phone: '11988887777', address: '' }]);
     // Backup antigo, sem etiquetas: os produtos entram sem nenhuma.
     expect(exported.products).toEqual([
@@ -388,6 +400,85 @@ describe('Backup', () => {
 
       app.backup.clearDemoData();
       expect(app.catalog.tags()).toEqual({ tags: [], untaggedCount: 0 });
+    });
+  });
+
+  describe('seleções e Dados do ateliê (versão 8)', () => {
+    /** Exemplos + WhatsApp do ateliê + duas seleções (L1 fixada, L2 para a Ana). */
+    async function withSelections(a: Application) {
+      a.backup.seedDemoOnFirstRun();
+      a.atelier.saveProfile({ whatsappPhone: '(66) 99632-9017', quoteValidityDays: 10 });
+      const base = { customerId: null, validUntil: '2026-12-09', orderBy: null };
+      const l1 = await a.selections.generate({ ...base, productIds: ['prod_2', 'prod_1'], title: 'Ideias de Natal', recipientName: '' });
+      a.selections.setPinned(l1.selection.id, true);
+      await a.selections.generate({ ...base, productIds: ['prod_3'], title: 'Aniversário', recipientName: 'Ana Lima', orderBy: '2026-12-20' });
+      const l3 = await a.selections.generate({ ...base, productIds: ['prod_4'], title: 'Mães', recipientName: '' });
+      a.selections.remove(l3.selection.id); // o contador fica em 3
+    }
+
+    it('saem no backup e voltam na importação com o mesmo código, os itens na ordem e o contador', async () => {
+      await withSelections(app);
+      await app.backup.exportToFile();
+      const exported = JSON.parse(ctx.saved[0]!.content);
+      expect(exported.lastSelectionCode).toBe(3);
+      expect(exported.atelier).toEqual({ whatsapp: '66996329017', validityDays: 10 });
+      expect(exported.selections.map((s: { code: number; title: string; pinned: boolean }) => [s.code, s.title, s.pinned])).toEqual([
+        [1, 'Ideias de Natal', true],
+        [2, 'Aniversário', false]
+      ]);
+      expect(exported.selections[0].items.map((i: { productId: string; name: string; price: number }) => [i.productId, i.price])).toEqual([
+        ['prod_2', 38],
+        ['prod_1', 12]
+      ]);
+
+      const fresh = setup('outro-pc').app;
+      fresh.backup.importFromJson(ctx.saved[0]!.content);
+      expect(fresh.selections.list().map((s) => [s.label, s.title, s.recipientName, s.orderBy, s.pinned])).toEqual([
+        ['L1', 'Ideias de Natal', '', null, true],
+        ['L2', 'Aniversário', 'Ana Lima', '2026-12-20', false]
+      ]);
+      expect(fresh.selections.list()[0]!.items.map((i) => [i.position, i.productName, i.priceCents])).toEqual([
+        [1, 'Kit de Colorir Reutilizável (4 Peças + Giz)', 3800],
+        [2, 'Chaveiro Nome Personalizado 3D', 1200]
+      ]);
+      expect(fresh.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 10 });
+      // O contador veio junto: a próxima é a L4, nunca a L3 que já foi enviada.
+      const next = await fresh.selections.generate({ productIds: ['prod_1'], title: 'Nova', customerId: null, recipientName: '', validUntil: '2026-12-09', orderBy: null });
+      expect(next.selection.label).toBe('L4');
+    });
+
+    it('backup antigo importa sem seleções e mantém os Dados do ateliê atuais (e o contador não desce)', async () => {
+      await withSelections(app);
+      app.backup.importFromJson(JSON.stringify(legacyBackup));
+      expect(app.selections.list()).toEqual([]);
+      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 10 });
+      const next = await app.selections.generate({ productIds: ['id_1'], title: 'Nova', customerId: null, recipientName: '', validUntil: '2026-12-09', orderBy: null });
+      expect(next.selection.label).toBe('L4');
+    });
+
+    it('"Limpar Exemplos" apaga as seleções e mantém os Dados do ateliê', async () => {
+      await withSelections(app);
+      app.backup.clearDemoData();
+      expect(app.selections.list()).toEqual([]);
+      expect(app.atelier.profile().whatsappPhone).toBe('66996329017');
+    });
+
+    it('um arquivo com seleções fora do formato é recusado com mensagem amigável (e nada muda)', async () => {
+      await withSelections(app);
+      const doc = (selections: unknown[]) => JSON.stringify({ ...legacyBackup, version: 8, selections });
+      const item = { id: 'i1', productId: 'id_1', name: 'Chaveiro', price: 12.5 };
+      const valid = { id: 's1', code: 7, title: 'Natal', customerId: null, recipient: '', validUntil: '2026-12-09', orderBy: '', pinned: false, created: '2026-12-01', items: [item] };
+      expect(() => app.backup.importFromJson(doc([valid, { ...valid, id: 's2' }]))).toThrow('Seleção 2: código L7 repetido');
+      expect(() => app.backup.importFromJson(doc([{ ...valid, title: '' }]))).toThrow('Seleção 1: Dê um título');
+      expect(() => app.backup.importFromJson(doc([{ ...valid, items: [] }]))).toThrow('Seleção 1: Escolha pelo menos um produto');
+      expect(app.selections.list().map((s) => s.label)).toEqual(['L1', 'L2']);
+
+      // Ids de item repetidos ganham id novo; WhatsApp do ateliê inválido volta ao padrão sem recusar.
+      app.backup.importFromJson(
+        JSON.stringify({ ...legacyBackup, version: 8, selections: [valid, { ...valid, id: 's2', code: 9 }], atelier: { whatsapp: '123', validityDays: 500 } })
+      );
+      expect(app.selections.list().map((s) => s.label)).toEqual(['L9', 'L7']);
+      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '', quoteValidityDays: 7 });
     });
   });
 });

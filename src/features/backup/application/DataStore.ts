@@ -8,6 +8,8 @@ import type { CashCategoryRepository } from '@features/cashflow/domain/CashCateg
 import type { CashTransactionRepository } from '@features/cashflow/domain/CashTransactionRepository';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
 import type { OrderRepository } from '@features/orders/domain/OrderRepository';
+import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
+import type { SelectionRepository } from '@features/selections/domain/SelectionRepository';
 import type { AppStateRepository } from '../domain/AppStateRepository';
 import type { BackupContents } from './BackupTranslator';
 
@@ -19,6 +21,8 @@ export interface DataStoreRepositories {
   transactions: CashTransactionRepository;
   cashCategories: CashCategoryRepository;
   appState: AppStateRepository;
+  selections: SelectionRepository;
+  atelier: AtelierProfileRepository;
 }
 
 /** Agrupa os repositórios das features para ler/substituir todos os dados de uma vez. */
@@ -38,7 +42,10 @@ export class DataStore {
       orders: r.orders.findAll(),
       transactions: r.transactions.findAll(),
       cashCategories: r.cashCategories.findAll(),
-      productCategories: r.productCategories.findAll()
+      productCategories: r.productCategories.findAll(),
+      selections: r.selections.findAll().sort((a, b) => a.code - b.code),
+      lastSelectionCode: r.selections.lastCode(),
+      atelier: r.atelier.get()
     };
   }
 
@@ -67,6 +74,15 @@ export class DataStore {
 
       if (contents.productCategories) this.replaceCustomProductCategories(contents.productCategories);
       catalogCategoriesMissingFor(contents.products, r.productCategories.findAll(), newId).forEach((c) => r.productCategories.save(c));
+
+      // Seleções: sempre trocadas (backup antigo e "Limpar Exemplos" ficam sem nenhuma). O contador
+      // nunca desce, para uma seleção nova não repetir o código de um PDF que já está na pasta.
+      const lastCode = r.selections.lastCode();
+      r.selections.deleteAll();
+      (contents.selections ?? []).forEach((s) => r.selections.save(s));
+      r.selections.setLastCode(Math.max(lastCode, contents.lastSelectionCode ?? 0, ...(contents.selections ?? []).map((s) => s.code)));
+      // Dados do ateliê são cadastro da usuária, não exemplo: só mudam se o arquivo os trouxer.
+      if (contents.atelier) r.atelier.save(contents.atelier);
 
       r.appState.setDemo(contents.isDemo);
       r.appState.markInitialized();

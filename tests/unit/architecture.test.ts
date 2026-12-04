@@ -73,6 +73,18 @@ describe('Arquitetura hexagonal', () => {
     expect(violations(customers, /(features\/|\.\.\/)orders\//)).toEqual([]);
   });
 
+  it('Seleções e Dados do ateliê são features próprias; Catálogo, Pedidos e Ateliê não dependem de Seleções', () => {
+    const features = readdirSync(join(ROOT, 'features'));
+    expect(features).toEqual(expect.arrayContaining(['atelier', 'selections']));
+    const of = (feature: string) => all.filter((f) => layerOf(f)[0] === 'features' && layerOf(f)[1] === feature);
+    for (const feature of ['catalog', 'orders', 'customers', 'atelier']) {
+      expect(of(feature).length, feature).toBeGreaterThan(0);
+      expect(violations(of(feature), /(features\/|\.\.\/)selections\//), feature).toEqual([]);
+    }
+    // O ateliê é um núcleo pequeno: não conhece catálogo, pedidos nem clientes.
+    expect(violations(of('atelier'), /(features\/|\.\.\/)(catalog|orders|customers)\//)).toEqual([]);
+  });
+
   it('cada feature segue a organização feature-first', () => {
     for (const feature of readdirSync(join(ROOT, 'features'))) {
       const layers = readdirSync(join(ROOT, 'features', feature));

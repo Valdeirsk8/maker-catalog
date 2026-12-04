@@ -14,6 +14,12 @@ import {
   ElectronImageFiles
 } from '@features/sharing/infrastructure/ElectronSharingAdapters';
 import { ElectronAppInfo } from '@features/about/infrastructure/ElectronAppInfo';
+import {
+  ElectronPdfRenderer,
+  ElectronSelectionFiles,
+  shrinkWithNativeImage
+} from '@features/selections/infrastructure/ElectronSelectionAdapters';
+import { ImageDownloader } from '@features/selections/infrastructure/ImageDownloader';
 import { ElectronAutoUpdater } from '@features/updates/infrastructure/ElectronAutoUpdater';
 import { ElectronUpdateStatusPublisher } from '@features/updates/infrastructure/ElectronUpdateStatusPublisher';
 import { createApplication } from './composition';
@@ -160,7 +166,10 @@ if (!app.requestSingleInstanceLock()) {
       updateStatus: new ElectronUpdateStatusPublisher(),
       scheduler: new TimerScheduler(),
       logger,
-      appInfo: new ElectronAppInfo()
+      appInfo: new ElectronAppInfo(),
+      pdfRenderer: new ElectronPdfRenderer(),
+      imageResolver: new ImageDownloader({ fetch: (input, init) => fetch(input, init), shrink: shrinkWithNativeImage }),
+      selectionFiles: new ElectronSelectionFiles()
     });
     application.backup.seedDemoOnFirstRun();
     registerIpc(ipcMain, application);

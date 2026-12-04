@@ -16,6 +16,8 @@ import {
 } from '@features/updates/application/UpdatesService';
 import { ABOUT_FEATURE, ABOUT_METHODS, type AboutService } from '@features/about/application/AboutService';
 import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
+import { ATELIER_FEATURE, ATELIER_METHODS, type AtelierService } from '@features/atelier/application/AtelierService';
+import { SELECTIONS_FEATURE, SELECTIONS_METHODS, type SelectionsService } from '@features/selections/application/SelectionsService';
 import type { NessadaiaApi } from './api';
 
 const api: NessadaiaApi = {
@@ -30,7 +32,9 @@ const api: NessadaiaApi = {
     ...createIpcClient<UpdatesService>(ipcRenderer, UPDATES_FEATURE, UPDATES_METHODS),
     onStatusChanged: subscribeIpcEvent<UpdateStatus>(ipcRenderer, UPDATES_FEATURE, UPDATES_STATUS_EVENT)
   },
-  about: createIpcClient<AboutService>(ipcRenderer, ABOUT_FEATURE, ABOUT_METHODS)
+  about: createIpcClient<AboutService>(ipcRenderer, ABOUT_FEATURE, ABOUT_METHODS),
+  atelier: createIpcClient<AtelierService>(ipcRenderer, ATELIER_FEATURE, ATELIER_METHODS),
+  selections: createIpcClient<SelectionsService>(ipcRenderer, SELECTIONS_FEATURE, SELECTIONS_METHODS)
 };
 
 contextBridge.exposeInMainWorld('nessadaia', api);

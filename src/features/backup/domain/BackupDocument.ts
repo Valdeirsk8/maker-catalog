@@ -87,6 +87,39 @@ export interface BackupCustomerV6 {
   address: string;
 }
 
+/** Item de uma seleção em PDF (desde a versão 8): o número na lista e a cópia do nome e do preço (em reais). */
+export interface BackupSelectionItemV8 {
+  id: string;
+  productId: string | null;
+  name: string;
+  price: number;
+}
+
+/** Seleção de produtos em PDF (desde a versão 8). O código ("L12") é preservado na restauração. */
+export interface BackupSelectionV8 {
+  id: string;
+  code: number;
+  title: string;
+  customerId: string | null;
+  /** Nome completo ou digitado; vazio = sem destinatário. */
+  recipient: string;
+  /** AAAA-MM-DD. */
+  validUntil: string;
+  /** AAAA-MM-DD; vazio = sem "Peça até". */
+  orderBy: string;
+  pinned: boolean;
+  created: string;
+  /** Na ordem da lista (item 1 primeiro). */
+  items: BackupSelectionItemV8[];
+}
+
+/** Dados do ateliê (desde a versão 8). */
+export interface BackupAtelierV8 {
+  /** Só os dígitos; vazio = sem WhatsApp cadastrado. */
+  whatsapp: string;
+  validityDays: number;
+}
+
 export interface BackupDocument {
   app?: string;
   version?: number;
@@ -102,7 +135,13 @@ export interface BackupDocument {
   productCategories?: BackupProductCategoryV4[];
   /** Desde a versão 6. Ausente em backups antigos: as clientes são criadas a partir dos pedidos. */
   customers?: BackupCustomerV6[];
+  /** Desde a versão 8. Ausente em backups antigos: importa sem seleções. */
+  selections?: BackupSelectionV8[];
+  /** Último código de seleção já usado (os códigos nunca são reciclados). */
+  lastSelectionCode?: number;
+  /** Desde a versão 8. Ausente em backups antigos: os Dados do ateliê atuais são mantidos. */
+  atelier?: BackupAtelierV8;
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 7;
+export const BACKUP_VERSION = 8;
