@@ -96,6 +96,17 @@
                   <span class="block text-xs text-slate-500">Catálogo limpo para print/Stories</span>
                 </span>
               </button>
+              <button type="button" role="menuitem" data-action="open-product-categories" class="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-slate-50 focus:bg-slate-50 focus:outline-none transition">
+                <span class="mt-0.5 w-8 h-8 shrink-0 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                  </svg>
+                </span>
+                <span>
+                  <span class="block text-sm font-semibold text-slate-800">Categorias de Produtos</span>
+                  <span class="block text-xs text-slate-500">Cadastrar categorias do catálogo</span>
+                </span>
+              </button>
 
               <div class="my-1.5 border-t border-slate-100"></div>
               <p class="px-3 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Fluxo de Caixa</p>
@@ -220,11 +231,7 @@
           <input type="text" id="catalog-search" placeholder="Buscar peça, kit ou descrição..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="catalog-category-filters">
-          <button data-cat="Todas" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition">Todas</button>
-          <button data-cat="Chaveiros" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Chaveiros</button>
-          <button data-cat="Kits" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Kits</button>
-          <button data-cat="Decoração" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Decoração</button>
-          <button data-cat="Utilidades" class="cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition">Utilidades</button>
+          <!-- Populated by JS: "Todas" + uma por categoria cadastrada -->
         </div>
       </div>
 
@@ -609,12 +616,12 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="prod-category" class="block text-xs font-semibold text-slate-700">Categoria *</label>
+              <button type="button" data-action="open-product-categories" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Gerenciar</button>
+            </div>
             <select id="prod-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-              <option value="Chaveiros">Chaveiros</option>
-              <option value="Kits">Kits</option>
-              <option value="Decoração">Decoração</option>
-              <option value="Utilidades">Utilidades</option>
+              <!-- Populated by JS -->
             </select>
           </div>
           <div>
@@ -773,6 +780,40 @@
         <div class="flex justify-end">
           <button type="button" id="about-close-btn" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Fechar</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL CATEGORIAS DE PRODUTOS                                           -->
+  <!-- ===================================================================== -->
+  <div id="modal-product-categories" role="dialog" aria-modal="true" aria-labelledby="product-categories-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-slate-100">
+        <div>
+          <h3 id="product-categories-title" class="text-lg font-bold text-slate-900">Categorias de Produtos</h3>
+          <p class="text-xs text-slate-500 mt-0.5">As categorias padrão vêm com o app. Crie as suas para organizar o catálogo e os filtros.</p>
+        </div>
+        <button type="button" id="product-categories-close-btn" title="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-6 pt-4">
+        <form id="product-category-form" class="flex gap-2">
+          <input type="text" id="product-category-name" maxlength="30" autocomplete="off" placeholder="Nova categoria de produto" aria-label="Nome da nova categoria" class="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition">Adicionar</button>
+        </form>
+      </div>
+
+      <ul id="product-categories-list" class="flex-1 overflow-y-auto px-6 py-4 space-y-1.5">
+        <!-- Populated by JS -->
+      </ul>
+
+      <div class="flex justify-end px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+        <button type="button" data-action="close-product-categories" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Fechar</button>
       </div>
     </div>
   </div>

@@ -102,6 +102,85 @@ test('cadastra, busca, edita e exclui produto; dados persistem após reiniciar',
   await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(4);
 });
 
+test('cadastra, renomeia e exclui categorias de produtos; filtros e cadastro de produto acompanham', async () => {
+  const modal = page.locator('#modal-product-categories');
+  const list = page.locator('#product-categories-list');
+  const row = (name: string) => list.locator('li', { hasText: name });
+  const filters = page.locator('#catalog-category-filters .cat-filter-btn');
+  await expect(filters).toHaveText(['Todas', 'Chaveiros', 'Kits', 'Decoração', 'Utilidades']);
+
+  // Pelo menu de Configurações.
+  await fromSettings(page, 'open-product-categories');
+  await expect(modal).toBeVisible();
+  await expect(list.locator('li')).toHaveCount(4);
+  await expect(row('Kits')).toContainText('Padrão');
+  await expect(row('Kits')).toContainText('1 produto');
+  await expect(row('Kits').locator('[data-category-delete]')).toHaveCount(0);
+  await page.fill('#product-category-name', 'Brinquedos');
+  await page.press('#product-category-name', 'Enter');
+  await expect(page.locator('#toast-container')).toContainText('Categoria "Brinquedos" cadastrada!');
+  await page.fill('#product-category-name', 'kits');
+  await page.press('#product-category-name', 'Enter');
+  await expect(page.locator('#toast-container')).toContainText('Já existe a categoria "Kits".');
+  await page.keyboard.press('Escape');
+  await expect(modal).toBeHidden();
+  await expect(filters).toHaveText(['Todas', 'Chaveiros', 'Kits', 'Decoração', 'Utilidades', 'Brinquedos']);
+
+  // Pelo atalho dentro do cadastro de produto: a categoria nova já aparece na lista.
+  await page.click('[data-action="new-product"]');
+  await expect(page.locator('#prod-category')).toHaveValue('Chaveiros');
+  await page.click('#product-form [data-action="open-product-categories"]');
+  await page.fill('#product-category-name', 'Luminárias');
+  await page.press('#product-category-name', 'Enter');
+  await expect(row('Luminárias')).toBeVisible();
+  await page.keyboard.press('Escape'); // fecha só o cadastro de categorias
+  await expect(modal).toBeHidden();
+  await expect(page.locator('#modal-product')).toBeVisible();
+  await page.fill('#prod-name', 'Pião Colorido');
+  await page.selectOption('#prod-category', 'Brinquedos');
+  await page.fill('#prod-price', '15');
+
+  // Renomear com o cadastro de produto aberto mantém a categoria escolhida.
+  await page.click('#product-form [data-action="open-product-categories"]');
+  await row('Brinquedos').locator('[data-category-edit]').click();
+  await list.locator('form input').fill('Brinquedos 3D');
+  await list.locator('form button[type="submit"]').click();
+  await expect(row('Brinquedos 3D')).toBeVisible();
+  await page.click('[data-action="close-product-categories"]');
+  await expect(page.locator('#prod-category')).toHaveValue('Brinquedos 3D');
+  await page.click('#product-form button[type="submit"]');
+
+  const card = page.locator('#catalog-grid [data-product-id]', { hasText: 'Pião Colorido' });
+  await expect(card).toContainText('Brinquedos 3D');
+  await page.click('.cat-filter-btn[data-cat="Brinquedos 3D"]');
+  await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(1);
+
+  // Categoria em uso não pode ser excluída; vazia pode, com confirmação.
+  await fromSettings(page, 'open-product-categories');
+  await expect(row('Brinquedos 3D')).toContainText('1 produto');
+  await row('Brinquedos 3D').locator('[data-category-delete]').click();
+  await expect(page.locator('#toast-container')).toContainText('A categoria "Brinquedos 3D" tem 1 produto. Mude a categoria deles antes de excluir.');
+  await expect(page.locator('#modal-confirm')).toBeHidden();
+  await row('Luminárias').locator('[data-category-delete]').click();
+  await expect(page.locator('#confirm-message')).toContainText('Excluir a categoria "Luminárias"?');
+  await page.click('#confirm-ok-btn');
+  await expect(row('Luminárias')).toHaveCount(0);
+  await page.click('#product-categories-close-btn');
+  await expect(filters).toHaveText(['Todas', 'Chaveiros', 'Kits', 'Decoração', 'Utilidades', 'Brinquedos 3D']);
+
+  // Continua tudo lá depois de reiniciar.
+  await app.close();
+  ({ app, page } = await launch(dataDir));
+  await expect(page.locator('#catalog-category-filters .cat-filter-btn')).toHaveText([
+    'Todas',
+    'Chaveiros',
+    'Kits',
+    'Decoração',
+    'Utilidades',
+    'Brinquedos 3D'
+  ]);
+});
+
 test('valida campos obrigatórios com mensagem amigável', async () => {
   await page.click('[data-action="new-product"]');
   await page.fill('#prod-name', '   ');
@@ -343,11 +422,17 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 3 });
-  expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }]);
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
+  expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
+    { version: 1 },
+    { version: 2 },
+    { version: 3 },
+    { version: 4 }
+  ]);
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
+  expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 3');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 4');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
@@ -400,6 +485,7 @@ test('menu de Configurações reúne backup, Modo Vitrine e Sobre', async () => 
     /Exportar Backup/,
     /Importar Backup/,
     /Modo Vitrine/,
+    /Categorias de Produtos/,
     /Categorias Financeiras/,
     /Sobre o app/
   ]);

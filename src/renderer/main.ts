@@ -13,6 +13,7 @@ import { AboutModal } from '@features/about/ui/AboutModal';
 import { BackupActions } from '@features/backup/ui/BackupActions';
 import { CashCategoriesModal } from '@features/cashflow/ui/CashCategoriesModal';
 import { CashFlowView } from '@features/cashflow/ui/CashFlowView';
+import { CatalogCategoriesModal } from '@features/catalog/ui/CatalogCategoriesModal';
 import { CatalogView } from '@features/catalog/ui/CatalogView';
 import { ProductModal } from '@features/catalog/ui/ProductModal';
 import { OrderModal } from '@features/orders/ui/OrderModal';
@@ -39,11 +40,12 @@ function bootstrap(): void {
   const updateBanner = new UpdateBanner();
   const about = new AboutModal();
   const cashCategories = new CashCategoriesModal();
+  const productCategories = new CatalogCategoriesModal();
 
   initConfirmDialog();
   initTabs();
   initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
-  [productModal, catalog, orderModal, orders, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
+  [productModal, catalog, productCategories, orderModal, orders, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

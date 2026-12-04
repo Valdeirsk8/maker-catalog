@@ -1,8 +1,8 @@
 import { api } from '@shared/ui/api';
-import { byId, hideModal, inputValue, setInputValue, showModal } from '@shared/ui/dom';
+import { byId, escapeHtml, hideModal, inputValue, setInputValue, showModal } from '@shared/ui/dom';
+import { onDataChanged } from '@shared/ui/events';
 import { centsToInput, reaisToCents } from '@shared/ui/format';
 import { attempt, showToast } from '@shared/ui/toast';
-import type { ProductCategory } from '../domain/ProductCategory';
 import { compressImageFile } from './imageCompression';
 
 export interface ProductDraft {
@@ -25,12 +25,30 @@ export class ProductModal {
     byId<HTMLInputElement>('prod-image-file').addEventListener('change', (e) => void this.handleUpload(e));
     byId<HTMLInputElement>('prod-image-url').addEventListener('input', (e) => this.preview((e.target as HTMLInputElement).value));
     byId('prod-image-clear').addEventListener('click', () => this.clearImage());
+    // Categorias criadas ou renomeadas no cadastro (aberto por cima deste modal) já aparecem na lista.
+    onDataChanged(() => this.loadCategories());
+  }
+
+  /**
+   * Preenche a lista com as categorias cadastradas. Mantém a escolhida pelo id,
+   * para continuar marcada mesmo se tiver sido renomeada no cadastro.
+   */
+  private async loadCategories(keepSelection = true): Promise<void> {
+    const select = byId<HTMLSelectElement>('prod-category');
+    const selectedId = keepSelection ? select.selectedOptions[0]?.dataset.categoryId : undefined;
+    const categories = await attempt(() => api.catalog.categories());
+    if (!categories) return;
+    select.innerHTML = categories
+      .map((c) => `<option value="${escapeHtml(c.name)}" data-category-id="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
+      .join('');
+    const kept = categories.find((c) => c.id === selectedId);
+    if (kept) select.value = kept.name;
   }
 
   async open(id: string | null = null, draft: ProductDraft = {}): Promise<void> {
     setInputValue('prod-id', '');
     setInputValue('prod-name', '');
-    setInputValue('prod-category', 'Chaveiros');
+    await this.loadCategories(false);
     setInputValue('prod-price', draft.priceCents !== undefined ? centsToInput(draft.priceCents) : '');
     setInputValue('prod-image-url', '');
     setInputValue('prod-desc', '');
@@ -98,7 +116,7 @@ export class ProductModal {
       api.catalog.save({
         id: id || null,
         name: inputValue('prod-name'),
-        category: inputValue('prod-category') as ProductCategory,
+        category: inputValue('prod-category'),
         priceCents: reaisToCents(inputValue('prod-price')),
         image: this.currentImage || inputValue('prod-image-url').trim(),
         description: inputValue('prod-desc'),

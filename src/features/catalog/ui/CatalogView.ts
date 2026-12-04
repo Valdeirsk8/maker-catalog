@@ -5,30 +5,16 @@ import { notifyDataChanged } from '@shared/ui/events';
 import { formatBRL } from '@shared/ui/format';
 import { switchTab } from '@shared/ui/tabs';
 import { attempt, showToast } from '@shared/ui/toast';
-import type { ProductDTO } from '../application/CatalogService';
-import type { ProductCategory } from '../domain/ProductCategory';
+import type { ProductCategoryDTO, ProductDTO } from '../application/CatalogService';
+import { categoryStyle } from './categoryStyle';
 import { generateProductCard } from './productCardImage';
 import type { ProductModal } from './ProductModal';
-
-const PLACEHOLDER: Record<ProductCategory, { bg: string; stroke: string; label: string }> = {
-  Chaveiros: { bg: '#EEF2FF', stroke: '#4F46E5', label: 'Chaveiro 3D' },
-  Kits: { bg: '#ECFDF5', stroke: '#059669', label: 'Kit Exclusivo' },
-  Decoração: { bg: '#FFFBEB', stroke: '#D97706', label: 'Decoração 3D' },
-  Utilidades: { bg: '#F1F5F9', stroke: '#475569', label: 'Utilidade 3D' }
-};
-
-const BADGE: Record<ProductCategory, string> = {
-  Chaveiros: 'bg-indigo-50 text-indigo-700 border-indigo-100',
-  Kits: 'bg-emerald-50 text-emerald-700 border-emerald-100',
-  Decoração: 'bg-amber-50 text-amber-700 border-amber-100',
-  Utilidades: 'bg-slate-100 text-slate-700 border-slate-200'
-};
 
 const CAT_ACTIVE = 'cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition';
 const CAT_IDLE = 'cat-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
 
-function placeholder(category: ProductCategory): string {
-  const c = PLACEHOLDER[category] ?? PLACEHOLDER.Utilidades;
+function placeholder(category: string): string {
+  const c = categoryStyle(category);
   return `
     <div class="w-full h-44 flex flex-col items-center justify-center rounded-t-2xl border-b border-slate-100" style="background-color: ${c.bg}">
       <svg class="w-12 h-12 mb-1.5 opacity-80" fill="none" stroke="${c.stroke}" stroke-width="1.75" viewBox="0 0 24 24">
@@ -36,7 +22,7 @@ function placeholder(category: ProductCategory): string {
         <polyline stroke-linecap="round" stroke-linejoin="round" points="3.27 6.96 12 12.01 20.73 6.96" />
         <line stroke-linecap="round" stroke-linejoin="round" x1="12" y1="22.08" x2="12" y2="12" />
       </svg>
-      <span class="text-xs font-semibold" style="color: ${c.stroke}">${c.label}</span>
+      <span class="text-xs font-semibold" style="color: ${c.stroke}">${escapeHtml(c.label)}</span>
     </div>`;
 }
 
@@ -52,7 +38,7 @@ function productCard(prod: ProductDTO): string {
       <div>
         <div class="relative">
           ${image}
-          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs backdrop-blur-xs ${BADGE[prod.category] ?? 'bg-slate-100 text-slate-700'}">
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold border shadow-2xs backdrop-blur-xs ${categoryStyle(prod.category).badge}">
             ${escapeHtml(prod.category)}
           </span>
           <div class="absolute top-2.5 right-2.5 flex gap-1 no-vitrine">
@@ -103,16 +89,14 @@ function productCard(prod: ProductDTO): string {
 
 /** Tela 1: Catálogo & Vitrine. */
 export class CatalogView {
-  private category: ProductCategory | 'Todas' = 'Todas';
+  private category = 'Todas';
   private products: ProductDTO[] = [];
 
   constructor(private readonly modal: ProductModal) {}
 
   init(): void {
     byId('catalog-search').addEventListener('input', () => void this.render());
-    document.querySelectorAll<HTMLElement>('.cat-filter-btn').forEach((btn) =>
-      btn.addEventListener('click', () => this.setCategory(btn.dataset.cat as ProductCategory | 'Todas'))
-    );
+    delegate(byId('catalog-category-filters'), 'click', '.cat-filter-btn', (btn) => this.setCategory(btn.dataset.cat!));
     document.querySelectorAll('[data-action="new-product"]').forEach((b) => b.addEventListener('click', () => void this.modal.open()));
     document.querySelectorAll('[data-action="copy-catalog"]').forEach((b) => b.addEventListener('click', () => void this.copyFullCatalog()));
     document.querySelectorAll('[data-action="toggle-vitrine"]').forEach((b) => b.addEventListener('click', () => this.toggleVitrine()));
@@ -136,6 +120,7 @@ export class CatalogView {
   }
 
   async render(): Promise<void> {
+    await this.renderFilters();
     const products = await attempt(() => api.catalog.list({ search: inputValue('catalog-search'), category: this.category }));
     if (!products) return;
     this.products = products;
@@ -152,11 +137,20 @@ export class CatalogView {
     grid.innerHTML = products.map(productCard).join('');
   }
 
-  private setCategory(category: ProductCategory | 'Todas'): void {
+  /** Botões de filtro: "Todas" + uma por categoria cadastrada, na ordem do cadastro. */
+  private async renderFilters(): Promise<void> {
+    const categories = await attempt(() => api.catalog.categories());
+    if (!categories) return;
+    // A categoria escolhida pode ter sido renomeada ou excluída no cadastro.
+    if (this.category !== 'Todas' && !categories.some((c) => c.name === this.category)) this.category = 'Todas';
+    const names = ['Todas', ...categories.map((c: ProductCategoryDTO) => c.name)];
+    byId('catalog-category-filters').innerHTML = names
+      .map((name) => `<button type="button" data-cat="${escapeHtml(name)}" class="${name === this.category ? CAT_ACTIVE : CAT_IDLE}">${escapeHtml(name)}</button>`)
+      .join('');
+  }
+
+  private setCategory(category: string): void {
     this.category = category;
-    document.querySelectorAll<HTMLElement>('.cat-filter-btn').forEach((btn) => {
-      btn.className = btn.dataset.cat === category ? CAT_ACTIVE : CAT_IDLE;
-    });
     void this.render();
   }
 
