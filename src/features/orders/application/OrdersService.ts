@@ -1,3 +1,4 @@
+import type { OrderSort } from '../domain/OrderSorting';
 import type { DueState, PaymentStatus, ProductionStatus } from '../domain/OrderStatus';
 
 export interface OrderDTO {
@@ -7,8 +8,8 @@ export interface OrderDTO {
   item: string;
   quantity: number;
   totalCents: number;
-  /** AAAA-MM-DD */
-  dueDate: string;
+  /** AAAA-MM-DD, ou `null` quando o prazo é "A Definir". */
+  dueDate: string | null;
   status: ProductionStatus;
   payment: PaymentStatus;
   notes: string;
@@ -23,7 +24,8 @@ export interface SaveOrderInput {
   item: string;
   quantity: number;
   totalCents: number;
-  dueDate: string;
+  /** AAAA-MM-DD; `null` ou vazio = prazo "A Definir". */
+  dueDate: string | null;
   status: ProductionStatus;
   payment: PaymentStatus;
   notes: string;
@@ -33,6 +35,10 @@ export interface OrderFilter {
   /** 'Ativos' = tudo que ainda não foi entregue. */
   status?: 'Todos' | 'Ativos' | ProductionStatus;
   payment?: 'Todos' | PaymentStatus;
+  /** Cliente, telefone, produto ou observações (sem diferenciar maiúsculas nem acentos). */
+  search?: string;
+  /** Padrão: 'due-asc' (entrega mais próxima, entregues no fim). */
+  sort?: OrderSort;
 }
 
 export interface OrdersSummaryDTO {

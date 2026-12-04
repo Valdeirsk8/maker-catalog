@@ -1,6 +1,7 @@
 import { assertDomain, DomainError } from '@shared/domain/DomainError';
 import type { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
+import { digitsOnly, MIN_PHONE_SEARCH_DIGITS, normalizeSearchText } from '@shared/domain/SearchText';
 import {
   isPaymentStatus,
   isProductionStatus,
@@ -18,7 +19,8 @@ export interface OrderProps {
   item: string;
   quantity: number;
   total: Money;
-  dueDate: LocalDate;
+  /** Prazo de entrega; `null` = "A Definir" (ex.: orçamento ainda sem data). */
+  dueDate: LocalDate | null;
   status: ProductionStatus;
   payment: PaymentStatus;
   notes: string;
@@ -62,7 +64,7 @@ export class Order {
   get total(): Money {
     return this.props.total;
   }
-  get dueDate(): LocalDate {
+  get dueDate(): LocalDate | null {
     return this.props.dueDate;
   }
   get status(): ProductionStatus {
@@ -81,10 +83,26 @@ export class Order {
   }
 
   dueState(today: LocalDate): DueState {
+    const due = this.props.dueDate;
     if (this.props.status === 'Entregue') return 'done';
-    if (this.props.dueDate.isBefore(today)) return 'overdue';
-    if (this.props.dueDate.equals(today)) return 'today';
+    if (!due) return 'unscheduled';
+    if (due.isBefore(today)) return 'overdue';
+    if (due.equals(today)) return 'today';
     return 'ok';
+  }
+
+  /**
+   * Busca da Fila: cliente, telefone, produto e observações, sem diferenciar
+   * maiúsculas nem acentos. Termos com dígitos também casam com o telefone
+   * sem a máscara ("99999" encontra "(11) 99999-8888").
+   */
+  matches(term: string): boolean {
+    const text = normalizeSearchText(term);
+    if (!text) return true;
+    const { client, phone, item, notes } = this.props;
+    if ([client, phone, item, notes].some((field) => normalizeSearchText(field).includes(text))) return true;
+    const digits = digitsOnly(term);
+    return digits.length >= MIN_PHONE_SEARCH_DIGITS && digitsOnly(phone).includes(digits);
   }
 
   isUrgent(today: LocalDate): boolean {

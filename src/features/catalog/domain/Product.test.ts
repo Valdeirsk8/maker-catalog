@@ -31,8 +31,9 @@ describe('Product', () => {
     expect(() => Product.create({ ...base, image: 'https://exemplo.com/foto.png' })).not.toThrow();
   });
 
-  it('busca por nome ou descrição, ignorando maiúsculas, e filtra categoria', () => {
+  it('busca por nome ou descrição, ignorando maiúsculas e acentos, e filtra categoria', () => {
     const p = Product.create(base);
+    expect(Product.create({ ...base, name: 'Vaso Decoração' }).matches('decoracao', 'Todas')).toBe(true);
     expect(p.matches('chaveiro', 'Todas')).toBe(true);
     expect(p.matches('BICOLOR', 'Chaveiros')).toBe(true);
     expect(p.matches('chaveiro', 'Kits')).toBe(false);

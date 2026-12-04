@@ -20,6 +20,7 @@ export interface BackupOrderV1 {
   item: string;
   qty: number;
   total: number;
+  /** AAAA-MM-DD; vazio = prazo "A Definir" (desde a versão 5). */
   due: string;
   status: string;
   payment: string;
@@ -63,4 +64,4 @@ export interface BackupDocument {
 }
 
 export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 4;
+export const BACKUP_VERSION = 5;

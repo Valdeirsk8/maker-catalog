@@ -47,6 +47,9 @@ export class BackupTranslator {
     if (!doc || !Array.isArray(doc.products) || !Array.isArray(doc.orders) || !Array.isArray(doc.transactions)) {
       throw new DomainError('Arquivo de backup inválido.');
     }
+    if (typeof doc.version === 'number' && doc.version > BACKUP_VERSION) {
+      throw new DomainError('Este backup foi feito numa versão mais nova do app. Atualize o app para importá-lo.');
+    }
     if (
       (doc.categories !== undefined && !Array.isArray(doc.categories)) ||
       (doc.productCategories !== undefined && !Array.isArray(doc.productCategories))
@@ -78,7 +81,7 @@ export class BackupTranslator {
             item: str(o.item),
             quantity: Math.trunc(num(o.qty)) || 1,
             total: reais(o.total),
-            dueDate: LocalDate.parse(str(o.due)),
+            dueDate: str(o.due).trim() ? LocalDate.parse(str(o.due).trim()) : null,
             status: str(o.status) as ProductionStatus,
             payment: str(o.payment) as PaymentStatus,
             notes: str(o.notes)
@@ -134,7 +137,7 @@ export class BackupTranslator {
         item: o.item,
         qty: o.quantity,
         total: o.total.reais,
-        due: o.dueDate.iso,
+        due: o.dueDate?.iso ?? '',
         status: o.status,
         payment: o.payment,
         notes: o.notes

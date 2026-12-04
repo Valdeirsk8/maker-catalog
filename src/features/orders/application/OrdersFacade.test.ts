@@ -6,6 +6,7 @@ import { InMemoryOrderRepository } from '../infrastructure/InMemoryOrderReposito
 import { SqliteOrderRepository } from '../infrastructure/SqliteOrderRepository';
 import { OrdersFacade } from './OrdersFacade';
 import type { SaveOrderInput } from './OrdersService';
+import type { OrderSort } from '../domain/OrderSorting';
 
 const input = (over: Partial<SaveOrderInput> = {}): SaveOrderInput => ({
   client: 'Rafael Costa',
@@ -79,6 +80,54 @@ describe.each<[string, () => OrderRepository]>([
   });
 
   it('recusa prazo inválido', () => {
-    expect(() => orders.save(input({ dueDate: '' }))).toThrow('prazo de entrega válido');
+    expect(() => orders.save(input({ dueDate: '2026-02-30' }))).toThrow('prazo de entrega válido');
+    expect(() => orders.save(input({ dueDate: '05/12/2026' }))).toThrow('prazo de entrega válido');
+  });
+
+  it('aceita pedido sem prazo ("A Definir"), que nunca fica urgente', () => {
+    const quote = orders.save(input({ status: 'Orçamento', dueDate: null }));
+    expect(quote).toMatchObject({ dueDate: null, dueState: 'unscheduled' });
+    expect(orders.save({ ...input({ dueDate: '  ' }), id: quote.id }).dueDate).toBeNull();
+    expect(orders.get(quote.id)?.dueDate).toBeNull();
+    expect(orders.summary()).toEqual({ openCount: 1, urgentCount: 0, receivableCents: 10000 });
+    expect(orders.statusMessage(quote.id).text).toContain('*Previsão/Prazo:* A Definir');
+
+    expect(orders.save({ ...input({ dueDate: '2026-12-01' }), id: quote.id }).dueState).toBe('overdue');
+  });
+
+  it('busca por cliente, produto, observações e telefone, sem acentos', () => {
+    orders.save(input({ client: 'Mariana Silva', phone: '(11) 99999-8888', item: 'Vaso Decoração' }));
+    orders.save(input({ client: 'João Pedro', item: 'Chaveiro Pet', notes: 'Pedir foto do gato' }));
+    const found = (search: string) => orders.list({ search }).map((o) => o.client);
+    expect(found('MARIANA')).toEqual(['Mariana Silva']);
+    expect(found('decoracao')).toEqual(['Mariana Silva']);
+    expect(found('joao')).toEqual(['João Pedro']);
+    expect(found('gato')).toEqual(['João Pedro']);
+    expect(found('99999')).toEqual(['Mariana Silva']);
+    expect(found('(11) 8888-77777')).toEqual([]);
+    expect(found('nada disso')).toEqual([]);
+    expect(found('')).toHaveLength(2);
+  });
+
+  it('busca junto com os filtros', () => {
+    orders.save(input({ client: 'Ana', item: 'Chaveiro', payment: 'Pago Total' }));
+    orders.save(input({ client: 'Bia', item: 'Chaveiro' }));
+    orders.save(input({ client: 'Cris', item: 'Vaso', payment: 'Pago Total' }));
+    expect(orders.list({ search: 'chaveiro', payment: 'Pago Total' }).map((o) => o.client)).toEqual(['Ana']);
+  });
+
+  it('ordena: entregues no fim, "A Definir" antes deles, e as outras ordens', () => {
+    orders.save(input({ client: 'Entregue antigo', status: 'Entregue', dueDate: '2026-06-01' }));
+    orders.save(input({ client: 'Daqui a 8 dias', dueDate: '2026-12-10' }));
+    orders.save(input({ client: 'Sem data', status: 'Orçamento', dueDate: null }));
+    orders.save(input({ client: 'Atrasado', dueDate: '2026-11-30' }));
+    orders.save(input({ client: 'Entregue recente', status: 'Entregue', dueDate: '2026-11-20' }));
+    orders.save(input({ client: 'Entregue sem data', status: 'Entregue', dueDate: null }));
+    const order = (sort?: OrderSort) => orders.list({ sort }).map((o) => o.client);
+
+    expect(order()).toEqual(['Atrasado', 'Daqui a 8 dias', 'Sem data', 'Entregue recente', 'Entregue antigo', 'Entregue sem data']);
+    expect(order('due-desc')).toEqual(['Daqui a 8 dias', 'Atrasado', 'Sem data', 'Entregue recente', 'Entregue antigo', 'Entregue sem data']);
+    expect(order('recent')).toEqual(['Entregue sem data', 'Entregue recente', 'Atrasado', 'Sem data', 'Daqui a 8 dias', 'Entregue antigo']);
+    expect(order('client')).toEqual(['Atrasado', 'Daqui a 8 dias', 'Entregue antigo', 'Entregue recente', 'Entregue sem data', 'Sem data']);
   });
 });

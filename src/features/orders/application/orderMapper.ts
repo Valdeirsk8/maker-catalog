@@ -11,7 +11,7 @@ export function toOrderDTO(order: Order, today: LocalDate): OrderDTO {
     item: p.item,
     quantity: p.quantity,
     totalCents: p.total.cents,
-    dueDate: p.dueDate.iso,
+    dueDate: p.dueDate?.iso ?? null,
     status: p.status,
     payment: p.payment,
     notes: p.notes,

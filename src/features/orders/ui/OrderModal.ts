@@ -7,6 +7,8 @@ import type { PaymentStatus, ProductionStatus } from '../domain/OrderStatus';
 /** Modal de cadastro/edição de Pedido ou Orçamento. */
 export class OrderModal {
   private catalogPrices = new Map<string, { name: string; priceCents: number }>();
+  /** Pedido novo cuja data ainda não foi mexida: escolher "Orçamento" marca "A definir". */
+  private dueUntouched = false;
 
   constructor(private readonly onSaved: () => void) {}
 
@@ -17,6 +19,25 @@ export class OrderModal {
       void this.save();
     });
     byId<HTMLSelectElement>('order-catalog-quickfill').addEventListener('change', (e) => this.quickFill((e.target as HTMLSelectElement).value));
+
+    byId('order-due').addEventListener('input', () => (this.dueUntouched = false));
+    byId<HTMLInputElement>('order-due-tbd').addEventListener('change', (e) => {
+      this.dueUntouched = false;
+      this.setDueToBeDefined((e.target as HTMLInputElement).checked);
+    });
+    byId('order-status').addEventListener('change', () => {
+      if (this.dueUntouched && inputValue('order-status') === 'Orçamento') this.setDueToBeDefined(true);
+    });
+  }
+
+  /** "A definir": esconde a data (sem data, o pedido não tem prazo). Desmarcar volta a pedir a data. */
+  private setDueToBeDefined(tbd: boolean): void {
+    byId<HTMLInputElement>('order-due-tbd').checked = tbd;
+    const due = byId<HTMLInputElement>('order-due');
+    due.classList.toggle('hidden', tbd);
+    due.disabled = tbd;
+    byId('order-due-tbd-box').classList.toggle('hidden', !tbd);
+    if (!tbd && !due.value) due.value = todayISO(3);
   }
 
   async open(id: string | null = null): Promise<void> {
@@ -33,6 +54,8 @@ export class OrderModal {
     setInputValue('order-qty', 1);
     setInputValue('order-total', '');
     setInputValue('order-due', todayISO(3));
+    this.setDueToBeDefined(false);
+    this.dueUntouched = !id;
     setInputValue('order-status', 'Aprovado / Na Fila');
     setInputValue('order-payment', 'Pendente');
     setInputValue('order-notes', '');
@@ -48,7 +71,8 @@ export class OrderModal {
         setInputValue('order-item', order.item);
         setInputValue('order-qty', order.quantity);
         setInputValue('order-total', centsToInput(order.totalCents));
-        setInputValue('order-due', order.dueDate);
+        setInputValue('order-due', order.dueDate ?? '');
+        this.setDueToBeDefined(order.dueDate === null);
         setInputValue('order-status', order.status);
         setInputValue('order-payment', order.payment);
         setInputValue('order-notes', order.notes);
@@ -81,7 +105,7 @@ export class OrderModal {
         item: inputValue('order-item'),
         quantity: parseInt(inputValue('order-qty'), 10) || 1,
         totalCents: reaisToCents(inputValue('order-total')),
-        dueDate: inputValue('order-due'),
+        dueDate: byId<HTMLInputElement>('order-due-tbd').checked ? null : inputValue('order-due') || null,
         status: inputValue('order-status') as ProductionStatus,
         payment: inputValue('order-payment') as PaymentStatus,
         notes: inputValue('order-notes')

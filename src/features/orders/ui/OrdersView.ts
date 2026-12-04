@@ -1,11 +1,18 @@
 import { api } from '@shared/ui/api';
 import { confirmAction } from '@shared/ui/confirmDialog';
-import { byId, delegate, escapeHtml, inputValue } from '@shared/ui/dom';
+import { byId, delegate, escapeHtml, inputValue, setInputValue } from '@shared/ui/dom';
 import { notifyDataChanged } from '@shared/ui/events';
 import { formatBRL, formatDateBR } from '@shared/ui/format';
 import { attempt, showToast } from '@shared/ui/toast';
 import type { OrderDTO, OrderFilter } from '../application/OrdersService';
-import { DUE_STATE_LABEL, PRODUCTION_STATUSES, type PaymentStatus, type ProductionStatus } from '../domain/OrderStatus';
+import type { OrderSort } from '../domain/OrderSorting';
+import {
+  DUE_DATE_TBD_LABEL,
+  DUE_STATE_LABEL,
+  PRODUCTION_STATUSES,
+  type PaymentStatus,
+  type ProductionStatus
+} from '../domain/OrderStatus';
 import type { OrderModal } from './OrderModal';
 
 const PRODUCTION_COLORS: Record<ProductionStatus, string> = {
@@ -22,9 +29,19 @@ const PAYMENT_COLORS: Record<PaymentStatus, string> = {
   'Pago Total': 'bg-emerald-50 text-emerald-700 border-emerald-200'
 };
 
+/** Selo do prazo "A Definir": neutro no orçamento e no entregue; âmbar para lembrar de combinar a data. */
+function toBeDefinedBadge(order: OrderDTO): string {
+  const remind = order.status !== 'Orçamento' && order.status !== 'Entregue';
+  const color = remind ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-slate-100 text-slate-600 border-slate-300 font-semibold';
+  const title = remind ? ' title="Pedido aprovado ainda sem prazo de entrega: combine a data com a cliente."' : '';
+  return `<span data-due-tbd class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed text-xs ${color}"${title}>📅 Entrega: ${DUE_DATE_TBD_LABEL}</span>`;
+}
+
 function orderCard(order: OrderDTO): string {
   let border = 'border-slate-200';
-  let dueBadge = `<span class="text-xs font-semibold text-slate-600">Entrega: ${formatDateBR(order.dueDate)}</span>`;
+  let dueBadge = order.dueDate
+    ? `<span class="text-xs font-semibold text-slate-600">Entrega: ${formatDateBR(order.dueDate)}</span>`
+    : toBeDefinedBadge(order);
   if (order.dueState === 'overdue') {
     border = 'border-rose-300 ring-1 ring-rose-100';
     dueBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-bold">⚠️ ${DUE_STATE_LABEL.overdue} (${formatDateBR(order.dueDate)})</span>`;
@@ -101,14 +118,35 @@ function orderCard(order: OrderDTO): string {
     </div>`;
 }
 
+const SEARCH_DELAY_MS = 150;
+const DEFAULT_SORT: OrderSort = 'due-asc';
+
+const STATUS_FILTER_TEXT: Record<string, string> = { Ativos: 'não entregues' };
+const SORT_INFO: Record<OrderSort, string> = {
+  'due-asc': 'por entrega mais próxima',
+  'due-desc': 'por entrega mais distante',
+  recent: 'cadastrados recentemente primeiro',
+  client: 'por cliente (A–Z)'
+};
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
 /** Tela 2: Fila de Pedidos & Prazos. */
 export class OrdersView {
+  private searchTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor(private readonly modal: OrderModal) {}
 
   init(): void {
     document.querySelectorAll('[data-action="new-order"]').forEach((b) => b.addEventListener('click', () => void this.modal.open()));
     byId('filter-order-status').addEventListener('change', () => void this.render());
     byId('filter-order-payment').addEventListener('change', () => void this.render());
+    byId('filter-order-sort').addEventListener('change', () => void this.render());
+    byId('order-search').addEventListener('input', () => {
+      clearTimeout(this.searchTimer);
+      this.searchTimer = setTimeout(() => void this.render(), SEARCH_DELAY_MS);
+    });
+    byId('orders-clear-filters').addEventListener('click', () => void this.clearFilters());
 
     const list = byId('orders-list');
     delegate(list, 'click', '[data-order-action]', (btn) => {
@@ -128,10 +166,7 @@ export class OrdersView {
   }
 
   async render(): Promise<void> {
-    const filter: OrderFilter = {
-      status: inputValue('filter-order-status') as OrderFilter['status'],
-      payment: inputValue('filter-order-payment') as OrderFilter['payment']
-    };
+    const filter = this.currentFilter();
     const [summary, orders] = await Promise.all([attempt(() => api.orders.summary()), attempt(() => api.orders.list(filter))]);
     if (!summary || !orders) return;
 
@@ -155,16 +190,59 @@ export class OrdersView {
       icon.className = 'w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center';
     }
 
+    this.renderResultInfo(filter, orders.length);
+
     const container = byId('orders-list');
     if (orders.length === 0) {
-      container.innerHTML = `
+      container.innerHTML = filter.search
+        ? `
+        <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+          <p class="text-slate-600 font-semibold">Nenhum pedido com “${escapeHtml(filter.search)}”.</p>
+          <p class="text-xs text-slate-400 mt-1">A busca olha o nome e o telefone da cliente, o produto e as observações.</p>
+          <button type="button" data-action="clear-order-search" class="mt-3 text-xs text-indigo-600 font-semibold hover:underline">Limpar busca</button>
+        </div>`
+        : `
         <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
           <p class="text-slate-600 font-semibold">Nenhum pedido encontrado com esses filtros.</p>
           <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo Pedido / Orçamento" para registrar uma encomenda.</p>
         </div>`;
+      container.querySelector('[data-action="clear-order-search"]')?.addEventListener('click', () => {
+        setInputValue('order-search', '');
+        void this.render();
+      });
       return;
     }
     container.innerHTML = orders.map(orderCard).join('');
+  }
+
+  private currentFilter(): OrderFilter {
+    return {
+      status: inputValue('filter-order-status') as OrderFilter['status'],
+      payment: inputValue('filter-order-payment') as OrderFilter['payment'],
+      search: inputValue('order-search').trim(),
+      sort: inputValue('filter-order-sort') as OrderSort
+    };
+  }
+
+  /** "3 pedidos com “chaveiro” · não entregues · por entrega mais próxima" + atalho para limpar. */
+  private renderResultInfo(filter: OrderFilter, count: number): void {
+    const parts = [plural(count, 'pedido', 'pedidos') + (filter.search ? ` com “${filter.search}”` : '')];
+    if (filter.status && filter.status !== 'Todos') parts.push(STATUS_FILTER_TEXT[filter.status] ?? filter.status);
+    if (filter.payment && filter.payment !== 'Todos') parts.push(filter.payment);
+    const sort = filter.sort ?? DEFAULT_SORT;
+    parts.push(SORT_INFO[sort] ?? SORT_INFO[DEFAULT_SORT]);
+    byId('orders-result-info').textContent = parts.join(' · ');
+
+    const customized = !!filter.search || filter.status !== 'Todos' || filter.payment !== 'Todos' || sort !== DEFAULT_SORT;
+    byId('orders-clear-filters').classList.toggle('hidden', !customized);
+  }
+
+  private async clearFilters(): Promise<void> {
+    setInputValue('order-search', '');
+    setInputValue('filter-order-status', 'Todos');
+    setInputValue('filter-order-payment', 'Todos');
+    setInputValue('filter-order-sort', DEFAULT_SORT);
+    await this.render();
   }
 
   private async handleAction(action: string, id: string): Promise<void> {

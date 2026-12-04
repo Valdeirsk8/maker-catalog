@@ -64,3 +64,29 @@ describe('Order', () => {
     expect(paid).toContain('*Pagamento:* Quitado (R$ 76,00)');
   });
 });
+
+describe('Order: prazo "A Definir" e busca', () => {
+  it('sem data o prazo fica "A Definir": nunca atrasado nem urgente, e "Concluído" se entregue', () => {
+    const quote = Order.create(props({ dueDate: null, status: 'Orçamento' }));
+    expect(quote.dueState(today)).toBe('unscheduled');
+    expect(quote.isUrgent(today)).toBe(false);
+    expect(Order.create(props({ dueDate: null, status: 'Entregue' })).dueState(today)).toBe('done');
+  });
+
+  it('a mensagem mostra "A Definir" no lugar da data', () => {
+    expect(OrderMessages.statusUpdate(Order.create(props({ dueDate: null })))).toContain('*Previsão/Prazo:* A Definir');
+    expect(OrderMessages.statusUpdate(Order.create(props()))).toContain('*Previsão/Prazo:* 02/12/2026');
+  });
+
+  it('busca ignora maiúsculas, acentos e a máscara do telefone', () => {
+    const order = Order.create(props({ client: 'Camila Andrade', phone: '(11) 98888-7777', item: 'Kit de Colorir', notes: 'Tema Dinossauros' }));
+    expect(order.matches('')).toBe(true);
+    expect(order.matches('  camila  ')).toBe(true);
+    expect(order.matches('COLORIR')).toBe(true);
+    expect(order.matches('dinossáuros')).toBe(true);
+    expect(order.matches('98888')).toBe(true);
+    expect(order.matches('11988887777')).toBe(true);
+    expect(order.matches('12345')).toBe(false);
+    expect(order.matches('unicórnio')).toBe(false);
+  });
+});

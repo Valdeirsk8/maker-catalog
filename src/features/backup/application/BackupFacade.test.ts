@@ -81,14 +81,28 @@ describe('Backup', () => {
     app.backup.seedDemoOnFirstRun();
     ctx.willOpen(null);
     expect((await app.backup.importFromFile()).imported).toBe(false);
+    const future = { ...legacyBackup, version: 99 };
+    expect(() => app.backup.importFromJson(JSON.stringify(future))).toThrow('versão mais nova do app');
     expect(app.catalog.list()).toHaveLength(4);
+  });
+
+  it('exporta e reimporta pedidos com prazo "A Definir"', async () => {
+    const tbd = { ...legacyBackup, orders: [{ ...legacyBackup.orders[0], due: '' }] };
+    app.backup.importFromJson(JSON.stringify(tbd));
+    expect(app.orders.list()[0]).toMatchObject({ dueDate: null, dueState: 'unscheduled' });
+
+    await app.backup.exportToFile();
+    const exported = JSON.parse(ctx.saved.at(-1)!.content);
+    expect(exported.orders[0].due).toBe('');
+    app.backup.importFromJson(ctx.saved.at(-1)!.content);
+    expect(app.orders.list()[0]?.dueDate).toBeNull();
   });
 
   it('rejeita arquivos inválidos sem apagar os dados atuais', () => {
     app.backup.seedDemoOnFirstRun();
     expect(() => app.backup.importFromJson('não é json')).toThrow('Erro ao ler o arquivo JSON.');
     expect(() => app.backup.importFromJson('{"products": []}')).toThrow('Arquivo de backup inválido.');
-    const broken = { ...legacyBackup, orders: [{ ...legacyBackup.orders[0], due: '' }] };
+    const broken = { ...legacyBackup, orders: [{ ...legacyBackup.orders[0], due: '2026-02-30' }] };
     expect(() => app.backup.importFromJson(JSON.stringify(broken))).toThrow('Pedido 1');
     expect(app.catalog.list()).toHaveLength(4);
   });
@@ -99,7 +113,7 @@ describe('Backup', () => {
     expect(result.path).toBe('C:/nessadaia-maker3d-backup-2026-12-02.json');
 
     const exported = JSON.parse(ctx.saved[0]!.content);
-    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 4, isDemo: false, categories: [], productCategories: [] });
+    expect(exported).toMatchObject({ app: 'nessadaia-maker-3d', version: 5, isDemo: false, categories: [], productCategories: [] });
     expect(exported.products).toEqual([
       legacyBackup.products[0],
       { ...legacyBackup.products[1], price: 12.5 }

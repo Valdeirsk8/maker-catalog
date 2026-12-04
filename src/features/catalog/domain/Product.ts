@@ -1,6 +1,7 @@
 import { assertDomain } from '@shared/domain/DomainError';
 import { Money } from '@shared/domain/Money';
 import { normalizeCategoryName } from '@shared/domain/CategoryName';
+import { normalizeSearchText } from '@shared/domain/SearchText';
 import type { ProductCategory } from './ProductCategory';
 
 export interface ProductProps {
@@ -64,9 +65,9 @@ export class Product {
   /** Regra de busca do catálogo: categoria exata + texto no nome ou na descrição. */
   matches(search: string, category: ProductCategory | 'Todas'): boolean {
     const matchCategory = category === 'Todas' || this.props.category === category;
-    const term = search.toLowerCase();
+    const term = normalizeSearchText(search);
     const matchSearch =
-      this.props.name.toLowerCase().includes(term) || this.props.description.toLowerCase().includes(term);
+      normalizeSearchText(this.props.name).includes(term) || normalizeSearchText(this.props.description).includes(term);
     return matchCategory && matchSearch;
   }
 

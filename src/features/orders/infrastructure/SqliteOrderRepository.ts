@@ -12,7 +12,7 @@ interface OrderRow {
   item: string;
   quantity: number;
   total_cents: number;
-  due_date: string;
+  due_date: string | null;
   production_status: string;
   payment_status: string;
   notes: string;
@@ -39,7 +39,7 @@ export class SqliteOrderRepository implements OrderRepository {
          client = excluded.client, phone = excluded.phone, item = excluded.item, quantity = excluded.quantity,
          total_cents = excluded.total_cents, due_date = excluded.due_date,
          production_status = excluded.production_status, payment_status = excluded.payment_status, notes = excluded.notes`,
-      o.id, o.client, o.phone, o.item, o.quantity, o.total.cents, o.dueDate.iso, o.status, o.payment, o.notes
+      o.id, o.client, o.phone, o.item, o.quantity, o.total.cents, o.dueDate?.iso ?? null, o.status, o.payment, o.notes
     );
   }
 
@@ -60,7 +60,7 @@ function toEntity(row: OrderRow): Order {
     item: row.item,
     quantity: row.quantity,
     total: Money.fromCents(row.total_cents),
-    dueDate: LocalDate.parse(row.due_date),
+    dueDate: row.due_date ? LocalDate.parse(row.due_date) : null,
     status: row.production_status as ProductionStatus,
     payment: row.payment_status as PaymentStatus,
     notes: row.notes

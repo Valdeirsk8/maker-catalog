@@ -1,4 +1,5 @@
 import type { Order } from './Order';
+import { DUE_DATE_TBD_LABEL } from './OrderStatus';
 
 const SMILE = '\uD83D\uDE0A';
 const BOX = '\uD83D\uDCE6';
@@ -15,7 +16,7 @@ export const OrderMessages = {
     msg += 'Passando para atualizar sobre o seu pedido na *nessadaia Maker 3D*:\n\n';
     msg += `${BOX} *Item:* ${order.quantity}x ${order.item}\n`;
     msg += `${GEAR} *Status:* ${order.status}\n`;
-    msg += `${CALENDAR} *Previsão/Prazo:* ${order.dueDate.formatBR()}\n`;
+    msg += `${CALENDAR} *Previsão/Prazo:* ${order.dueDate?.formatBR() ?? DUE_DATE_TBD_LABEL}\n`;
     if (pending.isPositive()) {
       msg += `${MONEY} *Valor pendente:* ${pending.format()} (${order.payment})\n`;
     } else {

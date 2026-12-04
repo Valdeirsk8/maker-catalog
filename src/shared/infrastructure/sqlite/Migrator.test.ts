@@ -51,7 +51,7 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
@@ -59,7 +59,8 @@ describe('Migrator', () => {
       { version: 1, name: 'initial_schema', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 2, name: 'migration_history', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 3, name: 'cash_categories', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 4, name: 'product_categories', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 4, name: 'product_categories', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 5, name: 'optional_due_date', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -70,16 +71,17 @@ describe('Migrator', () => {
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
     expect(db.migrationReport).toMatchObject({
       from: 1,
-      to: 4,
-      applied: ['2_migration_history', '3_cash_categories', '4_product_categories']
+      to: 5,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date']
     });
-    expect(db.schemaVersion).toBe(4);
+    expect(db.schemaVersion).toBe(5);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
       { version: 2, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 3, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 4, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 4, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 5, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -90,6 +92,27 @@ describe('Migrator', () => {
     expect(version(copy)).toBe(1);
     expect(copy.prepare('SELECT COUNT(*) AS n FROM products').get()).toEqual({ n: 1 });
     copy.close();
+  });
+
+  it('torna o prazo dos pedidos opcional sem perder pedidos, ordem nem índice', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 4)).migrate(db);
+    db.exec(`INSERT INTO orders (id, client, phone, item, quantity, total_cents, due_date, production_status, payment_status, notes, position) VALUES
+      ('o1', 'Camila', '11988887777', 'Kit', 2, 7600, '2026-12-02', 'Imprimindo', 'Sinal 50% Pago', 'Tema dino', 1),
+      ('o2', 'Rafael', '', 'Chaveiro', 10, 10000, '2026-12-05', 'Orçamento', 'Pendente', '', 2)`);
+    const before = db.prepare('SELECT * FROM orders ORDER BY position').all();
+
+    new Migrator(MIGRATIONS).migrate(db);
+
+    expect(version(db)).toBe(5);
+    expect(db.prepare('SELECT * FROM orders ORDER BY position').all()).toEqual(before);
+    db.exec(`INSERT INTO orders (id, client, item, quantity, total_cents, due_date, production_status, payment_status, position)
+      VALUES ('o3', 'Paula', 'Vaso', 1, 4500, NULL, 'Orçamento', 'Pendente', 3)`);
+    expect(db.prepare("SELECT due_date FROM orders WHERE id = 'o3'").get()).toEqual({ due_date: null });
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'orders' AND name NOT LIKE 'sqlite_%'").all()).toEqual([
+      { name: 'idx_orders_due_date' }
+    ]);
+    expect(tables(db)).not.toContain('orders_new');
   });
 
   it('grava as categorias padrão e cadastra as que já estavam nos lançamentos', () => {

@@ -16,14 +16,15 @@ export class SaveOrder {
   ) {}
 
   execute(input: SaveOrderInput): OrderDTO {
-    if (!LocalDate.isValid(input.dueDate)) throw new DomainError('Informe um prazo de entrega válido.');
+    const due = String(input.dueDate ?? '').trim();
+    if (due && !LocalDate.isValid(due)) throw new DomainError('Informe um prazo de entrega válido ou marque "A definir".');
     const data = {
       client: input.client,
       phone: input.phone,
       item: input.item,
       quantity: Number(input.quantity),
       total: Money.fromCents(Number(input.totalCents)),
-      dueDate: LocalDate.parse(input.dueDate),
+      dueDate: due ? LocalDate.parse(due) : null,
       status: input.status,
       payment: input.payment,
       notes: input.notes

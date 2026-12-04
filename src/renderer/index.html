@@ -300,7 +300,8 @@
       </div>
 
       <!-- Toolbar & Filters -->
-      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div class="flex flex-wrap items-center gap-2.5">
           <button data-action="new-order" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -311,6 +312,13 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 min-w-[16rem] xl:w-80 xl:flex-none">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+            </svg>
+            <input type="search" id="order-search" spellcheck="false" autocomplete="off" placeholder="Buscar cliente ou produto..." aria-label="Buscar pedidos por cliente ou produto" class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
           <select id="filter-order-status" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
             <option value="Todos">Produção: Todos</option>
             <option value="Ativos">Apenas Não Entregues</option>
@@ -327,7 +335,19 @@
             <option value="Sinal 50% Pago">Sinal 50% Pago</option>
             <option value="Pago Total">Pago Total</option>
           </select>
+
+          <select id="filter-order-sort" aria-label="Ordenar pedidos" class="px-3.5 py-2 bg-indigo-50 border border-indigo-200 rounded-xl text-xs font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="due-asc">↑ Entrega mais próxima</option>
+            <option value="due-desc">↓ Entrega mais distante</option>
+            <option value="recent">Cadastrados recentemente</option>
+            <option value="client">Cliente (A–Z)</option>
+          </select>
         </div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <p id="orders-result-info" class="text-slate-500" aria-live="polite"></p>
+        <button type="button" id="orders-clear-filters" class="hidden text-indigo-600 font-semibold hover:underline">Limpar busca e filtros</button>
+      </div>
       </div>
 
       <!-- Orders List -->
@@ -715,8 +735,13 @@
             <input type="number" id="order-total" step="0.01" min="0" required placeholder="45,00" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1">Prazo Entrega *</label>
-            <input type="date" id="order-due" required class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="order-due" class="block text-xs font-semibold text-slate-700 mb-1">Prazo Entrega</label>
+            <input type="date" id="order-due" class="w-full px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <div id="order-due-tbd-box" class="hidden w-full px-2.5 py-2.5 bg-slate-100 border border-dashed border-slate-300 rounded-xl text-xs font-semibold text-slate-500">A Definir</div>
+            <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" id="order-due-tbd" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              A definir
+            </label>
           </div>
         </div>
 

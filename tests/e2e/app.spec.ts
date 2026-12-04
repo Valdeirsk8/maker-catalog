@@ -232,6 +232,82 @@ test('cobrança abre o WhatsApp da cliente com o resumo do pedido', async () => 
   expect(decodeURIComponent(url!.split('text=')[1]!).replace(/\u00a0/g, ' ')).toContain('*Valor pendente:* R$ 38,00 (Sinal 50% Pago)');
 });
 
+const orderClients = (page: Page) => page.locator('#orders-list [data-order-id] h3').allTextContents();
+
+test('fila: busca por cliente, produto e telefone, ordem por entrega e limpar filtros', async () => {
+  await page.click('[data-tab="pedidos"]');
+  // Exemplos: Juliana (atrasado, Pronto), Camila (hoje), Rafael (daqui a 3 dias).
+  await expect.poll(() => orderClients(page)).toEqual(['Juliana Mendes', 'Camila Andrade', 'Rafael Costa']);
+  await expect(page.locator('#orders-result-info')).toHaveText('3 pedidos · por entrega mais próxima');
+  await expect(page.locator('#orders-clear-filters')).toBeHidden();
+
+  await page.fill('#order-search', 'COLORIR');
+  await expect.poll(() => orderClients(page)).toEqual(['Camila Andrade']);
+  await expect(page.locator('#orders-result-info')).toHaveText('1 pedido com “COLORIR” · por entrega mais próxima');
+  await page.fill('#order-search', 'heitor'); // observações
+  await expect.poll(() => orderClients(page)).toEqual(['Juliana Mendes']);
+  await page.fill('#order-search', '97777'); // telefone sem a máscara
+  await expect.poll(() => orderClients(page)).toEqual(['Rafael Costa']);
+
+  await page.fill('#order-search', 'unicórnio azul');
+  await expect(page.locator('#orders-list')).toContainText('Nenhum pedido com “unicórnio azul”.');
+  await page.click('#orders-list [data-action="clear-order-search"]');
+  await expect.poll(() => orderClients(page)).toHaveLength(3);
+
+  await page.selectOption('#filter-order-sort', 'due-desc');
+  await expect.poll(() => orderClients(page)).toEqual(['Rafael Costa', 'Camila Andrade', 'Juliana Mendes']);
+  await expect(page.locator('#orders-clear-filters')).toBeVisible();
+
+  // Entregue vai para o fim da lista.
+  await page.click('#orders-clear-filters');
+  await page.locator('[data-order-id]', { hasText: 'Juliana Mendes' }).locator('[data-order-status]').selectOption('Entregue');
+  await expect.poll(() => orderClients(page)).toEqual(['Camila Andrade', 'Rafael Costa', 'Juliana Mendes']);
+
+  await page.selectOption('#filter-order-payment', 'Pago Total');
+  await page.fill('#order-search', 'camila');
+  await expect(page.locator('#orders-list')).toContainText('Nenhum pedido com “camila”.');
+  await page.click('#orders-clear-filters');
+  await expect(page.locator('#order-search')).toHaveValue('');
+  await expect(page.locator('#filter-order-payment')).toHaveValue('Todos');
+  await expect.poll(() => orderClients(page)).toHaveLength(3);
+});
+
+test('orçamento sem data fica com prazo "A Definir" no card e no WhatsApp', async () => {
+  await captureExternalLinks(app);
+  await page.click('[data-tab="pedidos"]');
+  await expect(page.locator('#stat-orders-urgent')).toHaveText('2');
+
+  await page.click('[data-action="new-order"]');
+  await expect(page.locator('#order-due-tbd')).not.toBeChecked();
+  await page.fill('#order-client', 'Paula Reis');
+  await page.fill('#order-item', 'Luminária Lua 15 cm');
+  await page.fill('#order-total', '90');
+  await page.selectOption('#order-status', 'Orçamento'); // pedido novo, data intocada: marca "A definir"
+  await expect(page.locator('#order-due-tbd')).toBeChecked();
+  await expect(page.locator('#order-due')).toBeHidden();
+  await expect(page.locator('#order-due-tbd-box')).toHaveText('A Definir');
+  await page.click('#order-form button[type="submit"]');
+
+  const card = page.locator('[data-order-id]', { hasText: 'Paula Reis' });
+  await expect(card.locator('[data-due-tbd]')).toHaveText('📅 Entrega: A Definir');
+  await expect(page.locator('#stat-orders-urgent')).toHaveText('2');
+  await expect.poll(() => orderClients(page)).toEqual(['Juliana Mendes', 'Camila Andrade', 'Rafael Costa', 'Paula Reis']);
+
+  await card.locator('[data-order-action="notify"]').click();
+  await expect.poll(() => openedUrls(app)).toHaveLength(1);
+  expect(decodeURIComponent((await openedUrls(app))[0]!.split('text=')[1]!)).toContain('*Previsão/Prazo:* A Definir');
+
+  // Ao combinar a data, desmarca "A definir" e informa o prazo.
+  await card.locator('[data-order-action="edit"]').click();
+  await expect(page.locator('#order-due-tbd')).toBeChecked();
+  await page.uncheck('#order-due-tbd');
+  await expect(page.locator('#order-due')).toBeVisible();
+  await page.fill('#order-due', '2030-01-15');
+  await page.click('#order-form button[type="submit"]');
+  await expect(card).toContainText('Entrega: 15/01/2030');
+  await expect(card.locator('[data-due-tbd]')).toHaveCount(0);
+});
+
 test('fluxo de caixa: lançamento manual, filtros e exclusão', async () => {
   await page.click('[data-tab="caixa"]');
   expect(brl(await page.locator('#cash-net-balance').textContent())).toBe('-R$ 63,40');
@@ -411,28 +487,33 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
   v1.exec(`PRAGMA user_version = 1;
     INSERT INTO app_settings (key, value) VALUES ('initialized', 'true'), ('is_demo', 'false');
     INSERT INTO products (id, name, category, price_cents, description, position)
-      VALUES ('p1', 'Vaso Geométrico Sob Medida', 'Decoração', 4590, 'Feito sob medida', 1);`);
+      VALUES ('p1', 'Vaso Geométrico Sob Medida', 'Decoração', 4590, 'Feito sob medida', 1);
+    INSERT INTO orders (id, client, phone, item, quantity, total_cents, due_date, production_status, payment_status, notes, position)
+      VALUES ('o1', 'Luana Prado', '11955554444', 'Vaso Geométrico Sob Medida', 1, 4590, '2026-12-20', 'Imprimindo', 'Pendente', '', 1);`);
   v1.close();
 
   ({ app, page } = await launch(dataDir));
   await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(1);
   await expect(page.locator('#catalog-grid')).toContainText('Vaso Geométrico Sob Medida');
   await expect(page.locator('#catalog-grid')).toContainText('R$ 45,90');
+  await page.click('[data-tab="pedidos"]');
+  await expect(page.locator('[data-order-id="o1"]')).toContainText('Entrega: 20/12/2026');
   await app.close();
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 4 });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 5 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
     { version: 3 },
-    { version: 4 }
+    { version: 4 },
+    { version: 5 }
   ]);
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 4');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 5');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
