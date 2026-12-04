@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.5.0] - 2026-12-03
 
 ### Adicionado
 - **Busca na Fila de Pedidos** ([#1](https://github.com/Valdeirsk8/maker-catalog/issues/1)): encontre pedidos pelo nome ou telefone da cliente, pelo produto ou pelas observações, sem se preocupar com maiúsculas, acentos ou a máscara do telefone. Funciona junto com os filtros de produção e pagamento.
