@@ -36,6 +36,20 @@ const STRIP_CHIP = 'shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-se
 const stripChipClass = (active: boolean) =>
   `${STRIP_CHIP} ${active ? 'bg-indigo-50 border-indigo-400 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`;
 const productsText = (n: number) => (n === 1 ? '1 produto' : `${n} produtos`);
+const PRICE_ACTIVE = 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white transition';
+const PRICE_IDLE = 'px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 transition';
+/** O PDF pode ter até 30 produtos (o modo seleção em si não tem limite). */
+export const MAX_PDF_ITEMS = 30;
+const SELECTION_TITLE_MAX = 40;
+const reais = (cents: number) => (cents % 100 === 0 ? `R$ ${cents / 100}` : formatBRL(cents));
+
+/** O que o modo seleção pede às Seleções em PDF (ligado em renderer/main.ts). */
+export interface CatalogSelectionLinks {
+  /** "Gerar PDF (N)": os produtos na ordem em que foram marcados e o título sugerido. `adjustingId`: "Ajustar seleção". */
+  generatePdf(request: { productIds: string[]; suggestedTitle: string; adjustingId: string | null }): void;
+  /** Botão "Seleções": abre a gaveta. */
+  openSelections(): void;
+}
 
 /** Chips cinza abaixo da descrição: até 3, mais "+N" (as outras no tooltip). Clicar liga ou desliga o filtro. */
 function cardTags(tags: readonly string[], active: readonly string[]): string {
@@ -143,17 +157,26 @@ export class CatalogView {
   private untaggedOnly = false;
   private tagInfo: ProductTagsDTO = { tags: [], untaggedCount: 0 };
   private products: ProductDTO[] = [];
-  /** Modo seleção (compartilhado por "Etiquetar" e "Gerar PDF"): `null` quando desligado. */
+  /** "Até R$ 20" / "Até R$ 50" (em centavos); null = qualquer preço. */
+  private maxPrice: number | null = null;
+  /** Modo seleção (compartilhado por "Etiquetar" e "Gerar PDF"): `null` quando desligado. A ordem de inserção é a numeração do PDF. */
   private selection: Set<string> | null = null;
+  /** Todos os produtos do catálogo (para a faixa de preço dos marcados, que podem estar fora do filtro). */
+  private known = new Map<string, ProductDTO>();
+  /** "Ajustar seleção": regerar a mesma lista. Sair do modo, Limpar e Reusar descartam. */
+  private adjusting: { id: string; label: string } | null = null;
 
   constructor(
     private readonly modal: ProductModal,
-    private readonly bulkTags: BulkTagPanel
+    private readonly bulkTags: BulkTagPanel,
+    private readonly selectionLinks: CatalogSelectionLinks
   ) {}
 
   init(): void {
     byId('catalog-search').addEventListener('input', () => void this.render());
     delegate(byId('catalog-category-filters'), 'click', '.cat-filter-btn', (btn) => this.setCategory(btn.dataset.cat!));
+    delegate(byId('catalog-price-filters'), 'click', '[data-price]', (btn) => this.setMaxPrice(btn.dataset.price ? Number(btn.dataset.price) : null));
+    document.querySelectorAll('[data-action="open-selections"]').forEach((b) => b.addEventListener('click', () => this.selectionLinks.openSelections()));
     document.querySelectorAll('[data-action="new-product"]').forEach((b) => b.addEventListener('click', () => void this.modal.open()));
     document.querySelectorAll('[data-action="copy-catalog"]').forEach((b) => b.addEventListener('click', () => void this.copyFullCatalog()));
     document.querySelectorAll('[data-action="toggle-vitrine"]').forEach((b) => b.addEventListener('click', () => this.toggleVitrine()));
@@ -175,7 +198,13 @@ export class CatalogView {
     // Modo seleção
     document.querySelectorAll('[data-action="toggle-selection"]').forEach((b) => b.addEventListener('click', () => this.toggleSelection()));
     byId('catalog-select-visible').addEventListener('click', () => this.selectVisible());
-    byId('catalog-selection-clear').addEventListener('click', () => this.updateSelection(() => this.selection?.clear()));
+    byId('catalog-selection-clear').addEventListener('click', () =>
+      this.updateSelection(() => {
+        this.selection?.clear();
+        this.adjusting = null;
+      })
+    );
+    byId('catalog-selection-pdf').addEventListener('click', () => this.generatePdf());
     byId('catalog-selection-exit').addEventListener('click', () => this.exitSelection());
     byId('catalog-selection-tag').addEventListener('click', () => void this.openBulkTags());
 
@@ -210,9 +239,11 @@ export class CatalogView {
     this.selectedTags = this.selectedTags.filter((key) => tagInfo.tags.some((t) => t.key === key));
     if (tagInfo.untaggedCount === 0) this.untaggedOnly = false;
 
+    this.renderPriceFilters();
     const products = await attempt(() => api.catalog.list(this.filter()));
     if (!products) return;
     this.products = products;
+    if (!this.hasFilters) this.known = new Map(products.map((p) => [p.id, p]));
     await this.pruneSelection();
     // O resumo primeiro: ele ocupa espaço na linha da faixa, que é medida depois.
     this.renderSummary();
@@ -227,6 +258,7 @@ export class CatalogView {
     if (!this.selection || this.selection.size === 0) return;
     const all = this.hasFilters ? await attempt(() => api.catalog.list()) : this.products;
     if (!all || !this.selection) return; // a seleção pode ter sido fechada durante a consulta
+    this.known = new Map(all.map((p) => [p.id, p]));
     const existing = new Set(all.map((p) => p.id));
     for (const id of [...this.selection]) if (!existing.has(id)) this.selection.delete(id);
   }
@@ -235,12 +267,15 @@ export class CatalogView {
     return {
       search: inputValue('catalog-search'),
       category: this.category,
+      maxPriceCents: this.maxPrice,
       ...(this.untaggedOnly ? { untaggedOnly: true } : { tags: [...this.selectedTags] })
     };
   }
 
   private get hasFilters(): boolean {
-    return inputValue('catalog-search').trim() !== '' || this.category !== 'Todas' || this.selectedTags.length > 0 || this.untaggedOnly;
+    return (
+      inputValue('catalog-search').trim() !== '' || this.category !== 'Todas' || this.selectedTags.length > 0 || this.untaggedOnly || this.maxPrice !== null
+    );
   }
 
   private renderGrid(): void {
@@ -369,6 +404,23 @@ export class CatalogView {
     this.category = 'Todas';
     this.selectedTags = [];
     this.untaggedOnly = false;
+    this.maxPrice = null;
+    void this.render();
+  }
+
+  /** "Até R$ 20 · Até R$ 50 · Qualquer": vale também fora do modo seleção. */
+  private renderPriceFilters(): void {
+    byId('catalog-price-filters')
+      .querySelectorAll<HTMLElement>('[data-price]')
+      .forEach((btn) => {
+        const on = (btn.dataset.price ? Number(btn.dataset.price) : null) === this.maxPrice;
+        btn.className = on ? PRICE_ACTIVE : PRICE_IDLE;
+        btn.setAttribute('aria-pressed', String(on));
+      });
+  }
+
+  private setMaxPrice(cents: number | null): void {
+    this.maxPrice = cents;
     void this.render();
   }
 
@@ -398,11 +450,53 @@ export class CatalogView {
     this.renderSelectionBar();
   }
 
-  private exitSelection(): void {
-    if (!this.selection) return;
+  /** Sai do modo seleção (e descarta o "Ajustando L12"). */
+  exitSelection(): void {
+    this.adjusting = null;
+    if (!this.selection) return this.renderSelectionBar();
     this.selection = null;
     this.renderGrid();
     this.renderSelectionBar();
+  }
+
+  /** "Ajustar seleção": volta ao catálogo com os itens marcados, na ordem da lista. */
+  async enterSelectionMode(request: { productIds: string[]; adjusting: { id: string; label: string } | null }): Promise<void> {
+    this.selection = new Set(request.productIds);
+    this.adjusting = request.adjusting;
+    await this.render();
+  }
+
+  /** "Reusar" gera uma lista nova: o "Ajustando L12" deixa de valer. */
+  cancelAdjusting(): void {
+    this.adjusting = null;
+    this.renderSelectionBar();
+  }
+
+  /** Título sugerido: "Ideias de {etiqueta}" com uma única etiqueta filtrada; senão a categoria filtrada. */
+  private suggestedTitle(): string {
+    const tag = this.selectedTags.length === 1 ? this.tagInfo.tags.find((t) => t.key === this.selectedTags[0]) : undefined;
+    const title = tag ? `Ideias de ${tag.name}` : this.category !== 'Todas' ? this.category : 'Seleção de produtos';
+    return title.slice(0, SELECTION_TITLE_MAX);
+  }
+
+  private generatePdf(): void {
+    if (!this.selection || this.selection.size === 0) return;
+    const count = this.selection.size;
+    if (count > MAX_PDF_ITEMS) {
+      const extra = count - MAX_PDF_ITEMS;
+      showToast(`O PDF pode ter até ${MAX_PDF_ITEMS} produtos. Desmarque ${extra === 1 ? '1 produto' : `${extra} produtos`} para gerar.`, 'amber');
+      return;
+    }
+    this.selectionLinks.generatePdf({ productIds: [...this.selection], suggestedTitle: this.suggestedTitle(), adjustingId: this.adjusting?.id ?? null });
+  }
+
+  /** "R$ 14 a R$ 42" (ou um preço só) dos produtos marcados. */
+  private selectedRange(): string {
+    const prices = [...(this.selection ?? [])].flatMap((id) => (this.known.has(id) ? [this.known.get(id)!.priceCents] : []));
+    if (prices.length === 0) return '';
+    const min = Math.min(...prices);
+    const max = Math.max(...prices);
+    return min === max ? reais(min) : `${reais(min)} a ${reais(max)}`;
   }
 
   private selectVisible(): void {
@@ -424,9 +518,16 @@ export class CatalogView {
     document.querySelectorAll<HTMLElement>('[data-action="toggle-selection"]').forEach((b) => b.setAttribute('aria-pressed', String(active)));
     byId('catalog-select-visible').textContent = `Selecionar todos os visíveis (${this.products.length})`;
     byId('catalog-selection-count').textContent = count === 1 ? '1 selecionado' : `${count} selecionados`;
+    const range = this.selectedRange();
+    byId('catalog-selection-range').textContent = count > 1 ? `na ordem em que foram marcados${range ? ` · ${range}` : ''}` : range;
     const tag = byId<HTMLButtonElement>('catalog-selection-tag');
     tag.disabled = count === 0;
     byId('catalog-selection-tag-label').textContent = `Etiquetar (${count})`;
+    byId<HTMLButtonElement>('catalog-selection-pdf').disabled = count === 0;
+    byId('catalog-selection-pdf-label').textContent = `Gerar PDF (${count})`;
+    const adjusting = byId('catalog-adjusting');
+    adjusting.classList.toggle('hidden', !this.adjusting);
+    adjusting.textContent = this.adjusting ? `Ajustando ${this.adjusting.label}: ao gerar, a mesma lista é refeita` : '';
   }
 
   /** "Etiquetar (N)": painel com as etiquetas dos selecionados. Etiquetar não tem limite de itens. */

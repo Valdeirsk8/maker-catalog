@@ -10,6 +10,7 @@ import { initDropdownMenu } from '@shared/ui/dropdownMenu';
 import { onDataChanged } from '@shared/ui/events';
 import { initTabs, onTabActivated, switchTab } from '@shared/ui/tabs';
 import { AboutModal } from '@features/about/ui/AboutModal';
+import { AtelierProfileModal } from '@features/atelier/ui/AtelierProfileModal';
 import { BackupActions } from '@features/backup/ui/BackupActions';
 import { CashCategoriesModal } from '@features/cashflow/ui/CashCategoriesModal';
 import { CashFlowView } from '@features/cashflow/ui/CashFlowView';
@@ -25,17 +26,29 @@ import { ProductModal } from '@features/catalog/ui/ProductModal';
 import { OrderModal } from '@features/orders/ui/OrderModal';
 import { OrdersView } from '@features/orders/ui/OrdersView';
 import { PricingView } from '@features/pricing/ui/PricingView';
+import { SelectionModal } from '@features/selections/ui/SelectionModal';
+import { SelectionsDrawer } from '@features/selections/ui/SelectionsDrawer';
 import { UpdateBanner } from '@features/updates/ui/UpdateBanner';
 
 /** Composição da interface: cria as telas de cada feature e conecta as interações entre elas. */
 function bootstrap(): void {
   const renderAll = async () => {
-    await Promise.all([catalog.render(), orders.render(), customers.render(), cashflow.render(), backup.refresh()]);
+    await Promise.all([catalog.render(), orders.render(), customers.render(), cashflow.render(), backup.refresh(), selectionsDrawer.render()]);
   };
 
   const productModal = new ProductModal(() => void renderAll());
   const bulkTags = new BulkTagPanel();
-  const catalog = new CatalogView(productModal, bulkTags);
+  const catalog = new CatalogView(productModal, bulkTags, {
+    generatePdf: (request) => void selectionModal.open(request),
+    openSelections: () => void selectionsDrawer.open()
+  });
+  const selectionModal = new SelectionModal({
+    generated: () => catalog.exitSelection(),
+    adjust: (request) => {
+      switchTab('catalogo');
+      void catalog.enterSelectionMode(request);
+    }
+  });
   const customerModal = new CustomerModal(() => void renderAll());
   const orderModal = new OrderModal(() => void renderAll(), {
     editCustomer: (id) => customerModal.open(id),
@@ -43,6 +56,31 @@ function bootstrap(): void {
     watchPhoneOwner: (input, warning) => watchPhoneOwner(input, warning)
   });
   const orders = new OrdersView(orderModal);
+  const selectionsDrawer = new SelectionsDrawer({
+    reuse: (draft) => {
+      catalog.cancelAdjusting();
+      void selectionModal.open({
+        productIds: draft.productIds,
+        suggestedTitle: draft.title,
+        adjustingId: null,
+        orderBy: draft.orderBy,
+        notice: draft.removedCount
+          ? `${draft.removedCount === 1 ? '1 item' : `${draft.removedCount} itens`} da ${draft.label} não existem mais no catálogo e saíram desta lista.`
+          : undefined
+      });
+    },
+    openQuote: (draft) => {
+      switchTab('pedidos');
+      void orderModal.open(null, {
+        customerId: draft.customerId ?? undefined,
+        customerSearch: draft.customerSearch || undefined,
+        status: 'Orçamento',
+        dueToBeDefined: true,
+        items: draft.items
+      });
+    }
+  });
+  const atelier = new AtelierProfileModal();
   const customers = new CustomersView(customerModal, {
     newOrderFor: (customerId) => void orderModal.open(null, { customerId }),
     showOrdersOf: (customer) => {
@@ -65,7 +103,7 @@ function bootstrap(): void {
   initConfirmDialog();
   initTabs();
   initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
-  [productModal, catalog, bulkTags, productCategories, productTags, customerModal, orderModal, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
+  [productModal, catalog, bulkTags, selectionModal, selectionsDrawer, atelier, productCategories, productTags, customerModal, orderModal, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

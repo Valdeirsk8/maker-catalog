@@ -134,6 +134,17 @@
               </button>
 
               <div class="my-1.5 border-t border-slate-100"></div>
+              <button type="button" role="menuitem" data-action="open-atelier" class="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-slate-50 focus:bg-slate-50 focus:outline-none transition">
+                <span class="mt-0.5 w-8 h-8 shrink-0 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                  </svg>
+                </span>
+                <span>
+                  <span class="block text-sm font-semibold text-slate-800">Dados do ateliê</span>
+                  <span class="block text-xs text-slate-500">WhatsApp do ateliê e validade das seleções</span>
+                </span>
+              </button>
               <button type="button" role="menuitem" data-action="open-about" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-slate-50 focus:bg-slate-50 focus:outline-none transition">
                 <span class="w-8 h-8 shrink-0 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -223,7 +234,7 @@
             </svg>
             Copiar Lista Completa (WhatsApp)
           </button>
-          <button data-action="toggle-selection" aria-pressed="false" title="Marcar vários produtos para etiquetar de uma vez" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-200 text-sm font-semibold hover:bg-slate-50 aria-pressed:bg-slate-900 aria-pressed:text-white aria-pressed:border-slate-900 transition">
+          <button data-action="toggle-selection" aria-pressed="false" title="Marcar vários produtos para etiquetar ou mandar num PDF" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-200 text-sm font-semibold hover:bg-slate-50 aria-pressed:bg-slate-900 aria-pressed:text-white aria-pressed:border-slate-900 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4z" />
             </svg>
@@ -246,17 +257,29 @@
         </div>
       </div>
 
-      <!-- Search & Category Filter -->
-      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between no-vitrine">
+      <!-- Busca, preço e Seleções; categorias embaixo -->
+      <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center no-vitrine">
         <div class="relative flex-1 max-w-md">
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input type="text" id="catalog-search" spellcheck="false" placeholder="Buscar peça, kit, descrição ou etiqueta..." class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
-        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="catalog-category-filters">
-          <!-- Populated by JS: "Todas" + uma por categoria cadastrada -->
+        <div id="catalog-price-filters" class="flex items-center gap-1.5 shrink-0" role="group" aria-label="Preço">
+          <span class="text-xs font-semibold text-slate-500 mr-0.5">Preço:</span>
+          <button type="button" data-price="2000" aria-pressed="false" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">Até R$ 20</button>
+          <button type="button" data-price="5000" aria-pressed="false" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200">Até R$ 50</button>
+          <button type="button" data-price="" aria-pressed="true" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">Qualquer</button>
         </div>
+        <button type="button" data-action="open-selections" title="Seleções em PDF já enviadas: reusar, criar orçamento" class="sm:ml-auto shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-violet-50 text-violet-700 border border-violet-200 text-xs font-bold hover:bg-violet-100 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+          </svg>
+          Seleções
+        </button>
+      </div>
+      <div class="flex items-center gap-1.5 overflow-x-auto pb-1 -mt-3 no-vitrine" id="catalog-category-filters">
+        <!-- Populated by JS: "Todas" + uma por categoria cadastrada -->
       </div>
 
       <!-- Faixa de etiquetas (uma linha) e resumo dos filtros -->
@@ -279,8 +302,9 @@
       </div>
 
       <!-- Modo seleção: "Selecionar todos os visíveis" -->
-      <div id="catalog-selection-tools" class="hidden flex justify-between items-center -mb-3 no-vitrine">
-        <p class="text-xs text-slate-500">Clique nos produtos para marcar ou desmarcar.</p>
+      <div id="catalog-selection-tools" class="hidden flex justify-between items-center gap-3 -mb-3 no-vitrine">
+        <p class="text-xs text-slate-500">Clique nos produtos para marcar ou desmarcar. A ordem em que forem marcados é a numeração do PDF.</p>
+        <p id="catalog-adjusting" class="hidden px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-800" role="status"></p>
         <button type="button" id="catalog-select-visible" class="text-xs font-semibold text-indigo-600 hover:underline">Selecionar todos os visíveis (0)</button>
       </div>
 
@@ -291,8 +315,8 @@
 
       <!-- Barra do modo seleção (compartilhada por Etiquetar e Gerar PDF) -->
       <div id="catalog-selection-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(56rem,calc(100%-2rem))] flex items-center gap-4 px-5 py-3 rounded-2xl bg-slate-900 text-white shadow-2xl no-vitrine">
-        <p id="catalog-selection-count" class="text-sm font-bold" aria-live="polite">0 selecionados</p>
-        <div class="ml-auto flex items-center gap-3">
+        <p class="min-w-0 truncate"><span id="catalog-selection-count" class="text-sm font-bold" aria-live="polite">0 selecionados</span> <span id="catalog-selection-range" class="ml-1.5 text-xs text-slate-400"></span></p>
+        <div class="ml-auto shrink-0 flex items-center gap-3">
           <button type="button" id="catalog-selection-clear" class="text-xs font-semibold text-slate-300 hover:text-white underline">Limpar</button>
           <button type="button" id="catalog-selection-exit" class="text-xs font-semibold text-slate-300 hover:text-white underline">Sair do modo</button>
           <button type="button" id="catalog-selection-tag" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-sm font-bold hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition">
@@ -300,6 +324,12 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
             </svg>
             <span id="catalog-selection-tag-label">Etiquetar (0)</span>
+          </button>
+          <button type="button" id="catalog-selection-pdf" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-500 text-sm font-bold hover:bg-indigo-400 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span id="catalog-selection-pdf-label">Gerar PDF (0)</span>
           </button>
         </div>
       </div>
@@ -1125,6 +1155,131 @@
         <button type="button" data-action="close-product-tags" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Fechar</button>
       </div>
     </div>
+  </div>
+
+
+  <!-- ===================================================================== -->
+  <!-- MODAL GERAR SELEÇÃO EM PDF (e a tela "Seleção L12 pronta")            -->
+  <!-- ===================================================================== -->
+  <div id="modal-selection" role="dialog" aria-modal="true" aria-labelledby="selection-title-heading" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-start justify-between gap-4 px-6 pt-5 pb-3 border-b border-slate-100">
+        <div>
+          <h3 id="selection-title-heading" class="text-lg font-bold text-slate-900">Gerar seleção em PDF</h3>
+          <p id="selection-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" data-action="close-selection" title="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+      </div>
+
+      <!-- Formulário -->
+      <form id="selection-form" class="flex-1 min-h-0 flex flex-col" novalidate>
+        <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-3.5">
+          <p id="selection-notice" class="hidden text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5" role="status"></p>
+          <label class="block">
+            <span class="flex justify-between text-xs font-semibold text-slate-700 mb-1"><span>Título</span><span id="selection-title-count" class="font-normal text-slate-400">0/40</span></span>
+            <input type="text" id="selection-title" maxlength="40" required autocomplete="off" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </label>
+          <div class="relative">
+            <label for="selection-recipient" class="block text-xs font-semibold text-slate-700 mb-1">Para <span class="font-normal text-slate-400">(opcional: cliente ou qualquer nome; só o primeiro nome vai no PDF)</span></label>
+            <input type="text" id="selection-recipient" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="selection-recipient-options" placeholder="Buscar cliente ou digitar um nome…" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <ul id="selection-recipient-options" role="listbox" aria-label="Clientes" class="hidden absolute z-10 left-0 right-0 mt-1 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm"></ul>
+            <p id="selection-recipient-hint" class="hidden mt-1 text-[11px] text-emerald-700"></p>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Preços válidos até</span>
+              <input type="date" id="selection-valid-until" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+            <label class="block">
+              <span class="block text-xs font-semibold text-slate-700 mb-1">Peça até <span class="font-normal text-slate-400">(opcional)</span></span>
+              <input type="date" id="selection-order-by" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </label>
+          </div>
+          <div>
+            <p class="text-xs font-semibold text-slate-700 mb-1">Itens, na ordem do PDF</p>
+            <ol id="selection-items" class="max-h-40 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 text-sm"></ol>
+          </div>
+          <div id="selection-atelier" class="rounded-xl bg-emerald-50/70 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-950"></div>
+        </div>
+        <div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+          <button type="button" data-action="close-selection" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancelar</button>
+          <button type="submit" id="selection-generate" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-wait">Gerar PDF</button>
+        </div>
+      </form>
+
+      <!-- Pronta -->
+      <div id="selection-ready" class="hidden flex-1 min-h-0 flex flex-col">
+        <div class="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
+          <div class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50">
+            <div class="w-10 h-12 shrink-0 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-[10px] font-extrabold">PDF</div>
+            <div class="min-w-0">
+              <p id="selection-file-name" class="text-sm font-bold text-slate-900 break-all"></p>
+              <p id="selection-file-info" class="text-xs text-slate-500"></p>
+              <p id="selection-file-folder" class="text-[11px] text-slate-400 break-all"></p>
+            </div>
+          </div>
+          <ol class="text-xs text-slate-600 space-y-1 list-decimal list-inside">
+            <li><strong>Abrir conversa</strong> e enviar a mensagem.</li>
+            <li><strong>Mostrar na pasta</strong> e anexar o PDF na conversa (📎 → Documento).</li>
+          </ol>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="selection-open-chat" class="col-span-2 inline-flex justify-center items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700">Abrir conversa</button>
+            <button type="button" id="selection-show-folder" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">Mostrar na pasta</button>
+            <button type="button" id="selection-open-pdf" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">Abrir PDF</button>
+          </div>
+        </div>
+        <div class="flex justify-between gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+          <button type="button" id="selection-adjust" class="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-semibold hover:bg-slate-50">Ajustar seleção</button>
+          <button type="button" data-action="close-selection" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GAVETA SELEÇÕES (lateral, dentro do Catálogo)                          -->
+  <!-- ===================================================================== -->
+  <div id="drawer-selections" role="dialog" aria-modal="true" aria-labelledby="drawer-selections-title" class="fixed inset-0 z-40 hidden justify-end bg-slate-900/30">
+    <aside class="h-full w-full max-w-md bg-white shadow-2xl flex flex-col">
+      <div class="flex items-center justify-between gap-3 px-5 pt-5 pb-3 border-b border-slate-100">
+        <div>
+          <h3 id="drawer-selections-title" class="text-lg font-bold text-slate-900">Seleções</h3>
+          <p class="text-xs text-slate-500">PDFs enviados: reusar para outra cliente ou virar orçamento.</p>
+        </div>
+        <button type="button" data-action="close-selections" title="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"><svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg></button>
+      </div>
+      <div class="px-5 py-3">
+        <input type="search" id="selections-search" autocomplete="off" spellcheck="false" placeholder="Buscar por título, cliente ou código (L12)…" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div id="selections-list" class="flex-1 overflow-y-auto px-5 pb-5 space-y-3"></div>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DADOS DO ATELIÊ                                                  -->
+  <!-- ===================================================================== -->
+  <div id="modal-atelier" role="dialog" aria-modal="true" aria-labelledby="atelier-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <form id="atelier-form" novalidate class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden">
+      <div class="px-6 pt-5 pb-3 border-b border-slate-100">
+        <h3 id="atelier-title" class="text-lg font-bold text-slate-900">Dados do ateliê</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Usados nas seleções em PDF e nos orçamentos.</p>
+      </div>
+      <div class="px-6 py-4 space-y-3.5">
+        <label class="block">
+          <span class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp do ateliê <span class="font-normal text-slate-400">(com DDD)</span></span>
+          <input type="tel" id="atelier-whatsapp" autocomplete="off" placeholder="(66) 99999-9999" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <span class="block mt-1 text-[11px] text-slate-400">Os botões "Quero este" do PDF mandam a resposta da cliente para este número.</span>
+        </label>
+        <label class="block">
+          <span class="block text-xs font-semibold text-slate-700 mb-1">Validade das seleções e orçamentos</span>
+          <span class="flex items-center gap-2"><input type="number" id="atelier-validity" min="1" max="60" step="1" class="w-24 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" /><span class="text-sm text-slate-600">dias</span></span>
+        </label>
+      </div>
+      <div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+        <button type="button" data-action="close-atelier" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700">Salvar</button>
+      </div>
+    </form>
   </div>
 
   <!-- ===================================================================== -->
