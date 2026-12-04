@@ -51,7 +51,7 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
@@ -63,7 +63,8 @@ describe('Migrator', () => {
       { version: 5, name: 'optional_due_date', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 6, name: 'customers', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 7, name: 'order_items', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 8, name: 'product_tags', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 8, name: 'product_tags', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 9, name: 'selections', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -74,10 +75,10 @@ describe('Migrator', () => {
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
     expect(db.migrationReport).toMatchObject({
       from: 1,
-      to: 8,
-      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags']
+      to: 9,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections']
     });
-    expect(db.schemaVersion).toBe(8);
+    expect(db.schemaVersion).toBe(9);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
@@ -87,7 +88,8 @@ describe('Migrator', () => {
       { version: 5, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 6, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 7, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 8, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 8, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 9, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -218,7 +220,7 @@ describe('Migrator', () => {
       ('p2', 'Topo de Bolo',  'Decoração', 3200, '', '', '', 2)`);
     const before = db.prepare('SELECT * FROM products ORDER BY position').all();
 
-    new Migrator(MIGRATIONS).migrate(db);
+    new Migrator(MIGRATIONS.slice(0, 8)).migrate(db);
 
     expect(version(db)).toBe(8);
     expect(db.prepare('SELECT * FROM products ORDER BY position').all()).toEqual(before);
@@ -232,6 +234,33 @@ describe('Migrator', () => {
     expect(() => db.exec(`INSERT INTO product_tags (product_id, tag, tag_key, position) VALUES ('nao-existe', 'Natal', 'natal', 1)`)).toThrow(/FOREIGN KEY/);
     db.exec("DELETE FROM products WHERE id = 'p1'");
     expect(db.prepare('SELECT COUNT(*) AS n FROM product_tags').get()).toEqual({ n: 0 });
+  });
+
+  it('migração 9: cria as seleções sem tocar nos dados; itens saem com a seleção; código único e sem FK para produto ou cliente', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 8)).migrate(db);
+    db.exec(`INSERT INTO products (id, name, category, price_cents, image, description, internal_notes, position) VALUES
+      ('p1', 'Chaveiro Rena', 'Chaveiros', 1400, '', 'Rena com nome', '20min', 1)`);
+    db.exec(`INSERT INTO product_tags (product_id, tag, tag_key, position) VALUES ('p1', 'Natal', 'natal', 1)`);
+    db.exec(`INSERT INTO app_settings (key, value) VALUES ('initialized', 'true')`);
+    const before = ['products', 'product_tags', 'app_settings', 'orders', 'customers'].map((t) => db.prepare(`SELECT * FROM ${t}`).all());
+
+    new Migrator(MIGRATIONS).migrate(db);
+
+    expect(version(db)).toBe(9);
+    expect(['products', 'product_tags', 'app_settings', 'orders', 'customers'].map((t) => db.prepare(`SELECT * FROM ${t}`).all())).toEqual(before);
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name LIKE 'selection%' AND name NOT LIKE 'sqlite_%' ORDER BY name").all()).toEqual([
+      { name: 'idx_selection_items_selection' },
+      { name: 'idx_selections_list' }
+    ]);
+    db.exec('PRAGMA foreign_keys = ON');
+    db.exec(`INSERT INTO selections (id, code, title, customer_id, valid_until, created_at) VALUES ('s1', 12, 'Natal', 'cliente-apagada', '2026-12-11', '2026-12-04')`);
+    db.exec(`INSERT INTO selection_items (id, selection_id, position, product_id, product_name, price_cents) VALUES ('i1', 's1', 1, 'produto-apagado', 'Rena', 1400)`);
+    expect(db.prepare("SELECT recipient_name, order_by, pinned FROM selections WHERE id = 's1'").get()).toEqual({ recipient_name: '', order_by: null, pinned: 0 });
+    expect(() => db.exec(`INSERT INTO selections (id, code, title, valid_until, created_at) VALUES ('s2', 12, 'Outra', '2026-12-11', '2026-12-04')`)).toThrow(/UNIQUE/);
+    expect(() => db.exec(`INSERT INTO selection_items (id, selection_id, position, product_name, price_cents) VALUES ('i2', 'nao-existe', 1, 'x', 1)`)).toThrow(/FOREIGN KEY/);
+    db.exec("DELETE FROM selections WHERE id = 's1'");
+    expect(db.prepare('SELECT COUNT(*) AS n FROM selection_items').get()).toEqual({ n: 0 });
   });
 
   it('migração 6 em banco sem pedidos só cria a tabela de clientes', () => {
