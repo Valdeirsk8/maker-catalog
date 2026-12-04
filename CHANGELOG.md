@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Categorias de Produtos** (em Configurações ou pelo link **Gerenciar** no cadastro de produto): cadastre categorias próprias para o catálogo, renomeie e exclua. As 4 que já existiam (Chaveiros, Kits, Decoração e Utilidades) continuam e vêm como padrão na instalação; elas não podem ser alteradas nem excluídas.
+- Os botões de filtro do catálogo e a **Lista Completa** do WhatsApp seguem as categorias cadastradas, na ordem do cadastro. Cada categoria nova ganha uma cor própria no selo do card.
+- O backup (`.json`) passa a levar as categorias de produtos criadas por você (formato versão 4). Backups antigos continuam abrindo e cadastram as categorias que os produtos do arquivo usam.
+
+### Alterado
+- Renomear uma categoria de produtos atualiza os produtos que a usam. Uma categoria só pode ser excluída quando nenhum produto a usa.
+- Migração 4 do banco: cria a tabela de categorias de produtos com as padrão.
+
 ## [1.3.0] - 2026-12-03
 
 ### Adicionado

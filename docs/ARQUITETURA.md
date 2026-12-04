@@ -5,7 +5,7 @@ O app segue **DDD** (Domain-Driven Design) com **arquitetura hexagonal** (Portas
 ```
 src/
 ├── features/
-│   ├── catalog/     Catálogo & Vitrine (produtos/kits, textos de venda)
+│   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, textos de venda)
 │   ├── orders/      Fila de Pedidos & Prazos (prazos, pagamentos, cobrança)
 │   ├── cashflow/    Fluxo de Caixa (lançamentos, categorias, balanço, reserva de 10%)
 │   ├── pricing/     Calculadora Rápida de Preço

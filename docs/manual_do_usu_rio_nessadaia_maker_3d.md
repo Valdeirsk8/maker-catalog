@@ -17,7 +17,7 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 ```
 
 ### Recursos do Topo:
-* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias Financeiras** e **Sobre o app**.
+* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias de Produtos**, **Categorias Financeiras** e **Sobre o app**.
 * **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos e lançamentos financeiros.
   * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
   * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
@@ -57,7 +57,7 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 
 ### Campos do Cadastro (`+ Novo Produto / Kit`):
 * **Nome do Produto ou Kit:** Título claro para o cliente (ex: *Kit Colorir Reutilizável Dino - 4 peças*).
-* **Categoria:** Classifica entre *Chaveiros*, *Kits*, *Decoração* ou *Utilidades*.
+* **Categoria:** Escolha uma das categorias cadastradas. *Chaveiros*, *Kits*, *Decoração* e *Utilidades* vêm com o app; para criar outras, clique em **Gerenciar** ao lado do campo (veja *Categorias de Produtos* abaixo).
 * **Preço Unitário (R$):** Valor simples por unidade ou pelo kit fechado.
 * **Foto do Produto:** Permite escolher direto da galeria do celular/PC (o sistema reduz o peso da foto automaticamente) ou colar um link.
 * **Descrição Curta:** Texto vendedora que vai junto na mensagem do WhatsApp (ex: *Escolha 2 cores! Acompanha argola reforçada*).
@@ -76,6 +76,10 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 4. **Modo Vitrine para Print/Stories** (menu **Configurações**):
    * **Como usar:** Abre o catálogo e esconde botões de edição, menus e anotações internas, exibindo um cabeçalho promocional limpo.
    * **Por que importa:** Permite tirar um print bonito da tela inteira para postar nos Stories do Instagram ou Status do WhatsApp em 5 segundos.
+5. **Categorias de Produtos** (link **Gerenciar** no cadastro de produto, ou **Configurações → Categorias de Produtos**):
+   * **Como usar:** Digite o nome e clique em **Adicionar**. A categoria nova já aparece no cadastro de produto, ganha um botão de filtro no catálogo e entra na **Lista Completa** do WhatsApp. Pelo lápis você renomeia (os produtos passam a usar o novo nome) e pela lixeira você exclui. Só dá para excluir uma categoria sem produtos: antes, mude a categoria deles.
+   * **Categorias padrão:** *Chaveiros*, *Kits*, *Decoração* e *Utilidades* vêm com o app, aparecem com o selo **Padrão** e não podem ser alteradas nem excluídas.
+   * **Por que importa:** O catálogo cresce junto com o ateliê (brinquedos, luminárias, porta-retratos...) e a cliente encontra tudo pelo filtro certo.
 
 ---
 
