@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Prévia — Prazo de entrega “A Definir”</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, 'Segoe UI', sans-serif; }
+  .pin { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; box-shadow:0 0 0 3px #fff; }
+</style>
+</head>
+<body class="bg-slate-200 p-8 w-[1440px]">
+  <h1 class="text-2xl font-extrabold text-slate-900">Prévia 4: Prazo de entrega opcional (“A Definir”)</h1>
+  <p class="text-sm text-slate-600 mb-6">No orçamento ainda não há data de entrega. O prazo passa a ser opcional e, sem data, aparece “A Definir” em todo lugar onde a data apareceria. Os números vermelhos remetem às notas no rodapé.</p>
+
+  <div class="grid grid-cols-12 gap-8 items-start">
+    <!-- form -->
+    <div class="col-span-5 space-y-6">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 1: Campo de prazo no pedido</p>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 space-y-5">
+          <div class="relative">
+            <span class="pin absolute -top-2 -right-2">1</span>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Com data</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Prazo Entrega</label>
+                <input value="10/12/2026" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold" />
+                <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" class="rounded" /> A definir</label>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Status da Produção</label><select class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"><option>Aprovado / Na Fila</option></select></div>
+            </div>
+          </div>
+          <div class="relative pt-4 border-t border-slate-100">
+            <span class="pin absolute top-2 -right-2">2</span>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Sem data (“A definir” marcado)</p>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Prazo Entrega</label>
+                <div class="w-full px-3 py-2.5 bg-slate-100 border border-dashed border-slate-300 rounded-xl text-sm font-semibold text-slate-500">A Definir</div>
+                <label class="mt-1.5 inline-flex items-center gap-1.5 text-xs text-slate-700 font-semibold"><input type="checkbox" checked class="rounded accent-indigo-600" /> A definir</label>
+              </div>
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Status da Produção</label><select class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"><option>Orçamento</option></select></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 3: Mensagem no WhatsApp</p>
+        <div class="relative bg-[#e5ddd5] rounded-2xl p-5">
+          <span class="pin absolute -top-2 -right-2">5</span>
+          <div class="bg-[#dcf8c6] rounded-xl p-3 text-[13px] text-slate-800 shadow-sm leading-relaxed whitespace-pre-line">Olá <b>Rafael Costa</b>! Tudo bem? 😊
+Passando para atualizar sobre o seu pedido na <b>nessadaia Maker 3D</b>:
+
+📦 <b>Item:</b> 10x Chaveiro Nome Personalizado 3D
+⚙️ <b>Status:</b> Orçamento
+📅 <b>Previsão/Prazo:</b> A Definir
+💰 <b>Valor pendente:</b> R$ 100,00 (Pendente)
+
+Qualquer dúvida estou à disposição!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- cards -->
+    <div class="col-span-7">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 2: Cards na fila (ordem “Entrega mais próxima”)</p>
+      <div class="bg-slate-50 rounded-2xl border border-slate-300 p-5 grid grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-amber-300 ring-1 ring-amber-100 shadow-sm p-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">Mariana Silva</h3><span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-bold">⏰ ENTREGAR HOJE (03/12/2026)</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">2x</span> Chaveiro Nome Personalizado</p>
+          <div class="flex items-center justify-between"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">Pronto</span><span class="font-extrabold text-slate-900">R$ 30,00</span></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">João Pedro</h3><span class="text-xs font-semibold text-slate-600">Entrega: 12/12/2026</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">5x</span> Chaveiro Pet com nome</p>
+          <div class="flex items-center justify-between"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-indigo-50 text-indigo-700 border-indigo-200">Aprovado / Na Fila</span><span class="font-extrabold text-slate-900">R$ 75,00</span></div>
+        </div>
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <span class="pin absolute -top-2 -right-2">3</span>
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">Rafael Costa</h3><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-xs font-semibold border border-dashed border-slate-300">📅 Entrega: A Definir</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">10x</span> Chaveiro Nome Personalizado 3D</p>
+          <div class="flex items-center justify-between"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-100 text-slate-700 border-slate-200">Orçamento</span><span class="font-extrabold text-slate-900">R$ 100,00</span></div>
+        </div>
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <span class="pin absolute -top-2 -right-2">4</span>
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">Paula Reis</h3><span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-xs font-bold border border-dashed border-amber-300">📅 Entrega: A Definir</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">1x</span> Luminária Lua 15 cm</p>
+          <div class="flex items-center justify-between"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200">Imprimindo</span><span class="font-extrabold text-slate-900">R$ 90,00</span></div>
+        </div>
+      </div>
+      <div class="mt-4 relative bg-white rounded-2xl border border-slate-200 p-4 flex items-center gap-4 text-sm">
+        <span class="pin absolute -top-2 -right-2">6</span>
+        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Atrasados / Entregar Hoje</div>
+        <div class="text-2xl font-extrabold text-slate-900">1</div>
+        <div class="text-xs text-slate-400">Os pedidos “A Definir” não entram nesta conta.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-300 p-6 mt-8 grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm text-slate-700">
+    <p><span class="pin">1</span> O prazo deixa de ser obrigatório. A caixa “A definir” embaixo da data deixa explícito que não há data, em qualquer status. O asterisco sai do rótulo.</p>
+    <p><span class="pin">2</span> Com a caixa marcada, o campo de data some e aparece “A Definir”. Num pedido novo, escolher “Orçamento” marca a caixa sozinho, se a data ainda não foi mexida. Desmarcar volta a pedir a data.</p>
+    <p><span class="pin">3</span> Card de orçamento sem data: selo neutro “Entrega: A Definir”, nunca atrasado nem urgente.</p>
+    <p><span class="pin">4</span> Pedido já aprovado ou em produção sem data: o mesmo selo, em âmbar, para lembrar de combinar o prazo.</p>
+    <p><span class="pin">5</span> Na mensagem do WhatsApp, a linha do prazo mostra “A Definir” no lugar da data.</p>
+    <p><span class="pin">6</span> O indicador “Atrasados / Entregar Hoje” ignora pedidos sem data, mas “Em Aberto” e “A Receber” continuam contando esses pedidos. Na ordem por entrega, eles ficam depois dos que têm prazo e antes dos entregues, ordenados pelo cadastro mais recente.</p>
+  </div>
+</body>
+</html>

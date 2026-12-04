@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Prévia — Pedido com vários produtos</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, 'Segoe UI', sans-serif; }
+  .pin { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; box-shadow:0 0 0 3px #fff; }
+</style>
+</head>
+<body class="bg-slate-200 p-8 w-[1440px]">
+  <h1 class="text-2xl font-extrabold text-slate-900">Prévia 3: Pedido com vários produtos, que podem ser incluídos até a entrega</h1>
+  <p class="text-sm text-slate-600 mb-6">O pedido passa a ter uma lista de itens, e o total é a soma deles. O pagamento grava quanto já foi recebido em reais, para a conta continuar certa quando entram itens depois do sinal. Os números vermelhos remetem às notas no rodapé.</p>
+
+  <div class="grid grid-cols-12 gap-8 items-start">
+    <!-- ===================== MODAL (max-w-2xl) ===================== -->
+    <div class="col-span-7">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 1: Editar pedido (modal mais largo, max-w-2xl)</p>
+      <div class="bg-slate-900/50 rounded-2xl p-6">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">Editar Pedido / Orçamento</h3><span class="text-slate-400">✕</span>
+          </div>
+          <div class="space-y-4 mt-4">
+            <div class="flex items-start justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center">MS</div>
+                <div class="text-sm"><p class="font-bold text-slate-900">Mariana Silva</p><p class="text-xs text-slate-500">(11) 99999-8888</p><p class="text-xs text-slate-500">📍 Rua das Acácias, 120, ap. 32, Jd. Primavera</p></div>
+              </div>
+              <div class="flex gap-2 text-xs font-semibold"><button class="text-indigo-600">Editar</button><button class="text-slate-500">Trocar</button></div>
+            </div>
+
+            <!-- items -->
+            <div class="relative">
+              <span class="pin absolute -top-2 -right-2 z-10">1</span>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-700">Itens do pedido *</label>
+                <span class="text-[11px] text-slate-400 mr-6">3 itens</span>
+              </div>
+              <div class="border border-slate-200 rounded-xl overflow-hidden">
+                <div class="grid grid-cols-12 gap-2 px-3 py-2 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <span class="col-span-6">Produto / descrição</span><span class="col-span-2 text-center">Qtd</span><span class="col-span-3 text-right">Subtotal (R$)</span><span></span>
+                </div>
+                <div class="grid grid-cols-12 gap-2 px-3 py-2 items-center border-t border-slate-100">
+                  <div class="col-span-6"><input value="Chaveiro Nome Personalizado" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm" /><p class="text-[10px] text-slate-400 mt-0.5">Catálogo: R$ 15,00 cada · incluído em 20/11</p></div>
+                  <input value="2" class="col-span-2 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-center" />
+                  <input value="30,00" class="col-span-3 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-right font-semibold" />
+                  <span class="text-slate-300 text-center">🗑</span>
+                </div>
+                <div class="relative grid grid-cols-12 gap-2 px-3 py-2 items-center border-t border-slate-100">
+                  <span class="pin absolute top-1 right-1">2</span>
+                  <div class="col-span-6"><input value="Vaso Geométrico Pequeno" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm" /><p class="text-[10px] text-amber-700 font-semibold mt-0.5">Valor alterado à mão (catálogo: R$ 45,00) · incluído em 20/11</p></div>
+                  <input value="1" class="col-span-2 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-sm text-center" />
+                  <input value="40,00" class="col-span-3 px-2 py-1.5 bg-amber-50 border border-amber-300 rounded-lg text-sm text-right font-semibold" />
+                  <span class="text-slate-300 text-center">🗑</span>
+                </div>
+                <div class="grid grid-cols-12 gap-2 px-3 py-2 items-center border-t border-slate-100 bg-emerald-50/50">
+                  <div class="col-span-6"><input value="Topo de bolo “Lucas 5 anos”" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-sm" /><p class="text-[10px] text-emerald-700 font-semibold mt-0.5">Descrição livre · incluído hoje (03/12)</p></div>
+                  <input value="1" class="col-span-2 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-center" />
+                  <input value="25,00" class="col-span-3 px-2 py-1.5 bg-white border border-slate-200 rounded-lg text-sm text-right font-semibold" />
+                  <span class="text-slate-300 text-center">🗑</span>
+                </div>
+                <div class="relative px-3 py-2.5 border-t border-slate-100 bg-slate-50/60">
+                  <span class="pin absolute top-1 right-1">3</span>
+                  <div class="relative">
+                    <input value="vas" class="w-full pl-8 pr-3 py-2 bg-white border-2 border-indigo-400 rounded-lg text-sm" />
+                    <span class="absolute left-2.5 top-2 text-indigo-500 font-bold">+</span>
+                  </div>
+                  <div class="mt-1 bg-white border border-slate-200 rounded-lg shadow-lg text-sm overflow-hidden">
+                    <div class="px-3 py-1.5 bg-indigo-50 flex justify-between"><span><b>Vas</b>o Geométrico Pequeno</span><span class="text-xs text-slate-500">R$ 45,00</span></div>
+                    <div class="px-3 py-1.5 flex justify-between"><span><b>Vas</b>o Espiral Grande</span><span class="text-xs text-slate-500">R$ 70,00</span></div>
+                    <div class="px-3 py-1.5 border-t border-slate-100 text-indigo-700 font-semibold">+ Incluir “vas” como descrição livre</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- totals & payment -->
+            <div class="relative grid grid-cols-3 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <span class="pin absolute -top-2 -right-2">4</span>
+              <div><p class="text-[11px] font-semibold text-slate-500">Total do pedido</p><p class="text-xl font-extrabold text-slate-900">R$ 95,00</p><p class="text-[10px] text-slate-400">soma dos itens</p></div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500">Já recebido (R$)</label>
+                <input value="35,00" class="w-full mt-0.5 px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-sm font-semibold" />
+                <div class="flex gap-1 mt-1 text-[10px] font-semibold"><span class="px-1.5 py-0.5 rounded bg-white border border-slate-200">Nada</span><span class="px-1.5 py-0.5 rounded bg-white border border-slate-200">50%</span><span class="px-1.5 py-0.5 rounded bg-white border border-slate-200">Tudo</span></div>
+              </div>
+              <div><p class="text-[11px] font-semibold text-slate-500">Falta receber</p><p class="text-xl font-extrabold text-rose-600">R$ 60,00</p><p class="text-[10px] text-amber-700 font-semibold">Sinal Pago</p></div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Prazo Entrega</label><input value="10/12/2026" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm" /><label class="mt-1 inline-flex items-center gap-1.5 text-xs text-slate-600"><input type="checkbox" class="rounded" /> A definir</label></div>
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Status da Produção</label><select class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"><option>Imprimindo</option></select></div>
+            </div>
+            <div><label class="block text-xs font-semibold text-slate-700 mb-1">Observações (Cores, nomes, detalhes)</label><textarea rows="1" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">Topo de bolo em dourado.</textarea></div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+              <button class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Salvar Pedido</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== CARD + WHATSAPP ===================== -->
+    <div class="col-span-5 space-y-8">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 2: Card na fila</p>
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+          <span class="pin absolute -top-2 -right-2">5</span>
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">Mariana Silva</h3><span class="text-xs font-semibold text-slate-600">Entrega: 10/12/2026</span></div>
+          <ul class="text-sm text-slate-700 space-y-1">
+            <li><span class="font-bold text-indigo-600">2x</span> Chaveiro Nome Personalizado</li>
+            <li><span class="font-bold text-indigo-600">1x</span> Vaso Geométrico Pequeno</li>
+            <li><span class="font-bold text-indigo-600">1x</span> Topo de bolo “Lucas 5 anos”</li>
+          </ul>
+          <p class="text-xs text-slate-500 bg-slate-50 p-2.5 rounded-xl border border-slate-100">📝 Topo de bolo em dourado.</p>
+          <div class="flex items-center justify-between">
+            <div class="flex gap-2"><select class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200"><option>Imprimindo</option></select><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-amber-50 text-amber-800 border-amber-200">Sinal Pago</span></div>
+            <div class="text-right"><span class="text-xs text-slate-400 block">Total · falta R$ 60,00</span><span class="text-base font-extrabold text-slate-900">R$ 95,00</span></div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 relative">
+            <span class="pin absolute -top-3 left-24">6</span>
+            <div class="flex gap-2">
+              <button class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">+ Item</button>
+              <button class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">✓ Receber R$ 60,00</button>
+            </div>
+            <button class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold"><span class="text-emerald-400">●</span> WhatsApp</button>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">Com mais de 3 itens, o card mostra os 3 primeiros e “+ 2 itens”.</p>
+      </div>
+
+      <div>
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 3: Mensagem no WhatsApp</p>
+        <div class="relative bg-[#e5ddd5] rounded-2xl p-5">
+          <span class="pin absolute -top-2 -right-2">7</span>
+          <div class="bg-[#dcf8c6] rounded-xl p-3 text-[13px] text-slate-800 shadow-sm leading-relaxed whitespace-pre-line">Olá <b>Mariana Silva</b>! Tudo bem? 😊
+Passando para atualizar sobre o seu pedido na <b>nessadaia Maker 3D</b>:
+
+📦 <b>Itens:</b>
+• 2x Chaveiro Nome Personalizado: R$ 30,00
+• 1x Vaso Geométrico Pequeno: R$ 40,00
+• 1x Topo de bolo “Lucas 5 anos”: R$ 25,00
+⚙️ <b>Status:</b> Imprimindo
+📅 <b>Previsão/Prazo:</b> 10/12/2026
+💰 <b>Total:</b> R$ 95,00 (já pago: R$ 35,00)
+💰 <b>Valor pendente:</b> R$ 60,00
+
+Qualquer dúvida estou à disposição!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-300 p-6 mt-8 grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm text-slate-700">
+    <p><span class="pin">1</span> Uma linha por produto: descrição, quantidade e subtotal. O subtotal vem do catálogo (preço × quantidade) e pode ser alterado à mão, para descontos, kits e combinados.</p>
+    <p><span class="pin">2</span> Subtotal alterado à mão fica marcado na própria linha. Mudar a quantidade recalcula o subtotal só se ele não foi alterado à mão. Cada item mostra quando foi incluído (itens antigos, que vieram da versão anterior, não mostram data).</p>
+    <p><span class="pin">3</span> Uma só caixa para incluir: busca no catálogo (o mesmo combobox da busca de clientes) ou aceita texto livre. Substitui o “Puxar do catálogo…”. Se o produto sair do catálogo depois, o item continua no pedido.</p>
+    <p><span class="pin">4</span> O total é a soma dos itens. O pagamento guarda o valor recebido em reais, e não mais um percentual. Se o recebido aumentar ao salvar, o app oferece lançar a diferença no Fluxo de Caixa. Se o recebido passar do total, por exemplo depois de remover um item, aparece um aviso.</p>
+    <p><span class="pin">5</span> O card lista os itens e mantém a troca rápida de status. O selo de pagamento é calculado pelo valor recebido: “Pendente”, “Sinal Pago” ou “Pago Total”.</p>
+    <p><span class="pin">6</span> “+ Item” abre o pedido direto na caixa de inclusão e some em pedidos entregues. “Receber” mostra quanto falta e oferece lançar no Fluxo de Caixa, como hoje.</p>
+    <p><span class="pin">7</span> A mensagem lista os itens, o total, quanto já foi pago e quanto falta.</p>
+  </div>
+</body>
+</html>

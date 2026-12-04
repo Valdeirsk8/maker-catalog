@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Prévia — Busca e ordenação na Fila de Pedidos</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, 'Segoe UI', sans-serif; }
+  .pin { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; box-shadow:0 0 0 3px #fff; }
+  mark { background:#fef08a; color:inherit; border-radius:3px; padding:0 1px; }
+</style>
+</head>
+<body class="bg-slate-200 p-8 w-[1440px]">
+  <h1 class="text-2xl font-extrabold text-slate-900">Prévia 2: Busca e ordenação na Fila de Pedidos</h1>
+  <p class="text-sm text-slate-600 mb-6">A barra de filtros ganha busca por cliente ou produto e uma escolha de ordem. Os números vermelhos remetem às notas no rodapé.</p>
+
+  <div class="bg-slate-50 rounded-2xl border border-slate-300 shadow-xl overflow-hidden p-6 space-y-5">
+    <!-- toolbar -->
+    <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <div class="flex items-center justify-between gap-4">
+        <button class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm">+ Novo Pedido / Orçamento</button>
+        <div class="flex items-center gap-2.5">
+          <div class="relative">
+            <span class="pin absolute -top-2 -left-2 z-10">1</span>
+            <input value="chaveiro" class="w-96 pl-9 pr-9 py-2 bg-white border-2 border-indigo-500 rounded-xl text-sm" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+            <span class="absolute right-3 top-2 text-slate-400 text-sm">✕</span>
+          </div>
+          <select class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700"><option>Apenas Não Entregues</option></select>
+          <select class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700"><option>Pagamento: Todos</option></select>
+          <div class="relative">
+            <span class="pin absolute -top-2 -right-2 z-10">2</span>
+            <select class="px-3.5 py-2 bg-indigo-50 border border-indigo-200 rounded-xl text-xs font-semibold text-indigo-700"><option>↑ Entrega mais próxima</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between text-xs relative">
+        <span class="pin absolute -top-1 -left-2">3</span>
+        <p class="text-slate-500 pl-6"><b class="text-slate-800">3 pedidos</b> com “chaveiro” · não entregues · por entrega mais próxima</p>
+        <button class="text-indigo-600 font-semibold">Limpar busca e filtros</button>
+      </div>
+    </div>
+
+    <!-- sort options open (detail) -->
+    <div class="grid grid-cols-3 gap-4 items-start">
+      <div class="col-span-2 grid grid-cols-2 gap-4">
+        <!-- card overdue -->
+        <div class="bg-white rounded-2xl border border-rose-300 ring-1 ring-rose-100 shadow-sm p-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">Chaves &amp; Cia — Paula</h3><span class="px-2 py-0.5 rounded-md bg-rose-100 text-rose-800 text-xs font-bold">⚠️ ATRASADO (01/12/2026)</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">10x</span> Chaveiro Logo Empresa</p>
+          <div class="flex items-center justify-between pt-1"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-amber-50 text-amber-700 border-amber-200">Imprimindo</span><span class="font-extrabold text-slate-900">R$ 120,00</span></div>
+        </div>
+        <!-- card today -->
+        <div class="bg-white rounded-2xl border border-amber-300 ring-1 ring-amber-100 shadow-sm p-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">Mariana Silva</h3><span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-xs font-bold">⏰ ENTREGAR HOJE (03/12/2026)</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">2x</span> Chaveiro Nome Personalizado</p>
+          <div class="flex items-center justify-between pt-1"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">Pronto</span><span class="font-extrabold text-slate-900">R$ 30,00</span></div>
+        </div>
+        <!-- card ok -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap"><h3 class="font-bold text-slate-900">João Pedro</h3><span class="text-xs font-semibold text-slate-600">Entrega: 12/12/2026</span></div>
+          <p class="text-sm font-medium text-slate-700"><span class="font-bold text-indigo-600">5x</span> Chaveiro Pet com nome</p>
+          <p class="text-xs text-slate-500 bg-slate-50 p-2 rounded-xl border border-slate-100">📝 Pedir foto do pet</p>
+          <div class="flex items-center justify-between pt-1"><span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border bg-indigo-50 text-indigo-700 border-indigo-200">Aprovado / Na Fila</span><span class="font-extrabold text-slate-900">R$ 75,00</span></div>
+        </div>
+        <div class="relative bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center flex flex-col items-center justify-center">
+          <span class="pin absolute -top-2 -left-2">4</span>
+          <p class="text-slate-600 font-semibold text-sm">Quando nada é encontrado:</p>
+          <p class="text-slate-600 font-semibold mt-2">Nenhum pedido com “chaveirx”.</p>
+          <p class="text-xs text-slate-400 mt-1">A busca olha o nome e o telefone da cliente, os produtos e as observações.</p>
+          <button class="mt-3 text-xs text-indigo-600 font-semibold">Limpar busca</button>
+        </div>
+      </div>
+
+      <div class="relative bg-white rounded-2xl border border-slate-200 shadow-lg p-2 text-sm">
+        <span class="pin absolute -top-2 -right-2">5</span>
+        <p class="px-3 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Opções do seletor “Ordenar”</p>
+        <p class="px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">✓ ↑ Entrega mais próxima</p>
+        <p class="px-3 py-2 text-slate-700">↓ Entrega mais distante</p>
+        <p class="px-3 py-2 text-slate-700">Cadastrados recentemente</p>
+        <p class="px-3 py-2 text-slate-700">Cliente (A–Z)</p>
+        <div class="mt-2 mx-3 mb-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs text-slate-500">
+          Nas duas ordens por entrega: primeiro os pedidos <b>com prazo</b>, depois os de prazo <b>“A Definir”</b> e por último os <b>entregues</b>, do mais recente para o mais antigo.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-300 p-6 mt-8 grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm text-slate-700">
+    <p><span class="pin">1</span> Uma busca só para cliente e produto. Ignora maiúsculas e acentos (“decoracao” encontra “Decoração”) e, no telefone, a máscara. Filtra enquanto se digita e o ✕ limpa.</p>
+    <p><span class="pin">2</span> Ordem nova, que combina com os filtros que já existem. As escolhas ficam guardadas até fechar o app.</p>
+    <p><span class="pin">3</span> Linha de resultado com o total encontrado e um atalho para voltar à lista completa.</p>
+    <p><span class="pin">4</span> Mensagem própria quando a busca não encontra nada, diferente de “sem pedidos com esses filtros”.</p>
+    <p><span class="pin">5</span> Seletor comum (select), com estas opções. A ordem padrão continua sendo por prazo, mas agora com os entregues no fim. Hoje, com o filtro em “Todos”, um pedido entregue há meses aparece no topo.</p>
+    <p><span class="pin">✓</span> O “Ver pedidos” da aba Clientes (Prévia 1) não usa esta busca: aplica um filtro pelo cadastro da cliente, que aparece como etiqueta removível (“Cliente: Mariana ✕”).</p>
+  </div>
+</body>
+</html>

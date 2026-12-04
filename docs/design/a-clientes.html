@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Prévia — Cadastro de Clientes</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, 'Segoe UI', sans-serif; }
+  .pin { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; box-shadow:0 0 0 3px #fff; }
+</style>
+</head>
+<body class="bg-slate-200 p-8 w-[1440px]">
+  <h1 class="text-2xl font-extrabold text-slate-900">Prévia 1: Cadastro de Clientes</h1>
+  <p class="text-sm text-slate-600 mb-6">Uma aba nova, “Clientes”, e o campo de cliente do pedido passa a buscar no cadastro. Os números vermelhos remetem às notas no rodapé.</p>
+
+  <!-- ===================== TELA 1: ABA CLIENTES ===================== -->
+  <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 1: Aba “Clientes”</p>
+  <div class="bg-slate-50 rounded-2xl border border-slate-300 shadow-xl overflow-hidden">
+    <!-- header + tabs -->
+    <div class="bg-white border-b border-slate-200 px-6 pt-3">
+      <div class="flex items-center gap-3 pb-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600"></div>
+        <div><p class="font-extrabold text-slate-900 leading-tight">nessadaia Maker 3D</p><p class="text-[11px] text-slate-500">Gestão & Catálogo</p></div>
+      </div>
+      <nav class="flex gap-1.5 pb-2">
+        <span class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600">Catálogo & Vitrine</span>
+        <span class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600">Fila de Pedidos & Prazos <span class="ml-1 px-2 py-0.5 text-xs rounded-full bg-amber-100 text-amber-800 font-bold">7</span></span>
+        <span class="relative px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white shadow-sm">Clientes <span class="pin absolute -top-2 -right-2">1</span></span>
+        <span class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600">Fluxo de Caixa</span>
+        <span class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600">Calculadora Rápida de Preço</span>
+      </nav>
+    </div>
+
+    <div class="p-6 space-y-5">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Clientes</h2>
+          <p class="text-sm text-slate-500">42 clientes cadastradas · 9 com pedido em aberto</p>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <div class="relative">
+            <input value="" placeholder="Buscar por nome, telefone ou bairro…" class="w-80 pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/></svg>
+          </div>
+          <select class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700"><option>Ordenar: Nome (A–Z)</option></select>
+          <button class="relative inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold shadow-sm">+ Nova Cliente <span class="pin absolute -top-2 -right-2">2</span></button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4">
+        <!-- card 1 -->
+        <div class="relative bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
+          <span class="pin absolute -top-2 -left-2">3</span>
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-rose-100 text-rose-700 font-bold flex items-center justify-center">MS</div>
+              <div>
+                <p class="font-bold text-slate-900">Mariana Silva</p>
+                <p class="text-xs text-slate-500">(11) 99999-8888</p>
+              </div>
+            </div>
+            <div class="flex gap-1 text-slate-400"><span class="p-1.5">✎</span><span class="p-1.5 opacity-30" title="Tem pedidos: não pode ser excluída">🗑</span></div>
+          </div>
+          <div class="flex items-start gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-2.5">
+            <span>📍</span><span class="flex-1">Rua das Acácias, 120, ap. 32, Jd. Primavera, São Paulo</span>
+            <button class="text-indigo-600 font-semibold relative">Copiar <span class="pin absolute -top-3 -right-4 scale-75">4</span></button>
+          </div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">5 pedidos</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 font-bold">1 em aberto</span>
+            
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 relative">
+            <span class="pin absolute -top-3 left-1/2">5</span>
+            <button class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Ver pedidos</button>
+            <div class="flex gap-2">
+              <button class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">+ Pedido</button>
+              <button class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold"><span class="text-emerald-400">●</span> WhatsApp</button>
+            </div>
+          </div>
+        </div>
+        <!-- card 2 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-sky-100 text-sky-700 font-bold flex items-center justify-center">JP</div>
+              <div><p class="font-bold text-slate-900">João Pedro</p><p class="text-xs text-slate-500">(11) 98888-7777</p></div>
+            </div>
+            <div class="flex gap-1 text-slate-400"><span class="p-1.5">✎</span><span class="p-1.5 opacity-30" title="Tem pedidos: não pode ser excluída">🗑</span></div>
+          </div>
+          <div class="text-xs text-slate-400 italic border border-dashed border-slate-200 rounded-xl p-2.5">Sem endereço cadastrado</div>
+          <div class="flex items-center gap-2 text-[11px]">
+            <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">2 pedidos</span>
+            
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Ver pedidos</button>
+            <div class="flex gap-2">
+              <button class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">+ Pedido</button>
+              <button class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold"><span class="text-emerald-400">●</span> WhatsApp</button>
+            </div>
+          </div>
+        </div>
+        <!-- card 3 -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-teal-100 text-teal-700 font-bold flex items-center justify-center">AC</div>
+              <div><p class="font-bold text-slate-900">Ana Clara</p><p class="text-xs text-rose-500 font-semibold">Sem WhatsApp</p></div>
+            </div>
+            <div class="flex gap-1 text-slate-400"><span class="p-1.5">✎</span><span class="p-1.5">🗑</span></div>
+          </div>
+          <div class="flex items-start gap-2 text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-xl p-2.5"><span>📍</span><span class="flex-1">Retira no ateliê</span><button class="text-indigo-600 font-semibold">Copiar</button></div>
+          <div class="flex items-center gap-2 text-[11px]"><span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-500 font-bold">Sem pedidos</span></div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-400 text-xs font-semibold" disabled>Ver pedidos</button>
+            <div class="flex gap-2">
+              <button class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">+ Pedido</button>
+              <button class="px-3 py-1.5 rounded-xl bg-slate-200 text-slate-400 text-xs font-semibold" title="Cadastre o WhatsApp para enviar mensagens">WhatsApp</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TELAS 2 e 3 ===================== -->
+  <div class="grid grid-cols-2 gap-8 mt-8 items-start">
+    <div>
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 2: Nova cliente / editar cliente</p>
+      <div class="bg-slate-900/50 rounded-2xl p-8">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">Nova Cliente</h3><span class="text-slate-400">✕</span>
+          </div>
+          <div class="space-y-3.5 mt-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-700 mb-1">Nome *</label><input value="Mariana Silva" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" /></div>
+              <div class="relative"><label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp</label><input value="(11) 99999-8888" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" /><span class="pin absolute -top-1 right-0">6</span>
+                <p class="text-[11px] text-slate-400 mt-1">Com DDD. Usado nos botões de WhatsApp.</p></div>
+            </div>
+            <div class="relative">
+              <span class="pin absolute -top-1 right-0">7</span>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Endereço (opcional)</label>
+              <textarea rows="2" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">Rua das Acácias, 120, ap. 32, Jd. Primavera, São Paulo</textarea>
+              <p class="text-[11px] text-slate-400 mt-1">Rua, número, complemento, bairro e cidade. Ou “Retira no ateliê”.</p>
+            </div>
+            <div class="flex items-start gap-2 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl p-2.5 relative">
+              <span class="pin absolute -top-2 -right-2">8</span>
+              ⚠️ <span>O telefone (11) 99999-8888 já está cadastrado para <b>Mari Silva</b>. Confira se não é a mesma pessoa. Dá para salvar assim mesmo.</span>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <button class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+              <button class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Salvar Cliente</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 3: Campo “Cliente” no pedido (busca no cadastro)</p>
+      <div class="bg-slate-900/50 rounded-2xl p-8">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-6">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+            <h3 class="text-lg font-bold text-slate-900">Novo Pedido / Orçamento</h3><span class="text-slate-400">✕</span>
+          </div>
+          <div class="mt-4 relative">
+            <span class="pin absolute -top-1 right-0">9</span>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Cliente *</label>
+            <input value="mar" class="w-full px-3.5 py-2.5 bg-white border-2 border-indigo-500 rounded-xl text-sm" />
+            <div class="mt-1 bg-white border border-slate-200 rounded-xl shadow-lg overflow-hidden text-sm">
+              <div class="px-3 py-2 bg-indigo-50 flex items-center justify-between"><span><b>Mar</b>iana Silva</span><span class="text-xs text-slate-500">(11) 99999-8888 · 5 pedidos</span></div>
+              <div class="px-3 py-2 flex items-center justify-between"><span><b>Mar</b>cos Andrade</span><span class="text-xs text-slate-500">(11) 97777-1234 · 1 pedido</span></div>
+              <div class="px-3 py-2 flex items-center justify-between"><span>Ana <b>Mar</b>ia Costa</span><span class="text-xs text-rose-500">sem WhatsApp</span></div>
+              <div class="px-3 py-2 border-t border-slate-100 text-indigo-700 font-semibold relative">+ Cadastrar “mar” como nova cliente<span class="pin absolute top-1.5 right-2">10</span></div>
+            </div>
+          </div>
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mt-6 mb-2">Depois de escolher a cliente:</p>
+          <div class="relative flex items-start justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <span class="pin absolute -top-2 -right-2">11</span>
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 rounded-full bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center">MS</div>
+              <div class="text-sm">
+                <p class="font-bold text-slate-900">Mariana Silva</p>
+                <p class="text-xs text-slate-500">(11) 99999-8888</p>
+                <p class="text-xs text-slate-500">📍 Rua das Acácias, 120, ap. 32, Jd. Primavera</p>
+              </div>
+            </div>
+            <div class="flex gap-2 text-xs font-semibold"><button class="text-indigo-600">Editar</button><button class="text-slate-500">Trocar</button></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-4">(O resto do formulário do pedido continua igual.)</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== NOTAS ===================== -->
+  <div class="bg-white rounded-2xl border border-slate-300 p-6 mt-8 grid grid-cols-2 gap-x-10 gap-y-2.5 text-sm text-slate-700">
+    <p><span class="pin">1</span> Aba nova entre Pedidos e Caixa. Os botões “+ Pedido” e “Ver pedidos” ligam as duas abas.</p>
+    <p><span class="pin">2</span> A cliente também pode ser cadastrada direto no pedido (nota 10).</p>
+    <p><span class="pin">3</span> Card: iniciais com cor fixa por nome, telefone formatado e resumo dos pedidos.</p>
+    <p><span class="pin">4</span> “Copiar” põe o endereço na área de transferência, para colar no app de entrega ou no Uber Flash.</p>
+    <p><span class="pin">5</span> “Ver pedidos” abre a Fila filtrada por esta cliente, pelo cadastro e não pelo nome digitado. Fica desativado quando ela não tem pedidos. A lixeira só funciona para cliente sem pedidos. “WhatsApp” abre a conversa sem texto pronto.</p>
+    <p><span class="pin">6</span> Grava só os dígitos e mostra formatado. Aceita 10 ou 11 dígitos (com DDD), ou 12 e 13 com o 55.</p>
+    <p><span class="pin">7</span> Endereço em um campo de texto livre. Não usa busca de CEP, porque o app funciona sem internet.</p>
+    <p><span class="pin">8</span> Telefone repetido gera um aviso, mas o cadastro não é bloqueado (mãe e filha podem dividir o mesmo número). Não há link para sair da tela, para nada digitado se perder.</p>
+    <p><span class="pin">9</span> Busca sem diferenciar maiúsculas nem acentos, por nome ou telefone. No telefone, a máscara é ignorada: “99999” encontra “(11) 99999-8888”.</p>
+    <p><span class="pin">10</span> Abre, no próprio pedido, os campos WhatsApp e Endereço. A cliente e o pedido são salvos juntos.</p>
+    <p><span class="pin">11</span> Mesmo bloco da Prévia 3. “Editar” abre o cadastro por cima do pedido, como o “Gerenciar” das categorias. Mudar o telefone corrige o WhatsApp de todos os pedidos dela.</p>
+  </div>
+</body>
+</html>
