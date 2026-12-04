@@ -5,7 +5,9 @@ O app segue **DDD** (Domain-Driven Design) com **arquitetura hexagonal** (Portas
 ```
 src/
 ├── features/
-│   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, etiquetas, modo seleção, textos de venda)
+│   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, etiquetas, filtro de preço, modo seleção, textos de venda)
+│   ├── selections/  Seleções de produtos em PDF (L12): HTML do PDF, links do WhatsApp do ateliê, gaveta, Reusar e rascunho de orçamento
+│   ├── atelier/     Dados do ateliê (WhatsApp que recebe as respostas, validade das seleções e orçamentos)
 │   ├── orders/      Fila de Pedidos & Prazos: agregado Order com seus itens (OrderItem), valor recebido, prazos e cobrança
 │   ├── customers/   Clientes (nome, WhatsApp, endereço); não depende de orders: os contadores de pedidos vêm pela porta CustomerOrdersReader
 │   ├── cashflow/    Fluxo de Caixa (lançamentos, categorias, balanço, reserva de 10%)
@@ -46,7 +48,10 @@ CatalogView ──► window.nessadaia.catalog.save() ──► ipc "catalog:sav
 - O **domínio** é puro TypeScript: valida regras (nome obrigatório, quantidade ≥ 1, valor > 0...) e calcula prazos, valores pendentes, balanço e preço sugerido.
 - Erros de regra de negócio (`DomainError`) chegam à UI como mensagens amigáveis em toast.
 - As **etiquetas** dos produtos ficam na feature `catalog`, porque não vivem sem o produto (o agregado raiz). Não há cadastro de etiquetas: a tabela `product_tags` guarda as do produto, únicas pela chave sem acento e sem maiúscula (`tagKey`), e excluir o produto as leva junto. Os textos de venda e o card promocional recebem tipos **sem** etiquetas (`ProductForMessage`, `ProductCardData`), para elas nunca chegarem à cliente.
-- O **modo seleção** do catálogo (botão "Selecionar") é compartilhado: cada feature acrescenta o próprio botão à barra de baixo (hoje, "Etiquetar").
+- O **modo seleção** do catálogo (botão "Selecionar") é compartilhado: cada feature acrescenta o próprio botão à barra de baixo ("Etiquetar" e "Gerar PDF"). A ordem em que os produtos são marcados (um `Set`, que guarda a ordem de inserção) é a numeração do PDF.
+- As **seleções em PDF** são a feature `selections`, que usa as portas de entrada de `catalog`, `customers` e `atelier` (nunca a infraestrutura nem a UI delas). O domínio é puro: `Selection` (código L, itens com a cópia do nome e do preço enviados, validade, `priceFor`), `SelectionLinks` (as mensagens), `SelectionDocument` (o HTML do PDF, que só recebe nome, preço, descrição, foto, categoria e número, nunca as anotações internas nem dados da cliente além do primeiro nome) e `SelectionFileName`. O PDF é feito no processo principal (`ElectronPdfRenderer`): o HTML vai para um arquivo temporário e é impresso (`printToPDF`, 108 × 192 mm) numa janela oculta, com sandbox e uma CSP que só aceita imagens `data:`. As fotos `http(s)` são baixadas pelo `ImageDownloader` (tempo limite de 3,5 s, até 5 MB, só `image/*`, nunca de endereço local ou de rede privada, nem depois de um redirecionamento) e reduzidas para 600 px em JPEG; se falharem, entra um marcador neutro com a categoria.
+- Os botões do PDF apontam para o WhatsApp **do ateliê** e quem os abre é o celular da cliente: o app nunca abre esses links, e a lista de links permitidos não muda. A Catálogo, a gaveta e o formulário de pedido se falam por callbacks em `renderer/main.ts` ("Gerar PDF", "Ajustar seleção", "Reusar", "Abrir orçamento"); nenhuma feature importa a UI de outra.
+- Os **Dados do ateliê** (`atelier`) são um núcleo pequeno, guardado em `app_settings`, que não conhece as outras features. A #6 acrescenta a ele Pix, sinal e assinatura.
 - A feature **backup** orquestra as demais e usa um *tradutor anticorrupção* (`BackupTranslator`) para ler/escrever o JSON no mesmo formato do protótipo web.
 
 Essas regras são verificadas automaticamente em `tests/unit/architecture.test.ts`.
@@ -93,4 +98,4 @@ O repositório é público para que o app leia as releases sem embutir um token 
 | Integração | `src/**/application/*.test.ts` | Casos de uso com repositório em memória **e** SQLite |
 | Arquitetura | `tests/unit/architecture.test.ts` | Dependências entre camadas e features |
 | Migrações | `src/shared/infrastructure/sqlite/Migrator.test.ts` | Banco novo, atualização da 1.0.0, falha com rollback, banco mais novo, cópias, corrupção |
-| Ponta a ponta | `tests/e2e/app.spec.ts` | App Electron real via Playwright, incluindo a migração da 1.0.0 e o aviso de atualização |
+| Ponta a ponta | `tests/e2e/*.spec.ts` | App Electron real via Playwright, incluindo a migração da 1.0.0, o aviso de atualização, as etiquetas e as seleções em PDF (o PDF gravado é lido: páginas, tamanho, links) |

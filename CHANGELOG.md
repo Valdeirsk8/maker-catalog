@@ -4,6 +4,19 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+### Adicionado
+- **Seleção de produtos em PDF** ([#7](https://github.com/Valdeirsk8/maker-catalog/issues/7)): para a cliente que "não sabe o que quer", marque alguns produtos e gere **um PDF no formato da tela do celular**, com capa em mosaico, uma página por produto com número grande e o botão **Quero este no WhatsApp**, e uma página final com **Escolher vários itens** e **Falar com o ateliê**. A cliente toca no botão e o WhatsApp do ateliê abre com a mensagem pronta ("Oi! Gostei do item 5 da lista L12 - Ideias de Natal: ... Quantidade: "). Com 9 itens ou mais, o PDF põe 2 produtos por página. Até 30 produtos por PDF.
+- No modo seleção, a ordem em que os produtos são marcados é a numeração do PDF; a barra mostra a faixa de preço e **Gerar PDF (N)**. O título é sugerido pelo filtro ("Ideias de Natal" com a etiqueta Natal filtrada), e o PDF é gravado sem perguntar nada em `Documentos\nessadaia Maker 3D\Seleções`, com um nome legível (`Ideias de Natal - Camila - L12.pdf`).
+- Tela **Seleção L12 pronta**: **Abrir conversa** (WhatsApp da cliente com a legenda pronta), **Mostrar na pasta** (para anexar o PDF), **Abrir PDF** e **Ajustar seleção** (volta ao catálogo e refaz a mesma L12).
+- Gaveta **Seleções** no catálogo: fixadas e recentes, busca por título, cliente ou código, avisos de "vencida" e de itens que saíram do catálogo, **Reusar** (a mesma lista com nome, foto e preço atuais, para a próxima cliente), **Criar orçamento** (marque os itens que a cliente escolheu e o pedido abre em *Orçamento*, com o preço da lista enquanto ela vale), **Fixar** e **Excluir**.
+- Filtro de preço **Até R$ 20 · Até R$ 50 · Qualquer** no catálogo.
+- **Configurações → Dados do ateliê**: o WhatsApp do ateliê (que recebe as respostas do PDF) e a validade das seleções e orçamentos (padrão 7 dias).
+
+### Alterado
+- O formulário de pedido aceita itens com preço combinado por unidade (o da lista): mudar a quantidade recalcula o subtotal até você editá-lo à mão.
+- Migração 9 do banco: cria as tabelas das seleções. Os dados existentes não mudam, e a cópia de segurança é feita antes, como sempre.
+- O backup (`.json`) passa para o formato versão 8, com as seleções (mesmo código L, itens na ordem e o contador) e os Dados do ateliê. Um backup antigo entra sem seleções e mantém os Dados do ateliê atuais; **Limpar Exemplos** apaga as seleções e mantém os Dados do ateliê.
+
 ## [1.7.0] - 2026-12-04
 
 ### Adicionado

@@ -17,13 +17,14 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 ```
 
 ### Recursos do Topo:
-* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias de Produtos**, **Etiquetas de Produtos**, **Categorias Financeiras** e **Sobre o app**.
-* **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos, clientes e lançamentos financeiros.
+* **Configurações (⚙):** Abre um menu com **Exportar Backup**, **Importar Backup**, **Modo Vitrine**, **Categorias de Produtos**, **Etiquetas de Produtos**, **Categorias Financeiras**, **Dados do ateliê** e **Sobre o app**.
+* **Exportar Backup** (em Configurações): Baixa um arquivo `.json` com todos os seus produtos, fotos, pedidos, clientes, lançamentos financeiros, seleções em PDF e os Dados do ateliê (os arquivos PDF em si ficam na pasta Documentos).
   * **Como usar:** Clique uma vez por semana (ou após cadastrar muitos itens) e salve o arquivo no seu Google Drive, computador ou mande para você mesma no WhatsApp.
   * **Por que importa:** Como o sistema roda direto no navegador sem depender de servidores pagos, o backup garante que você nunca perca seus dados se limpar o histórico do navegador ou trocar de celular/PC.
 * **Importar Backup** (em Configurações): Restaura um arquivo `.json` salvo anteriormente.
   * **Como usar:** Clique no botão, selecione o arquivo de backup e tudo volta exatamente como estava.
   * **Por que importa:** Permite transferir seus dados do computador para o celular (ou vice-versa) em segundos.
+* **Dados do ateliê** (em Configurações): o **WhatsApp do ateliê**, que recebe as respostas das clientes pelos botões do PDF, e a **validade das seleções e orçamentos** (padrão 7 dias). Informe o número com DDD.
 * **Sobre o app** (em Configurações): Mostra a versão instalada e se há atualização. O app se atualiza sozinho: quando uma versão nova estiver pronta, aparece um aviso no canto da tela.
 * **Corretor ortográfico:** Palavras escritas errado ficam sublinhadas em vermelho nos campos de texto. Clique com o botão direito na palavra para escolher a correção ou adicioná-la ao dicionário. O mesmo menu tem Recortar, Copiar e Colar.
 * **Limpar Exemplos:** Apaga os itens fictícios iniciais. Só aparece enquanto os exemplos existem.
@@ -39,7 +40,8 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 +---------------------------------------------------------------------------------------------------+
 | Catálogo de Peças & Kits        [+ Novo Produto / Kit]  [Copiar Lista Completa]  [Selecionar]     |
 +---------------------------------------------------------------------------------------------------+
-| [Buscar peça, kit ou descrição...]                 [Todas] [Chaveiros] [Kits] [Decoração] [...]   |
+| [Buscar peça, kit ou descrição...]   Preço: [Até R$ 20] [Até R$ 50] [Qualquer]       [Seleções]  |
+| [Todas] [Chaveiros] [Kits] [Decoração] [...]                                                      |
 | Etiquetas: [Natal · 6] [Lembrancinha · 9] [Mais (4) ▾] [Sem etiqueta · 2]   3 produtos · Limpar  |
 +---------------------------------------------------------------------------------------------------+
 |  +---------------------------+   +---------------------------+   +---------------------------+    |
@@ -91,10 +93,24 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
    * **Como usar:** Clique em **Selecionar**: os cards ficam menores e um clique marca ou desmarca o produto (ou use **Selecionar todos os visíveis**, que respeita os filtros). Na barra de baixo, **Etiquetar (N)** mostra as etiquetas dos selecionados: ✓ em todos, – em alguns. Clique para pôr em todos ou tirar de todos (num "alguns", o terceiro clique volta a deixar como estava) e use o campo para acrescentar uma etiqueta nova. Depois, **Aplicar aos N**.
    * Um produto que ficaria com mais de 8 etiquetas não é alterado; o painel avisa antes.
    * **Por que importa:** Etiquetar o catálogo inteiro leva poucos minutos.
-7. **Etiquetas de Produtos** (**Configurações → Etiquetas de Produtos**):
+7. **Filtro de preço** (**Até R$ 20 · Até R$ 50 · Qualquer**, ao lado da busca):
+   * **Como usar:** Clique para ver só os produtos até aquele preço; soma com a busca, a categoria e as etiquetas. **Qualquer** volta a mostrar todos.
+   * **Por que importa:** "Tem lembrancinha até R$ 20?" vira um clique.
+8. **Seleção em PDF para a cliente que "não sabe o que quer"** (botão **Selecionar** → **Gerar PDF**):
+   * **Como usar:** Clique em **Selecionar** e marque os produtos que quer mostrar (pode filtrar e usar **Selecionar todos os visíveis**). **A ordem em que você marca é a numeração do PDF.** Clique em **Gerar PDF (N)**. Confira o **Título** (o app sugere, por exemplo, *Ideias de Natal* quando a etiqueta Natal está filtrada), o **Para** (escolha a cliente do cadastro ou digite qualquer nome; só o primeiro nome vai no PDF), **Preços válidos até** e, se quiser, **Peça até**. Na primeira vez, o app pede o WhatsApp do ateliê, que é para onde vão as respostas. Clique em **Gerar PDF**.
+   * **O PDF** tem o formato da tela do celular: uma capa com as fotos, uma página por produto (com 9 ou mais, duas por página) com o número grande e o botão **Quero este no WhatsApp**, e uma página final com **Escolher vários itens** e **Falar com o ateliê**. Ao tocar, a cliente cai na sua conversa com a mensagem pronta, por exemplo: *"Oi! Gostei do item 5 da lista L12 - Ideias de Natal: Chaveiro Rena - R$ 14,00. Quantidade: "*. Se preferir, ela responde só com o número, até por áudio. Anotações internas, telefone e endereço da cliente **nunca** entram no PDF. Até 30 produtos por PDF.
+   * **Enviar em dois passos:** na tela **Seleção L12 pronta**, clique em **Abrir conversa** (abre o WhatsApp da cliente com a mensagem; sem cliente cadastrada, você escolhe a conversa) e depois em **Mostrar na pasta**, e anexe o PDF na conversa (📎 → Documento). Os PDFs ficam em `Documentos\nessadaia Maker 3D\Seleções`, com nomes como *Ideias de Natal - Camila - L12.pdf*. **Abrir PDF** mostra como ficou.
+   * **Ajustar seleção:** volta ao catálogo com os itens marcados e o aviso *Ajustando L12*. Marque ou desmarque o que quiser e clique em **Gerar PDF** de novo: a mesma L12 é refeita (se o nome mudar, o arquivo antigo é trocado pelo novo). **Sair do modo** ou **Limpar** desistem do ajuste.
+   * **Por que importa:** Em vez de 6 a 10 fotos soltas na conversa, a cliente recebe **1 PDF + 1 mensagem**, e a resposta já vem com o número do item.
+9. **Gaveta Seleções** (botão **Seleções**, ao lado do filtro de preço):
+   * **Como usar:** Mostra as seleções enviadas, as **fixadas** primeiro e depois as mais recentes. Busque por título, nome da cliente ou código (*L12*). Cada uma mostra as fotos, para quem foi, a data, a validade e os avisos **vencida** e *N itens não existem mais no catálogo*.
+   * **Reusar:** a 2ª cliente pediu "algo para o Natal"? Clique em **Reusar**, troque o **Para** e gere: sai uma lista nova (L13) com os mesmos itens, na mesma ordem, com nome, foto e preço **atuais**. Itens que saíram do catálogo ficam de fora, com aviso.
+   * **Criar orçamento:** a cliente respondeu "o 2 e o 5"? Clique em **Criar orçamento**, marque 2 e 5 e clique em **Abrir orçamento**. O app vai para a Fila de Pedidos e abre um pedido novo em **Orçamento**, prazo **A Definir**, com a cliente e os itens já preenchidos. Enquanto a lista estiver válida, vale o **preço da lista** (com a dica *Preço da lista L12: R$ 14,00 cada*), e mudar a quantidade recalcula o subtotal. Sem cliente cadastrada, a busca de cliente já vem com o nome, para escolher ou cadastrar. Nada é salvo até você clicar em **Salvar**.
+   * **📌 Fixar** deixa no topo as listas que você usa sempre (ex.: *Ideias de Natal*). **🗑 Excluir** tira a seleção da gaveta (pede confirmação; o PDF continua na pasta).
+10. **Etiquetas de Produtos** (**Configurações → Etiquetas de Produtos**):
    * **Como usar:** Lista as etiquetas em uso com quantos produtos têm cada uma. **Renomear** troca em todos os produtos (também serve para corrigir acento ou maiúscula). Renomear para um nome que já existe **junta** as duas: quem tinha as duas fica com uma só. **Tirar de todos** apaga a etiqueta dos produtos (eles continuam no catálogo).
    * Não existe "criar" nem "excluir": a etiqueta nasce no produto e some sozinha quando nenhum produto a usa.
-8. **Categorias de Produtos** (link **Gerenciar** no cadastro de produto, ou **Configurações → Categorias de Produtos**):
+11. **Categorias de Produtos** (link **Gerenciar** no cadastro de produto, ou **Configurações → Categorias de Produtos**):
    * **Como usar:** Digite o nome e clique em **Adicionar**. A categoria nova já aparece no cadastro de produto, ganha um botão de filtro no catálogo e entra na **Lista Completa** do WhatsApp. Pelo lápis você renomeia (os produtos passam a usar o novo nome) e pela lixeira você exclui. Só dá para excluir uma categoria sem produtos: antes, mude a categoria deles.
    * **Categorias padrão:** *Chaveiros*, *Kits*, *Decoração* e *Utilidades* vêm com o app, aparecem com o selo **Padrão** e não podem ser alteradas nem excluídas.
    * **Por que importa:** O catálogo cresce junto com o ateliê (brinquedos, luminárias, porta-retratos...) e a cliente encontra tudo pelo filtro certo.
@@ -255,7 +271,7 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 ## 💡 Rotina Sugerida (Passo a Passo no Dia a Dia)
 
 1. **Criou uma peça ou kit novo?** Calcule na **Calculadora Rápida** e clique em **Salvar direto no Catálogo** com uma boa foto.
-2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC).
+2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC). Ela não sabe o que quer ("o que tem para o Natal?")? Use **Selecionar → Gerar PDF** (ou **Seleções → Reusar**) e mande 1 PDF em vez de várias fotos; quando ela responder com os números, **Seleções → Criar orçamento**.
 3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), incluindo os itens (do catálogo ou com descrição livre), o sinal recebido e a data de entrega. Pediu mais uma peça depois? Use **+ Item** no cartão do pedido.
 4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
 5. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.
