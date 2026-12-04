@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.6.0] - 2026-12-03
+
 ### Adicionado
 - **Cadastro de clientes** ([#3](https://github.com/Valdeirsk8/maker-catalog/issues/3)): nova aba **Clientes**, com nome, WhatsApp e endereço (opcional). Busque por nome, telefone ou endereço e ordene por nome ou pelo pedido mais recente. Cada card mostra o telefone formatado, o endereço com o botão **Copiar** e quantos pedidos a cliente tem. Os botões **WhatsApp**, **+ Pedido** e **Ver pedidos** levam direto à conversa, a um pedido novo e à Fila filtrada por ela.
 - No pedido, o campo **Cliente** busca no cadastro por nome ou telefone. Uma cliente nova pode ser cadastrada ali mesmo, com WhatsApp e endereço. Com a cliente escolhida, **Editar** abre o cadastro dela por cima do pedido.
