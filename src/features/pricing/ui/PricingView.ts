@@ -11,11 +11,16 @@ const num = (id: string): number => parseFloat(inputValue(id)) || 0;
 export class PricingView {
   private sequence = 0;
 
-  constructor(private readonly onSendToCatalog: (draft: CatalogDraftDTO) => void) {}
+  constructor(
+    private readonly onSendToCatalog: (draft: CatalogDraftDTO) => void,
+    /** "Gerar Orçamento": pedido novo com o preço sugerido; peso e tempo só nas observações. */
+    private readonly onCreateQuote: (draft: CatalogDraftDTO) => void = () => undefined
+  ) {}
 
   init(): void {
     document.querySelectorAll('[data-calc]').forEach((input) => input.addEventListener('input', () => void this.calculate()));
     byId('calc-send-to-catalog').addEventListener('click', () => void this.sendToCatalog());
+    byId('calc-create-quote').addEventListener('click', () => void this.createQuote());
   }
 
   private input(): PricingInput {
@@ -44,5 +49,10 @@ export class PricingView {
   private async sendToCatalog(): Promise<void> {
     const draft = await attempt(() => api.pricing.catalogDraft(this.input()));
     if (draft) this.onSendToCatalog(draft);
+  }
+
+  private async createQuote(): Promise<void> {
+    const draft = await attempt(() => api.pricing.catalogDraft(this.input()));
+    if (draft) this.onCreateQuote(draft);
   }
 }
