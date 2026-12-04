@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Prévia — Etiquetas nos produtos</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: Inter, 'Segoe UI', sans-serif; }
+  .pin { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:#e11d48; color:#fff; font-size:11px; font-weight:800; box-shadow:0 0 0 3px #fff; z-index:5; }
+  .ph1 { background: linear-gradient(135deg,#fecaca,#f87171); }
+  .ph2 { background: linear-gradient(135deg,#bbf7d0,#22c55e); }
+  .ph3 { background: linear-gradient(135deg,#fde68a,#f59e0b); }
+  .ph4 { background: linear-gradient(135deg,#c7d2fe,#6366f1); }
+  .nw span, .nw p { white-space: nowrap; }
+  .tag { display:inline-flex; align-items:center; gap:3px; padding:1px 7px; border-radius:9999px; background:#f1f5f9; color:#475569; border:1px solid #e2e8f0; font-size:10px; font-weight:600; }
+</style>
+</head>
+<body class="bg-slate-200 p-8 w-[1500px]">
+  <h1 class="text-2xl font-extrabold text-slate-900">Prévia: Etiquetas nos produtos (organizar e filtrar sem trabalho extra)</h1>
+  <p class="text-sm text-slate-600 mb-6"><b>Categoria</b> diz <b>o que é</b> (uma só, colorida). <b>Etiquetas</b> dizem <b>para quem ou quando</b> (até 8, cinza). Uma etiqueta nasce quando é digitada e some sozinha quando nenhum produto a usa. Os números vermelhos remetem às notas no rodapé. Dados fictícios.</p>
+
+  <div class="grid grid-cols-12 gap-8 items-start">
+
+    <!-- ============ TELA 1: FORMULÁRIO DO PRODUTO ============ -->
+    <div class="col-span-5">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 1: Etiquetas no cadastro do produto</p>
+      <div class="bg-slate-900/50 rounded-2xl p-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-5 space-y-3">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-100"><h3 class="text-lg font-bold text-slate-900">Editar produto</h3><span class="text-slate-400">✕</span></div>
+          <div><label class="text-xs font-semibold text-slate-700">Nome</label><div class="mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm">Chaveiro Rena Personalizado</div></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs font-semibold text-slate-700">Categoria *</label><div class="mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm flex justify-between"><span><span class="inline-block w-2 h-2 rounded-full bg-indigo-500 mr-1.5"></span>Chaveiros</span><span class="text-slate-400">▾</span></div></div>
+            <div><label class="text-xs font-semibold text-slate-700">Preço</label><div class="mt-1 border border-slate-200 rounded-xl px-3 py-2 text-sm">R$ 14,00</div></div>
+          </div>
+          <div class="relative">
+            <span class="pin absolute -top-2 -right-2">1</span>
+            <label class="text-xs font-semibold text-slate-700">Etiquetas <span class="font-normal text-slate-400">para quem ou quando · opcional · até 8</span></label>
+            <div class="mt-1 border-2 border-indigo-400 rounded-xl px-2 py-1.5 flex flex-wrap items-center gap-1.5 text-sm">
+              <span class="tag text-[11px]">🏷 Natal <span class="text-slate-400">×</span></span>
+              <span class="tag text-[11px]">🏷 Lembrancinha <span class="text-slate-400">×</span></span>
+              <span class="text-slate-800">ani<span class="animate-pulse">|</span></span>
+            </div>
+            <div class="relative mt-1 border border-slate-200 rounded-xl shadow-lg bg-white text-xs">
+              <span class="pin absolute -top-2 -left-2">2</span>
+              <div class="px-3 py-2 bg-indigo-50 flex justify-between"><span>🏷 <b>Ani</b>versário</span><span class="text-slate-400">5 produtos</span></div>
+              <div class="px-3 py-2 flex justify-between"><span>🏷 <b>Ani</b>mais da fazenda</span><span class="text-slate-400">2 produtos</span></div>
+              <div class="px-3 py-2 border-t border-slate-100 text-indigo-700 font-semibold">+ Criar etiqueta “ani”</div>
+            </div>
+          </div>
+          <div class="relative">
+            <span class="pin absolute -top-2 -right-2">3</span>
+            <p class="text-[11px] text-slate-500 mb-1">Sugestões (um clique aplica):</p>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-semibold">
+              <span class="px-2 py-0.5 rounded-full border border-dashed border-slate-300 text-slate-600">+ Aniversário</span>
+              <span class="px-2 py-0.5 rounded-full border border-dashed border-slate-300 text-slate-600">+ Dia das Mães</span>
+              <span class="px-2 py-0.5 rounded-full border border-dashed border-slate-300 text-slate-600">+ Infantil</span>
+              <span class="px-2 py-0.5 rounded-full border border-dashed border-slate-300 text-slate-600">+ Brinde corporativo</span>
+              <span class="px-2 py-0.5 rounded-full border border-dashed border-slate-300 text-slate-600">+ Halloween</span>
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <button class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Cancelar</button>
+            <button class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold">Salvar</button>
+          </div>
+          <p class="text-[11px] text-slate-400">Clicou em Salvar com “ani” ainda digitado? Vira a etiqueta “ani” (não se perde). Enter e vírgula aplicam; “#Natal” vira “Natal”.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TELA 2: CATÁLOGO COM FILTRO ============ -->
+    <div class="col-span-7">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 2: Filtro por etiquetas no catálogo</p>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
+        <div class="p-4 pb-2 flex items-center gap-3">
+          <div class="relative flex-1 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700">🔎 natal <span class="pin absolute -top-2 -right-2">6</span></div>
+          <div class="flex items-center gap-1.5 text-xs font-semibold"><span class="text-slate-500">Preço:</span><span class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600">Até R$ 20</span><span class="px-2.5 py-1.5 rounded-lg bg-slate-900 text-white">Até R$ 50</span><span class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600">Qualquer</span></div>
+        </div>
+        <div class="px-4 flex items-center gap-2 text-xs">
+          <span class="px-3 py-1.5 rounded-xl bg-slate-900 text-white font-semibold">Todas</span>
+          <span class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-semibold">Chaveiros</span>
+          <span class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-semibold">Decoração</span>
+          <span class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-semibold">Kits</span>
+          <span class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 font-semibold">Utilidades</span>
+        </div>
+        <div class="nw relative px-4 pt-2 pb-3 flex items-center gap-1.5 text-[11px] font-semibold border-b border-slate-100">
+          <span class="pin absolute -top-1 left-1">4</span>
+          <span class="text-slate-500 ml-4 mr-1">Etiquetas:</span>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-300">✓ Lembrancinha · 9</span>
+          <span class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-300">✓ Natal · 6</span>
+          <span class="px-2.5 py-1 rounded-full border border-slate-200 text-slate-600">Aniversário · 5</span>
+          <span class="px-2.5 py-1 rounded-full border border-slate-200 text-slate-600">Infantil · 4</span>
+          <span class="relative px-2.5 py-1 rounded-full border border-slate-200 text-slate-600">Mais (6) ▾<span class="pin absolute -top-3 -right-3">5</span></span>
+          <span class="px-2.5 py-1 rounded-full border border-dashed border-slate-300 text-slate-500">Sem etiqueta · 2</span>
+          <span class="ml-auto text-slate-500">3 produtos ·</span><span class="text-indigo-700 underline">Limpar filtros</span>
+        </div>
+                <div class="p-4 pt-3 grid grid-cols-3 gap-3">
+          <div class="relative rounded-xl border border-slate-200 overflow-hidden">
+            <span class="pin absolute top-1 right-1">7</span>
+            <div class="ph1 h-24 relative"><span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">Chaveiros</span></div>
+            <div class="p-2.5 space-y-1"><p class="text-xs font-bold text-slate-900">Chaveiro Rena Personalizado</p><p class="text-sm font-extrabold text-indigo-700">R$ 14,00</p>
+              <p class="text-[10px] text-slate-500 leading-tight">Rena com o nome em relevo e argola reforçada.</p>
+              <div class="flex flex-wrap gap-1"><span class="tag">Lembrancinha</span><span class="tag">Natal</span><span class="tag">Infantil</span><span class="tag" title="Aniversário">+1</span></div></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="ph2 h-24 relative"><span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-100">Decoração</span></div>
+            <div class="p-2.5 space-y-1"><p class="text-xs font-bold text-slate-900">Enfeite Estrela com Nome</p><p class="text-sm font-extrabold text-indigo-700">R$ 15,00</p>
+              <p class="text-[10px] text-slate-500 leading-tight">Estrela para árvore com o nome da família.</p>
+              <div class="flex flex-wrap gap-1"><span class="tag">Lembrancinha</span><span class="tag">Natal</span></div></div>
+          </div>
+          <div class="rounded-xl border border-slate-200 overflow-hidden">
+            <div class="ph3 h-24 relative"><span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-100">Decoração</span></div>
+            <div class="p-2.5 space-y-1"><p class="text-xs font-bold text-slate-900">Papai Noel Porta-Doces</p><p class="text-sm font-extrabold text-indigo-700">R$ 28,00</p>
+              <p class="text-[10px] text-slate-500 leading-tight">Papai Noel com espaço para bombons.</p>
+              <div class="flex flex-wrap gap-1"><span class="tag">Lembrancinha</span><span class="tag">Natal</span><span class="tag">Infantil</span></div></div>
+          </div>
+        </div>
+        <div class="mx-4 mb-4 rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 flex items-center gap-3">
+          <span class="text-lg">🔍</span><span>Se nenhum produto combinar: “Nenhum produto combina com esses filtros” + <b class="text-indigo-700 underline">Limpar filtros</b> (em vez de “cadastre um produto”).</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TELA 3: ETIQUETAR EM LOTE ============ -->
+    <div class="col-span-6">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 3: Etiquetar em lote (modo seleção)</p>
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden">
+        <div class="px-4 pt-3 flex text-xs"><span class="ml-auto text-indigo-700 font-bold underline">☑ Selecionar todos os visíveis (4)</span></div>
+        <div class="p-4 pt-2 grid grid-cols-4 gap-2">
+          <div class="rounded-lg border-2 border-indigo-500 overflow-hidden relative"><div class="ph1 h-12"></div><span class="absolute top-1 left-1 w-4 h-4 rounded bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">✓</span><p class="p-1.5 text-[10px] font-bold">Chaveiro Rena</p></div>
+          <div class="rounded-lg border-2 border-indigo-500 overflow-hidden relative"><div class="ph2 h-12"></div><span class="absolute top-1 left-1 w-4 h-4 rounded bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">✓</span><p class="p-1.5 text-[10px] font-bold">Enfeite Estrela</p></div>
+          <div class="rounded-lg border-2 border-indigo-500 overflow-hidden relative"><div class="ph3 h-12"></div><span class="absolute top-1 left-1 w-4 h-4 rounded bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">✓</span><p class="p-1.5 text-[10px] font-bold">Papai Noel</p></div>
+          <div class="rounded-lg border-2 border-indigo-500 overflow-hidden relative"><div class="ph4 h-12"></div><span class="absolute top-1 left-1 w-4 h-4 rounded bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">✓</span><p class="p-1.5 text-[10px] font-bold">Kit Flocos</p></div>
+        </div>
+        <div class="relative mx-4 mb-3 border border-slate-200 rounded-xl shadow-lg p-3 text-xs space-y-2 bg-white">
+          <span class="pin absolute -top-2 -right-2">8</span>
+          <p class="font-bold text-slate-800">Etiquetas dos 4 selecionados</p>
+          <div class="border border-slate-200 rounded-lg px-2 py-1.5 text-slate-400">🏷 Adicionar ou criar etiqueta…</div>
+          <div class="space-y-1">
+            <label class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">✓</span> Natal <span class="text-slate-400">· todos os 4</span></label>
+            <label class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-indigo-200 text-indigo-700 text-[11px] font-bold flex items-center justify-center">–</span> Lembrancinha <span class="text-slate-400">· 2 de 4 (fica como está)</span></label>
+            <label class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-indigo-600 text-white text-[9px] font-bold flex items-center justify-center">✓</span> Infantil <span class="text-emerald-700">· nova: entra nos 4</span></label>
+            <p class="text-[10px] text-slate-400">Clique alterna: alguns (–) → todos (✓) → nenhum (☐) → volta a alguns.</p>
+          </div>
+          <div class="flex justify-end gap-2"><span class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold">Cancelar</span><span class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">Aplicar aos 4</span></div>
+        </div>
+        <div class="nw bg-slate-900 text-white px-4 py-3 flex items-center gap-3">
+          <p class="text-sm font-bold">4 selecionados</p>
+          <span class="ml-auto text-xs text-slate-300 underline">Limpar</span><span class="text-xs text-slate-300 underline">Sair do modo</span>
+          <span class="px-3 py-2 rounded-xl bg-white/10 border border-white/30 text-white text-sm font-bold">🏷 Etiquetar (4)</span>
+          <span class="px-3 py-2 rounded-xl bg-indigo-500 text-white text-sm font-bold opacity-70">📄 Gerar PDF (4) <span class="text-[10px] font-normal">#7</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TELA 4: ORGANIZAR ETIQUETAS ============ -->
+    <div class="col-span-6">
+      <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Tela 4: Organizar etiquetas (só quando precisa arrumar)</p>
+      <div class="bg-slate-900/50 rounded-2xl p-5">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xl p-5 space-y-2 text-sm">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-100"><h3 class="text-lg font-bold text-slate-900">🏷 Organizar etiquetas</h3><span class="text-slate-400">✕</span></div>
+          <p class="text-[11px] text-slate-500">Etiquetas nascem no cadastro do produto e somem sozinhas quando nenhum produto as usa. Aqui só se arruma.</p>
+          <div class="relative divide-y divide-slate-100">
+            <span class="pin absolute -top-2 -right-2">9</span>
+            <div class="flex items-center gap-3 py-2"><span class="tag text-[11px]">🏷 Lembrancinha</span><span class="text-xs text-slate-400 flex-1">9 produtos</span><span class="text-xs text-indigo-700 font-semibold">Renomear</span><span class="text-xs text-rose-600 font-semibold">Tirar de todos</span></div>
+            <div class="flex items-center gap-3 py-2"><span class="tag text-[11px]">🏷 Natal</span><span class="text-xs text-slate-400 flex-1">6 produtos</span><span class="text-xs text-indigo-700 font-semibold">Renomear</span><span class="text-xs text-rose-600 font-semibold">Tirar de todos</span></div>
+            <div class="flex items-center gap-3 py-2 bg-amber-50/60 rounded-lg px-1">
+              <div class="border-2 border-indigo-400 rounded-lg px-2 py-1 text-xs w-36">Natal<span class="animate-pulse">|</span></div>
+              <span class="text-xs text-slate-400 flex-1">era “Natalino” · 3 produtos</span>
+              <span class="text-xs px-2 py-1 rounded-lg bg-indigo-600 text-white font-semibold">Salvar</span><span class="text-xs px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Cancelar</span>
+            </div>
+            <div class="flex items-center gap-3 py-2"><span class="tag text-[11px]">🏷 Aniversário</span><span class="text-xs text-slate-400 flex-1">5 produtos</span><span class="text-xs text-indigo-700 font-semibold">Renomear</span><span class="text-xs text-rose-600 font-semibold">Tirar de todos</span></div>
+          </div>
+          <div class="relative bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+            <span class="pin absolute -top-2 -right-2">10</span>
+            <b>Juntar etiquetas?</b> “Natal” já existe. Os 3 produtos de “Natalino” passam a ter “Natal”. Quem já tinha as duas fica só com “Natal”.
+            <div class="flex justify-end gap-2 mt-2"><span class="px-3 py-1 rounded-lg bg-white border border-amber-300 font-semibold">Cancelar</span><span class="px-3 py-1 rounded-lg bg-amber-600 text-white font-semibold">Juntar</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ NOTAS ============ -->
+  <div class="mt-8 bg-white rounded-2xl border border-slate-200 p-6 grid grid-cols-2 gap-x-10 gap-y-2 text-sm text-slate-700">
+    <p><span class="pin mr-2">1</span><b>Campo de chips</b> logo abaixo da categoria: digitar e apertar Enter (ou vírgula) aplica. Opcional, com até 8 etiquetas por produto.</p>
+    <p><span class="pin mr-2">2</span><b>Autocompletar</b> ignora acentos e maiúsculas e mostra quantos produtos usam cada etiqueta. Se não existir, “+ Criar”.</p>
+    <p><span class="pin mr-2">3</span><b>Sugestões prontas</b> (Natal, Dia das Mães…) só passam a existir quando usadas. Nada pré-cadastrado para manter.</p>
+    <p><span class="pin mr-2">4</span><b>Faixa de etiquetas</b> em uma linha, só quando há etiquetas em uso, ordenada por uso e com a contagem do catálogo. Várias marcadas = produtos com <b>todas</b>. “Sem etiqueta” fica sempre no fim.</p>
+    <p><span class="pin mr-2">5</span><b>Mais (N)</b>: as demais etiquetas, numa lista com rolagem. Uma etiqueta marcada ali sobe para a faixa.</p>
+    <p><span class="pin mr-2">6</span><b>A busca também acha a etiqueta</b>: “natal” encontra a Rena, mesmo sem “Natal” no nome.</p>
+    <p><span class="pin mr-2">7</span><b>No card</b>: categoria colorida sobre a foto; abaixo da descrição, até 3 etiquetas cinza e “+N” (as outras no tooltip). Clicar liga ou desliga o filtro. <b>Somem no Modo Vitrine.</b></p>
+    <p><span class="pin mr-2">8</span><b>Em lote</b>: no modo seleção (botão “Selecionar”, o mesmo da #7), “Etiquetar” lista as etiquetas dos selecionados (todos / alguns) e as novas, e aplica de uma vez.</p>
+    <p><span class="pin mr-2">9</span><b>Organizar</b>: lista com contagem, Renomear e Tirar de todos. Não há “criar” nem “excluir”: a etiqueta vive dos produtos.</p>
+    <p><span class="pin mr-2">10</span><b>Juntar duplicadas</b>: renomear “Natalino” para “Natal” junta as duas, sem repetir a etiqueta no mesmo produto.</p>
+    <p class="col-span-2 text-slate-500"><b>Nunca para a cliente:</b> as etiquetas são organização interna. Não entram no Modo Vitrine, nas mensagens do WhatsApp, na imagem do card nem no PDF da #7. Na #7, a etiqueta filtrada só <b>sugere o título</b> (“Ideias de Natal”).</p>
+  </div>
+</body>
+</html>
