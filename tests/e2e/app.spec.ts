@@ -35,6 +35,17 @@ async function addCatalogItem(page: Page, search: string, productName: string): 
   await page.locator('#order-item-options [role="option"]', { hasText: productName }).click();
 }
 
+/** "Cobrar / Avisar" do card abre a prévia; "Abrir no WhatsApp" abre a conversa (a prévia continua aberta). */
+async function notifyFromCard(page: Page, card: ReturnType<Page['locator']>, stage?: string): Promise<void> {
+  await card.locator('[data-order-action="notify"]').click();
+  await expect(page.locator('#modal-order-message')).toBeVisible();
+  if (stage) await page.selectOption('#order-message-stage', stage);
+  await page.click('#order-message-open');
+  await expect(page.locator('#order-message-status')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#modal-order-message')).toBeHidden();
+}
+
 const openedUrls = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as unknown as { openedUrls: string[] }).openedUrls);
 
@@ -229,7 +240,7 @@ test('pedido puxado do catálogo, quitação e lançamento automático no caixa'
 test('cobrança abre o WhatsApp da cliente com o resumo do pedido', async () => {
   await captureExternalLinks(app);
   await page.click('[data-tab="pedidos"]');
-  await page.locator('[data-order-id]', { hasText: 'Camila Andrade' }).locator('[data-order-action="notify"]').click();
+  await notifyFromCard(page, page.locator('[data-order-id]', { hasText: 'Camila Andrade' }), 'charge');
   await expect.poll(() => openedUrls(app)).toHaveLength(1);
   const [url] = await openedUrls(app);
   expect(url).toContain('https://api.whatsapp.com/send?phone=5511988887777');
@@ -297,9 +308,11 @@ test('orçamento sem data fica com prazo "A Definir" no card e no WhatsApp', asy
   await expect(page.locator('#stat-orders-urgent')).toHaveText('2');
   await expect.poll(() => orderClients(page)).toEqual(['Juliana Mendes', 'Camila Andrade', 'Rafael Costa', 'Paula Reis']);
 
+  // Paula está sem WhatsApp: a prévia mostra o texto, mas não abre a conversa (dá para copiar).
   await card.locator('[data-order-action="notify"]').click();
-  await expect.poll(() => openedUrls(app)).toHaveLength(1);
-  expect(decodeURIComponent((await openedUrls(app))[0]!.split('text=')[1]!)).toContain('*Previsão/Prazo:* A Definir');
+  await expect(page.locator('#order-message-text')).toHaveValue(/\*Previsão\/Prazo:\* A Definir/);
+  await expect(page.locator('#order-message-open')).toBeDisabled();
+  await page.keyboard.press('Escape');
 
   // Ao combinar a data, desmarca "A definir" e informa o prazo.
   await card.locator('[data-order-action="edit"]').click();
@@ -450,7 +463,7 @@ test('editar o telefone da cliente por cima do pedido muda o WhatsApp de todos o
   await page.click('#order-form button[type="submit"]');
 
   for (const item of ['Luminária Lua', 'Kit de Colorir']) {
-    await page.locator('[data-order-id]', { hasText: item }).locator('[data-order-action="notify"]').click();
+    await notifyFromCard(page, page.locator('[data-order-id]', { hasText: item }));
   }
   await expect.poll(() => openedUrls(app)).toHaveLength(2);
   for (const url of await openedUrls(app)) expect(url).toContain('phone=5511912345678');
