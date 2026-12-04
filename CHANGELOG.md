@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.7.0] - 2026-12-04
+
 ### Adicionado
 - **Etiquetas nos produtos** ([#8](https://github.com/Valdeirsk8/maker-catalog/issues/8)): marque para quem ou quando cada peça serve (*Natal*, *Lembrancinha*, *Dia das Mães*, *Infantil*...), até 8 por produto, sem cadastro prévio. O campo **Etiquetas** do produto tem autocompletar (sem se preocupar com acento ou maiúscula), sugestões de um clique e aceita colar várias de uma vez. *natal*, *Natal* e *#natal* são a mesma etiqueta. As etiquetas são só suas: nunca aparecem no Modo Vitrine, no WhatsApp nem no card.
 - **Filtro por etiquetas** no catálogo: a faixa **Etiquetas** mostra as mais usadas com a contagem, **Mais (N)** guarda o resto e **Sem etiqueta** mostra o que falta etiquetar. Várias etiquetas marcadas mostram os produtos que têm todas, somando com a categoria e a busca. A busca por texto também encontra as etiquetas. Cada card mostra até 3 etiquetas, e clicar numa liga ou desliga o filtro.
