@@ -4,8 +4,12 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.10.0] - 2026-12-04
+
 ### Alterado
 - **Filtro por etiquetas** ([#9](https://github.com/Valdeirsk8/maker-catalog/issues/9)): com várias etiquetas marcadas, o catálogo mostra os produtos que têm **qualquer uma** delas (antes, só os que tinham todas). Continua somando com a categoria, o preço e a busca.
+- Com duas etiquetas marcadas, a seleção em PDF sugere o título **"Ideias de Natal e Páscoa"**.
+- Quando as etiquetas marcadas não cabem numa linha, a faixa de etiquetas quebra em mais linhas, em vez de cortar as últimas.
 
 ## [1.9.0] - 2026-12-04
 
