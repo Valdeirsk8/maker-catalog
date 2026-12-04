@@ -5,7 +5,9 @@ import { notifyDataChanged } from '@shared/ui/events';
 import { formatBRL } from '@shared/ui/format';
 import { switchTab } from '@shared/ui/tabs';
 import { attempt, showToast } from '@shared/ui/toast';
-import type { ProductCategoryDTO, ProductDTO } from '../application/CatalogService';
+import type { CatalogFilter, ProductCategoryDTO, ProductDTO, ProductTagsDTO } from '../application/CatalogService';
+import { tagKey } from '../domain/ProductTag';
+import type { BulkTagPanel } from './BulkTagPanel';
 import { categoryStyle } from './categoryStyle';
 import { generateProductCard } from './productCardImage';
 import type { ProductModal } from './ProductModal';
@@ -26,7 +28,51 @@ function placeholder(category: string): string {
     </div>`;
 }
 
-function productCard(prod: ProductDTO): string {
+const CARD_TAGS = 3;
+const TAG_CHIP = 'px-2 py-0.5 rounded-md border text-[11px] font-medium transition';
+const tagChipClass = (active: boolean) =>
+  `${TAG_CHIP} ${active ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'}`;
+const STRIP_CHIP = 'shrink-0 px-2.5 py-1 rounded-full border text-[11px] font-semibold transition';
+const stripChipClass = (active: boolean) =>
+  `${STRIP_CHIP} ${active ? 'bg-indigo-50 border-indigo-400 text-indigo-700' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'}`;
+const productsText = (n: number) => (n === 1 ? '1 produto' : `${n} produtos`);
+
+/** Chips cinza abaixo da descrição: até 3, mais "+N" (as outras no tooltip). Clicar liga ou desliga o filtro. */
+function cardTags(tags: readonly string[], active: readonly string[]): string {
+  if (tags.length === 0) return '';
+  const shown = tags.slice(0, CARD_TAGS);
+  const rest = tags.slice(CARD_TAGS);
+  const chips = shown
+    .map((t) => {
+      const on = active.includes(tagKey(t));
+      return `<button type="button" data-tag-filter="${escapeHtml(tagKey(t))}" aria-pressed="${on}" title="${on ? 'Tirar do filtro' : 'Filtrar por esta etiqueta'}" class="${tagChipClass(on)}">${escapeHtml(t)}</button>`;
+    })
+    .join('');
+  const more = rest.length
+    ? `<span data-card-tags-more title="${escapeHtml(rest.join(', '))}" class="${TAG_CHIP} bg-slate-50 border-slate-200 text-slate-500 cursor-default">+${rest.length}</span>`
+    : '';
+  return `<div data-card-tags class="flex flex-wrap gap-1 mt-2.5 no-vitrine">${chips}${more}</div>`;
+}
+
+/** Card compacto do modo seleção: o card todo marca e desmarca. */
+function compactCard(prod: ProductDTO, selected: boolean): string {
+  const c = categoryStyle(prod.category);
+  const photo = prod.image
+    ? `<img src="${escapeHtml(prod.image)}" alt="" class="w-full h-24 object-cover" />`
+    : `<div class="w-full h-24" style="background-color: ${c.bg}"></div>`;
+  return `
+    <button type="button" role="checkbox" aria-checked="${selected}" data-select-product="${escapeHtml(prod.id)}" data-product-id="${escapeHtml(prod.id)}"
+      class="relative text-left bg-white rounded-2xl border-2 ${selected ? 'border-indigo-500 ring-2 ring-indigo-200' : 'border-slate-200 hover:border-indigo-300'} shadow-sm overflow-hidden transition">
+      ${photo}
+      <span class="absolute top-2 left-2 w-5 h-5 rounded-md border-2 flex items-center justify-center text-xs font-bold ${selected ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white/90 border-slate-300 text-transparent'}">✓</span>
+      <span class="block px-3 py-2">
+        <span class="block text-sm font-bold text-slate-900 truncate">${escapeHtml(prod.name)}</span>
+        <span class="block text-xs font-semibold text-indigo-600">${formatBRL(prod.priceCents)}</span>
+      </span>
+    </button>`;
+}
+
+function productCard(prod: ProductDTO, activeTags: readonly string[]): string {
   const id = escapeHtml(prod.id);
   const image = prod.image
     ? `<img src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.name)}" data-fallback class="w-full h-44 object-cover rounded-t-2xl border-b border-slate-100" />
@@ -61,6 +107,7 @@ function productCard(prod: ProductDTO): string {
           </div>
           <p class="text-xl font-extrabold text-indigo-600 mt-1.5">${formatBRL(prod.priceCents)}</p>
           ${prod.description ? `<p class="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">${escapeHtml(prod.description)}</p>` : ''}
+          ${cardTags(prod.tags, activeTags)}
           ${prod.internalNotes ? `<p class="text-[11px] text-slate-400 mt-2 font-medium no-vitrine">Interno: ${escapeHtml(prod.internalNotes)}</p>` : ''}
         </div>
       </div>
@@ -90,9 +137,18 @@ function productCard(prod: ProductDTO): string {
 /** Tela 1: Catálogo & Vitrine. */
 export class CatalogView {
   private category = 'Todas';
+  /** Chaves das etiquetas marcadas no filtro (o produto precisa ter todas). */
+  private selectedTags: string[] = [];
+  private untaggedOnly = false;
+  private tagInfo: ProductTagsDTO = { tags: [], untaggedCount: 0 };
   private products: ProductDTO[] = [];
+  /** Modo seleção (compartilhado por "Etiquetar" e "Gerar PDF"): `null` quando desligado. */
+  private selection: Set<string> | null = null;
 
-  constructor(private readonly modal: ProductModal) {}
+  constructor(
+    private readonly modal: ProductModal,
+    private readonly bulkTags: BulkTagPanel
+  ) {}
 
   init(): void {
     byId('catalog-search').addEventListener('input', () => void this.render());
@@ -100,6 +156,27 @@ export class CatalogView {
     document.querySelectorAll('[data-action="new-product"]').forEach((b) => b.addEventListener('click', () => void this.modal.open()));
     document.querySelectorAll('[data-action="copy-catalog"]').forEach((b) => b.addEventListener('click', () => void this.copyFullCatalog()));
     document.querySelectorAll('[data-action="toggle-vitrine"]').forEach((b) => b.addEventListener('click', () => this.toggleVitrine()));
+
+    const view = byId('view-catalogo');
+    // Etiqueta no card, na faixa ou no "Mais": liga ou desliga o filtro.
+    delegate(view, 'click', '[data-tag-filter]', (btn) => this.toggleTag(btn.dataset.tagFilter!));
+    delegate(view, 'click', '[data-tag-untagged]', () => this.toggleUntagged());
+    delegate(view, 'click', '[data-tag-more]', (btn) => this.toggleMore(btn));
+    delegate(view, 'click', '[data-action="clear-catalog-filters"]', () => this.clearFilters());
+    document.addEventListener('click', (e) => {
+      if (!(e.target as HTMLElement).closest('[data-tag-more], #catalog-tag-more-panel')) this.closeMore();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !byId('catalog-tag-more-panel').classList.contains('hidden')) this.closeMore();
+    });
+    window.addEventListener('resize', () => this.fitTagStrip());
+
+    // Modo seleção
+    document.querySelectorAll('[data-action="toggle-selection"]').forEach((b) => b.addEventListener('click', () => this.toggleSelection()));
+    byId('catalog-select-visible').addEventListener('click', () => this.selectVisible());
+    byId('catalog-selection-clear').addEventListener('click', () => this.updateSelection(() => this.selection?.clear()));
+    byId('catalog-selection-exit').addEventListener('click', () => this.exitSelection());
+    byId('catalog-selection-tag').addEventListener('click', () => void this.openBulkTags());
 
     const grid = byId('catalog-grid');
     // Foto quebrada (link fora do ar): mostra o placeholder da categoria
@@ -117,24 +194,159 @@ export class CatalogView {
       const id = btn.closest<HTMLElement>('[data-product-id]')?.dataset.productId;
       if (id) void this.handleAction(btn.dataset.productAction!, id, btn as HTMLButtonElement);
     });
+    delegate(grid, 'click', '[data-select-product]', (card) => {
+      const id = card.dataset.selectProduct!;
+      this.updateSelection(() => (this.selection?.has(id) ? this.selection.delete(id) : this.selection?.add(id)));
+    });
   }
 
   async render(): Promise<void> {
     await this.renderFilters();
-    const products = await attempt(() => api.catalog.list({ search: inputValue('catalog-search'), category: this.category }));
+    const tagInfo = await attempt(() => api.catalog.tags());
+    if (!tagInfo) return;
+    this.tagInfo = tagInfo;
+    // Uma etiqueta que saiu do último produto sai do filtro sozinha (a chave sobrevive a mudanças de grafia).
+    this.selectedTags = this.selectedTags.filter((key) => tagInfo.tags.some((t) => t.key === key));
+    if (tagInfo.untaggedCount === 0) this.untaggedOnly = false;
+
+    const products = await attempt(() => api.catalog.list(this.filter()));
     if (!products) return;
     this.products = products;
-    const grid = byId('catalog-grid');
+    this.renderTagStrip();
+    this.renderSummary();
+    this.renderGrid();
+    this.renderSelectionBar();
+  }
 
-    if (products.length === 0) {
-      grid.innerHTML = `
+  private filter(): CatalogFilter {
+    return {
+      search: inputValue('catalog-search'),
+      category: this.category,
+      ...(this.untaggedOnly ? { untaggedOnly: true } : { tags: [...this.selectedTags] })
+    };
+  }
+
+  private get hasFilters(): boolean {
+    return inputValue('catalog-search').trim() !== '' || this.category !== 'Todas' || this.selectedTags.length > 0 || this.untaggedOnly;
+  }
+
+  private renderGrid(): void {
+    const grid = byId('catalog-grid');
+    grid.classList.toggle('pb-24', this.selection !== null);
+    if (this.products.length === 0) {
+      grid.innerHTML = this.hasFilters
+        ? `
         <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
-          <p class="text-slate-600 font-semibold">Nenhum produto encontrado nesta busca.</p>
+          <p class="text-slate-600 font-semibold">Nenhum produto combina com esses filtros.</p>
+          <button type="button" data-action="clear-catalog-filters" class="mt-2 text-xs font-semibold text-indigo-600 hover:underline">Limpar filtros</button>
+        </div>`
+        : `
+        <div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+          <p class="text-slate-600 font-semibold">Nenhum produto encontrado no catálogo.</p>
           <p class="text-xs text-slate-400 mt-1">Clique em "+ Novo Produto / Kit" para adicionar itens ao seu catálogo.</p>
         </div>`;
       return;
     }
-    grid.innerHTML = products.map(productCard).join('');
+    const selection = this.selection;
+    grid.innerHTML = selection
+      ? this.products.map((p) => compactCard(p, selection.has(p.id))).join('')
+      : this.products.map((p) => productCard(p, this.selectedTags)).join('');
+  }
+
+  /** "N produtos · Limpar filtros", quando há algum filtro ligado. */
+  private renderSummary(): void {
+    const summary = byId('catalog-filter-summary');
+    summary.classList.toggle('hidden', !this.hasFilters);
+    summary.innerHTML = `<span data-filter-count>${productsText(this.products.length)}</span> · <button type="button" data-action="clear-catalog-filters" class="font-semibold text-indigo-600 hover:underline">Limpar filtros</button>`;
+  }
+
+  /**
+   * Faixa "Etiquetas" numa linha só: as mais usadas (com a contagem do catálogo
+   * inteiro), "Mais (N)" com as que não couberem e "Sem etiqueta · N" no fim.
+   * As marcadas ficam sempre à vista, para poderem ser desmarcadas.
+   */
+  private renderTagStrip(): void {
+    const strip = byId('catalog-tag-filters');
+    const { tags, untaggedCount } = this.tagInfo;
+    strip.classList.toggle('hidden', tags.length === 0);
+    this.closeMore();
+    if (tags.length === 0) {
+      strip.innerHTML = '';
+      return;
+    }
+    const chips = tags
+      .map((t) => {
+        const on = this.selectedTags.includes(t.key);
+        return `<button type="button" data-tag-filter="${escapeHtml(t.key)}" data-tag-strip aria-pressed="${on}" class="${stripChipClass(on)}">${on ? '✓ ' : ''}${escapeHtml(t.name)} · ${t.productCount}</button>`;
+      })
+      .join('');
+    const untagged =
+      untaggedCount > 0
+        ? `<button type="button" data-tag-untagged aria-pressed="${this.untaggedOnly}" class="${stripChipClass(this.untaggedOnly)} border-dashed">${this.untaggedOnly ? '✓ ' : ''}Sem etiqueta · ${untaggedCount}</button>`
+        : '';
+    strip.innerHTML = `<span class="shrink-0 text-[11px] font-semibold text-slate-500">Etiquetas:</span>${chips}
+      <button type="button" data-tag-more aria-haspopup="true" aria-expanded="false" class="${stripChipClass(false)}">Mais</button>${untagged}`;
+    this.fitTagStrip();
+  }
+
+  /** Esconde as etiquetas não marcadas, das menos usadas para as mais usadas, até a faixa caber numa linha. */
+  private fitTagStrip(): void {
+    const strip = byId('catalog-tag-filters');
+    const chips = [...strip.querySelectorAll<HTMLElement>('[data-tag-strip]')];
+    const more = strip.querySelector<HTMLElement>('[data-tag-more]');
+    if (!more) return;
+    chips.forEach((c) => c.classList.remove('hidden'));
+    more.classList.remove('hidden');
+    if (strip.clientWidth > 0) {
+      const hideable = chips.filter((c) => c.getAttribute('aria-pressed') !== 'true');
+      while (strip.scrollWidth > strip.clientWidth && hideable.length > 0) hideable.pop()!.classList.add('hidden');
+    }
+    const hidden = chips.filter((c) => c.classList.contains('hidden')).length;
+    more.textContent = `Mais (${hidden}) ▾`;
+    more.classList.toggle('hidden', hidden === 0);
+  }
+
+  private toggleMore(button: HTMLElement): void {
+    const panel = byId('catalog-tag-more-panel');
+    if (!panel.classList.contains('hidden')) return this.closeMore();
+    const hidden = this.tagInfo.tags.filter((t) =>
+      byId('catalog-tag-filters').querySelector(`[data-tag-strip][data-tag-filter="${CSS.escape(t.key)}"]`)?.classList.contains('hidden')
+    );
+    panel.innerHTML = hidden
+      .map(
+        (t) =>
+          `<li><button type="button" data-tag-filter="${escapeHtml(t.key)}" class="w-full flex justify-between gap-3 px-3 py-1.5 text-left text-xs hover:bg-slate-50"><span class="font-medium text-slate-700">${escapeHtml(t.name)}</span><span class="text-slate-400">${t.productCount}</span></button></li>`
+      )
+      .join('');
+    panel.style.left = `${Math.max(0, button.offsetLeft)}px`;
+    panel.classList.remove('hidden');
+    button.setAttribute('aria-expanded', 'true');
+  }
+
+  private closeMore(): void {
+    byId('catalog-tag-more-panel').classList.add('hidden');
+    document.querySelector('[data-tag-more]')?.setAttribute('aria-expanded', 'false');
+  }
+
+  /** Liga ou desliga uma etiqueta no filtro. Etiquetas e "Sem etiqueta" se excluem. */
+  private toggleTag(key: string): void {
+    this.selectedTags = this.selectedTags.includes(key) ? this.selectedTags.filter((k) => k !== key) : [...this.selectedTags, key];
+    this.untaggedOnly = false;
+    void this.render();
+  }
+
+  private toggleUntagged(): void {
+    this.untaggedOnly = !this.untaggedOnly;
+    if (this.untaggedOnly) this.selectedTags = [];
+    void this.render();
+  }
+
+  private clearFilters(): void {
+    byId<HTMLInputElement>('catalog-search').value = '';
+    this.category = 'Todas';
+    this.selectedTags = [];
+    this.untaggedOnly = false;
+    void this.render();
   }
 
   /** Botões de filtro: "Todas" + uma por categoria cadastrada, na ordem do cadastro. */
@@ -154,9 +366,62 @@ export class CatalogView {
     void this.render();
   }
 
+  // ---------------------------------------------------------------- modo seleção
+
+  private toggleSelection(): void {
+    if (this.selection) return this.exitSelection();
+    this.selection = new Set();
+    this.renderGrid();
+    this.renderSelectionBar();
+  }
+
+  private exitSelection(): void {
+    if (!this.selection) return;
+    this.selection = null;
+    this.renderGrid();
+    this.renderSelectionBar();
+  }
+
+  private selectVisible(): void {
+    this.updateSelection(() => this.products.forEach((p) => this.selection?.add(p.id)));
+  }
+
+  private updateSelection(change: () => void): void {
+    if (!this.selection) return;
+    change();
+    this.renderGrid();
+    this.renderSelectionBar();
+  }
+
+  private renderSelectionBar(): void {
+    const active = this.selection !== null;
+    const count = this.selection?.size ?? 0;
+    byId('catalog-selection-tools').classList.toggle('hidden', !active);
+    byId('catalog-selection-bar').classList.toggle('hidden', !active);
+    document.querySelectorAll<HTMLElement>('[data-action="toggle-selection"]').forEach((b) => b.setAttribute('aria-pressed', String(active)));
+    byId('catalog-select-visible').textContent = `Selecionar todos os visíveis (${this.products.length})`;
+    byId('catalog-selection-count').textContent = count === 1 ? '1 selecionado' : `${count} selecionados`;
+    const tag = byId<HTMLButtonElement>('catalog-selection-tag');
+    tag.disabled = count === 0;
+    byId('catalog-selection-tag-label').textContent = `Etiquetar (${count})`;
+  }
+
+  /** "Etiquetar (N)": painel com as etiquetas dos selecionados. Etiquetar não tem limite de itens. */
+  private async openBulkTags(): Promise<void> {
+    if (!this.selection || this.selection.size === 0) return;
+    const all = await attempt(() => api.catalog.list());
+    if (!all) return;
+    const chosen = all.filter((p) => this.selection!.has(p.id));
+    // Produtos excluídos enquanto estavam selecionados saem da seleção.
+    this.selection = new Set(chosen.map((p) => p.id));
+    this.renderSelectionBar();
+    if (chosen.length > 0) this.bulkTags.open(chosen, this.tagInfo.tags);
+  }
+
   private toggleVitrine(): void {
     document.body.classList.toggle('vitrine-mode');
     if (document.body.classList.contains('vitrine-mode')) {
+      this.exitSelection(); // o Modo Vitrine é para a cliente: sai do modo seleção
       // O Modo Vitrine fica no menu de Configurações: pode ser ligado de qualquer aba.
       switchTab('catalogo');
       window.scrollTo({ top: 0 });

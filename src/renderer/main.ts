@@ -14,7 +14,9 @@ import { BackupActions } from '@features/backup/ui/BackupActions';
 import { CashCategoriesModal } from '@features/cashflow/ui/CashCategoriesModal';
 import { CashFlowView } from '@features/cashflow/ui/CashFlowView';
 import { CatalogCategoriesModal } from '@features/catalog/ui/CatalogCategoriesModal';
+import { BulkTagPanel } from '@features/catalog/ui/BulkTagPanel';
 import { CatalogView } from '@features/catalog/ui/CatalogView';
+import { ProductTagsModal } from '@features/catalog/ui/ProductTagsModal';
 import { CustomerModal } from '@features/customers/ui/CustomerModal';
 import { CustomersView } from '@features/customers/ui/CustomersView';
 import { avatarClass, initials } from '@features/customers/ui/customerStyle';
@@ -32,7 +34,8 @@ function bootstrap(): void {
   };
 
   const productModal = new ProductModal(() => void renderAll());
-  const catalog = new CatalogView(productModal);
+  const bulkTags = new BulkTagPanel();
+  const catalog = new CatalogView(productModal, bulkTags);
   const customerModal = new CustomerModal(() => void renderAll());
   const orderModal = new OrderModal(() => void renderAll(), {
     editCustomer: (id) => customerModal.open(id),
@@ -57,11 +60,12 @@ function bootstrap(): void {
   const about = new AboutModal();
   const cashCategories = new CashCategoriesModal();
   const productCategories = new CatalogCategoriesModal();
+  const productTags = new ProductTagsModal();
 
   initConfirmDialog();
   initTabs();
   initDropdownMenu('settings-menu', 'settings-menu-btn', 'settings-menu-panel');
-  [productModal, catalog, productCategories, customerModal, orderModal, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
+  [productModal, catalog, bulkTags, productCategories, productTags, customerModal, orderModal, orders, customers, cashflow, cashCategories, pricing, backup, updateBanner, about].forEach((part) => part.init());
 
   onTabActivated('catalogo', () => void catalog.render());
   onTabActivated('pedidos', () => void orders.render());

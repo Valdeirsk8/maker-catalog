@@ -107,6 +107,17 @@
                   <span class="block text-xs text-slate-500">Cadastrar categorias do catálogo</span>
                 </span>
               </button>
+              <button type="button" role="menuitem" data-action="open-product-tags" class="w-full flex items-start gap-3 px-3 py-2.5 rounded-xl text-left hover:bg-slate-50 focus:bg-slate-50 focus:outline-none transition">
+                <span class="mt-0.5 w-8 h-8 shrink-0 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                  </svg>
+                </span>
+                <span>
+                  <span class="block text-sm font-semibold text-slate-800">Etiquetas de Produtos</span>
+                  <span class="block text-xs text-slate-500">Renomear, juntar e tirar etiquetas</span>
+                </span>
+              </button>
 
               <div class="my-1.5 border-t border-slate-100"></div>
               <p class="px-3 pt-1 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">Fluxo de Caixa</p>
@@ -199,7 +210,7 @@
           <h2 class="text-lg font-bold text-slate-900">Catálogo de Peças & Kits</h2>
           <p class="text-sm text-slate-500">Cadastre peças individuais ou kits completos e compartilhe com 1 clique no WhatsApp ou Instagram.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2.5">
           <button data-action="new-product" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
@@ -211,6 +222,12 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
             </svg>
             Copiar Lista Completa (WhatsApp)
+          </button>
+          <button data-action="toggle-selection" aria-pressed="false" title="Marcar vários produtos para etiquetar de uma vez" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-slate-700 border border-slate-200 text-sm font-semibold hover:bg-slate-50 aria-pressed:bg-slate-900 aria-pressed:text-white aria-pressed:border-slate-900 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4M7 3h10a4 4 0 014 4v10a4 4 0 01-4 4H7a4 4 0 01-4-4V7a4 4 0 014-4z" />
+            </svg>
+            Selecionar
           </button>
         </div>
       </div>
@@ -242,6 +259,13 @@
         </div>
       </div>
 
+      <!-- Faixa de etiquetas (uma linha) e resumo dos filtros -->
+      <div id="catalog-tag-row" class="relative flex items-center gap-3 -mt-3 no-vitrine">
+        <div id="catalog-tag-filters" class="hidden flex-1 min-w-0 flex items-center gap-1.5 overflow-hidden whitespace-nowrap py-0.5"></div>
+        <p id="catalog-filter-summary" class="hidden shrink-0 ml-auto text-xs text-slate-500" aria-live="polite"></p>
+        <ul id="catalog-tag-more-panel" class="hidden absolute top-full mt-1 z-30 w-60 max-h-64 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1"></ul>
+      </div>
+
       <!-- Dica de Compartilhamento Foto + Texto -->
       <div class="bg-indigo-50/80 border border-indigo-200/80 rounded-2xl p-3.5 flex items-start sm:items-center gap-3 text-xs text-indigo-950 no-vitrine">
         <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 font-bold">
@@ -254,9 +278,30 @@
         </p>
       </div>
 
+      <!-- Modo seleção: "Selecionar todos os visíveis" -->
+      <div id="catalog-selection-tools" class="hidden flex justify-between items-center -mb-3 no-vitrine">
+        <p class="text-xs text-slate-500">Clique nos produtos para marcar ou desmarcar.</p>
+        <button type="button" id="catalog-select-visible" class="text-xs font-semibold text-indigo-600 hover:underline">Selecionar todos os visíveis (0)</button>
+      </div>
+
       <!-- Product Grid -->
       <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         <!-- Rendered by JS -->
+      </div>
+
+      <!-- Barra do modo seleção (compartilhada por Etiquetar e Gerar PDF) -->
+      <div id="catalog-selection-bar" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[min(56rem,calc(100%-2rem))] flex items-center gap-4 px-5 py-3 rounded-2xl bg-slate-900 text-white shadow-2xl no-vitrine">
+        <p id="catalog-selection-count" class="text-sm font-bold" aria-live="polite">0 selecionados</p>
+        <div class="ml-auto flex items-center gap-3">
+          <button type="button" id="catalog-selection-clear" class="text-xs font-semibold text-slate-300 hover:text-white underline">Limpar</button>
+          <button type="button" id="catalog-selection-exit" class="text-xs font-semibold text-slate-300 hover:text-white underline">Sair do modo</button>
+          <button type="button" id="catalog-selection-tag" disabled class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 border border-white/20 text-sm font-bold hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </svg>
+            <span id="catalog-selection-tag-label">Etiquetar (0)</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -682,7 +727,7 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="prod-category" class="block text-xs font-semibold text-slate-700">Categoria *</label>
+              <label for="prod-category" class="block text-xs font-semibold text-slate-700">Categoria * <span class="font-normal text-slate-400">· o que é</span></label>
               <button type="button" data-action="open-product-categories" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Gerenciar</button>
             </div>
             <select id="prod-category" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
@@ -693,6 +738,18 @@
             <label class="block text-xs font-semibold text-slate-700 mb-1">Preço Unitário (R$) *</label>
             <input type="number" id="prod-price" step="0.01" min="0" required placeholder="25,00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
+        </div>
+
+        <div>
+          <label for="prod-tags-input" class="block text-xs font-semibold text-slate-700 mb-1">Etiquetas <span class="font-normal text-slate-400">para quem ou quando · opcional · até 8</span></label>
+          <div class="relative">
+            <div id="prod-tags-box" class="flex flex-wrap items-center gap-1.5 w-full min-h-[42px] px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-xl cursor-text focus-within:ring-2 focus-within:ring-indigo-500">
+              <input type="text" id="prod-tags-input" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="prod-tags-options" placeholder="Natal, Lembrancinha..." class="flex-1 min-w-[8rem] px-1 py-1 bg-transparent text-sm focus:outline-none" />
+            </div>
+            <ul id="prod-tags-options" role="listbox" aria-label="Etiquetas" class="hidden absolute z-10 left-0 right-0 mt-1 max-h-64 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm"></ul>
+          </div>
+          <div id="prod-tags-suggestions" class="flex flex-wrap items-center gap-1.5 mt-1.5"></div>
+          <p id="prod-tags-warning" class="hidden mt-1.5 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5" role="status"></p>
         </div>
 
         <div>
@@ -1018,6 +1075,54 @@
 
       <div class="flex justify-end px-6 py-4 border-t border-slate-100 bg-slate-50/60">
         <button type="button" data-action="close-cash-categories" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL ETIQUETAR EM LOTE (modo seleção)                                 -->
+  <!-- ===================================================================== -->
+  <div id="modal-bulk-tags" role="dialog" aria-modal="true" aria-labelledby="bulk-tags-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full max-h-[90vh] flex flex-col">
+      <div class="px-6 pt-5 pb-3 border-b border-slate-100">
+        <h3 id="bulk-tags-title" class="text-base font-bold text-slate-900">Etiquetas dos selecionados</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Marque para pôr em todos, desmarque para tirar de todos.</p>
+      </div>
+      <div class="px-6 pt-4 relative">
+        <input type="text" id="bulk-tags-input" spellcheck="false" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bulk-tags-options" placeholder="Adicionar ou criar etiqueta…" class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <ul id="bulk-tags-options" role="listbox" aria-label="Etiquetas" class="hidden absolute z-10 left-6 right-6 mt-1 max-h-56 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1 text-sm"></ul>
+      </div>
+      <ul id="bulk-tags-list" class="flex-1 overflow-y-auto px-4 py-3 space-y-0.5"></ul>
+      <div class="px-6 pb-2">
+        <p class="text-[11px] text-slate-400">O clique alterna: alguns (–) → todos (✓) → nenhum (☐) → volta a alguns.</p>
+        <p id="bulk-tags-warning" class="hidden mt-2 text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5" role="status"></p>
+      </div>
+      <div class="flex justify-end gap-2 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+        <button type="button" data-action="close-bulk-tags" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200">Cancelar</button>
+        <button type="button" id="bulk-tags-apply" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed">Aplicar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL ETIQUETAS DE PRODUTOS (organizar)                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-product-tags" role="dialog" aria-modal="true" aria-labelledby="product-tags-title" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-start justify-between gap-4 px-6 pt-5 pb-4 border-b border-slate-100">
+        <div>
+          <h3 id="product-tags-title" class="text-lg font-bold text-slate-900">Etiquetas de Produtos</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Etiquetas nascem no cadastro do produto e somem sozinhas quando nenhum produto as usa. Aqui só se arruma.</p>
+        </div>
+        <button type="button" data-action="close-product-tags" title="Fechar" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <ul id="product-tags-list" class="flex-1 overflow-y-auto px-6 py-4 space-y-1.5"></ul>
+      <div class="flex justify-end px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+        <button type="button" data-action="close-product-tags" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition">Fechar</button>
       </div>
     </div>
   </div>

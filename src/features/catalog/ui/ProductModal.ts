@@ -4,6 +4,7 @@ import { onDataChanged } from '@shared/ui/events';
 import { centsToInput, reaisToCents } from '@shared/ui/format';
 import { attempt, showToast } from '@shared/ui/toast';
 import { compressImageFile } from './imageCompression';
+import { TagField } from './TagField';
 
 export interface ProductDraft {
   priceCents?: number;
@@ -13,6 +14,7 @@ export interface ProductDraft {
 /** Modal de cadastro/edição de Produto ou Kit. */
 export class ProductModal {
   private currentImage = '';
+  private readonly tags = new TagField();
 
   constructor(private readonly onSaved: () => void) {}
 
@@ -25,6 +27,7 @@ export class ProductModal {
     byId<HTMLInputElement>('prod-image-file').addEventListener('change', (e) => void this.handleUpload(e));
     byId<HTMLInputElement>('prod-image-url').addEventListener('input', (e) => this.preview((e.target as HTMLInputElement).value));
     byId('prod-image-clear').addEventListener('click', () => this.clearImage());
+    this.tags.init();
     // Categorias criadas ou renomeadas no cadastro (aberto por cima deste modal) já aparecem na lista.
     onDataChanged(() => this.loadCategories());
   }
@@ -55,10 +58,13 @@ export class ProductModal {
     setInputValue('prod-internal', draft.internalNotes ?? '');
     this.clearImage();
     byId('modal-product-title').textContent = 'Novo Produto / Kit';
+    const catalogTags = (await attempt(() => api.catalog.tags()))?.tags ?? [];
+    this.tags.load([], catalogTags);
 
     if (id) {
       const prod = await attempt(() => api.catalog.get(id));
       if (prod) {
+        this.tags.load(prod.tags, catalogTags);
         byId('modal-product-title').textContent = 'Editar Produto / Kit';
         setInputValue('prod-id', prod.id);
         setInputValue('prod-name', prod.name);
@@ -112,6 +118,8 @@ export class ProductModal {
 
   private async save(): Promise<void> {
     const id = inputValue('prod-id');
+    // O texto digitado no campo de etiquetas e não confirmado também entra.
+    const tags = this.tags.value();
     const saved = await attempt(() =>
       api.catalog.save({
         id: id || null,
@@ -120,11 +128,13 @@ export class ProductModal {
         priceCents: reaisToCents(inputValue('prod-price')),
         image: this.currentImage || inputValue('prod-image-url').trim(),
         description: inputValue('prod-desc'),
-        internalNotes: inputValue('prod-internal')
+        internalNotes: inputValue('prod-internal'),
+        tags: tags.tags
       })
     );
     if (!saved) return;
     showToast(id ? 'Produto atualizado com sucesso!' : 'Produto adicionado ao catálogo!', 'emerald');
+    if (tags.warning) showToast(tags.warning, 'amber');
     this.close();
     this.onSaved();
   }

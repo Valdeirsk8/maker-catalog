@@ -8,8 +8,8 @@ export interface ComboboxOptions<T> {
   /** HTML de uma opção (o texto vindo da usuária deve ser escapado). */
   render(item: T): string;
   onPick(item: T): void;
-  /** Última opção, "+ Cadastrar “X”...": aparece quando há texto digitado. */
-  create?: { label(term: string): string; onCreate(term: string): void };
+  /** Última opção, "+ Cadastrar “X”...": aparece quando há texto digitado (e `show` permite, se informado). */
+  create?: { label(term: string): string; onCreate(term: string): void; show?(term: string, items: readonly T[]): boolean };
 }
 
 type Entry<T> = { kind: 'item'; item: T } | { kind: 'create'; term: string };
@@ -54,7 +54,7 @@ export class Combobox<T> {
     if (request !== this.request || document.activeElement !== this.o.input) return;
     this.shownTerm = term;
     this.entries = items.map((item) => ({ kind: 'item', item }) as Entry<T>);
-    if (this.o.create && term) this.entries.push({ kind: 'create', term });
+    if (this.o.create && term && (this.o.create.show?.(term, items) ?? true)) this.entries.push({ kind: 'create', term });
     this.active = this.entries.length > 0 ? 0 : -1;
     this.draw();
   }
