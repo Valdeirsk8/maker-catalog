@@ -23,7 +23,7 @@ src/
 │   ├── infrastructure/  SqliteDatabase + Migrator + migrações, adaptador IPC, log, relógio e UUID
 │   ├── ui/              Toast, modal de confirmação, abas, formatação, ponte `api`
 │   └── testing/         Dublês de teste (relógio fixo, ids sequenciais)
-├── main/            Processo principal do Electron: raiz de composição e registro IPC
+├── main/            Processo principal do Electron: raiz de composição, registro IPC e menu do botão direito (corretor pt-BR)
 ├── preload/         Ponte segura (contextBridge) com os clientes IPC tipados
 └── renderer/        index.html (marcação do protótipo), estilos Tailwind e bootstrap da UI
 ```

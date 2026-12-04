@@ -25,6 +25,7 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
   * **Como usar:** Clique no botão, selecione o arquivo de backup e tudo volta exatamente como estava.
   * **Por que importa:** Permite transferir seus dados do computador para o celular (ou vice-versa) em segundos.
 * **Sobre o app** (em Configurações): Mostra a versão instalada e se há atualização. O app se atualiza sozinho: quando uma versão nova estiver pronta, aparece um aviso no canto da tela.
+* **Corretor ortográfico:** Palavras escritas errado ficam sublinhadas em vermelho nos campos de texto. Clique com o botão direito na palavra para escolher a correção ou adicioná-la ao dicionário. O mesmo menu tem Recortar, Copiar e Colar.
 * **Limpar Exemplos:** Apaga os itens fictícios iniciais. Só aparece enquanto os exemplos existem.
   * **Como usar:** Clique quando estiver pronta para começar seu cadastro real do zero.
 
@@ -92,7 +93,8 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 | PEDIDOS EM ABERTO             |  | ATRASADOS / ENTREGAR HOJE     |  | TOTAL A RECEBER (PENDENTE)    |
 | 3                             |  | 2  ⚠️ Atenção aos prazos!     |  | R$ 138,00                     |
 +-------------------------------+  +-------------------------------+  +-------------------------------+
-| [+ Novo Pedido / Orçamento]                       [Produção: Todos v]  [Pagamento: Todos v]       |
+| [+ Novo Pedido / Orçamento]  [🔍 Buscar cliente ou produto...] [Produção v] [Pagamento v] [Ordem v]|
+| 3 pedidos · por entrega mais próxima                                    [Limpar busca e filtros]  |
 +---------------------------------------------------------------------------------------------------+
 |  +---------------------------------------------+  +---------------------------------------------+ |
 |  | Camila Andrade     [⏰ ENTREGAR HOJE 02/12] |  | Rafael Costa          [Entrega: 05/12/2026]  | |
@@ -110,14 +112,18 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 * **Nome do Cliente & WhatsApp:** Identificação e telefone opcional (se preencher o telefone, o botão do WhatsApp já abre direto na conversa do cliente).
 * **Puxar do catálogo...:** Seleciona um produto já cadastrado e preenche o nome e calcula o valor automaticamente conforme a quantidade.
 * **Qtd, Valor Total (R$) e Prazo de Entrega:** Registra exatamente o que foi combinado com o cliente.
+* **A definir:** Marque quando ainda não há data de entrega (comum em orçamentos). Ao escolher *Orçamento* num pedido novo, ela já vem marcada. O card e a mensagem do WhatsApp mostram "A Definir" no lugar da data. Quando combinar o prazo, desmarque e informe a data.
 * **Status da Produção:** *Orçamento*, *Aprovado / Na Fila*, *Imprimindo*, *Pronto* ou *Entregue*.
 * **Status do Pagamento:** *Pendente*, *Sinal 50% Pago* ou *Pago Total*.
 * **Observações:** Espaço para cores escolhidas, nomes personalizados ou detalhes de embalagem.
 
 ### Recursos da Tela e Por que Importam:
 * **Cartões de Alerta no Topo e Etiquetas de Prazo:**
-  * **Como usar:** Os pedidos são ordenados automaticamente pelo prazo mais próximo. Itens atrasados ficam com borda vermelha (`⚠️ ATRASADO`) e os do dia ficam destacados (`⏰ ENTREGAR HOJE`).
+  * **Como usar:** Os pedidos são ordenados automaticamente pelo prazo mais próximo. Itens atrasados ficam com borda vermelha (`⚠️ ATRASADO`) e os do dia ficam destacados (`⏰ ENTREGAR HOJE`). Os pedidos com prazo "A Definir" vêm depois dos que têm data, e os entregues ficam no fim. Pedidos sem data não contam como atrasados.
   * **Por que importa:** Elimina o estresse de tentar lembrar de cabeça o que precisa ser impresso primeiro.
+* **Busca e Ordem:**
+  * **Como usar:** Digite na busca o nome ou o telefone da cliente, o produto ou algo das observações. Não precisa de acento nem de maiúsculas ("decoracao" encontra "Decoração"), e o telefone pode ser digitado sem a máscara. Escolha a ordem: entrega mais próxima, entrega mais distante, cadastrados recentemente ou cliente (A–Z). **Limpar busca e filtros** volta à lista completa.
+  * **Por que importa:** Quando a cliente chama no WhatsApp, você acha o pedido dela em segundos.
 * **Troca Rápida de Status e "Marcar Pago Total":**
   * **Como usar:** Mude o status direto no cartão do pedido. Ao clicar em **Marcar Pago Total**, o sistema pergunta se você deseja lançar o valor recebido automaticamente no Fluxo de Caixa.
   * **Por que importa:** Evita digitação dupla e garante que nenhuma venda paga fique de fora do seu controle financeiro.

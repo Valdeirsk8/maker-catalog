@@ -2,6 +2,20 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Adicionado
+- **Busca na Fila de Pedidos** ([#1](https://github.com/Valdeirsk8/maker-catalog/issues/1)): encontre pedidos pelo nome ou telefone da cliente, pelo produto ou pelas observações, sem se preocupar com maiúsculas, acentos ou a máscara do telefone. Funciona junto com os filtros de produção e pagamento.
+- **Ordenar a Fila** por entrega mais próxima (padrão), entrega mais distante, cadastrados recentemente ou cliente (A–Z). Uma linha mostra quantos pedidos foram encontrados, e **Limpar busca e filtros** volta à lista completa.
+- **Prazo de entrega "A Definir"** ([#2](https://github.com/Valdeirsk8/maker-catalog/issues/2)): o prazo passou a ser opcional. Marque **A definir** no pedido (num orçamento novo ela já vem marcada) e o card e a mensagem do WhatsApp mostram "A Definir" no lugar da data. Pedidos sem data nunca aparecem como atrasados. Num pedido já aprovado, o selo fica em âmbar, para lembrar de combinar a data.
+- **Corretor ortográfico em português** ([#5](https://github.com/Valdeirsk8/maker-catalog/issues/5)): clique com o botão direito numa palavra sublinhada para ver as sugestões ou adicioná-la ao dicionário. O botão direito também traz Recortar, Copiar, Colar e Selecionar tudo. O corretor fica desligado nas buscas, no nome da cliente e nas anotações internas do produto.
+
+### Alterado
+- Na ordem padrão da Fila, os pedidos entregues ficam no fim. Antes, um pedido entregue há meses aparecia no topo com o filtro em "Todos".
+- A busca do catálogo também passou a ignorar acentos.
+- O backup (`.json`) passa para o formato versão 5 e aceita pedidos sem prazo. Um backup feito numa versão mais nova do app é recusado com uma explicação.
+- Migração 5 do banco: o prazo de entrega dos pedidos pode ficar vazio. A tabela de pedidos é recriada com os mesmos dados, e a cópia de segurança é feita antes, como sempre.
+
 ## [1.4.0] - 2026-12-03
 
 ### Adicionado
