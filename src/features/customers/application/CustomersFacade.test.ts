@@ -19,16 +19,17 @@ interface Repos {
   uow: UnitOfWork;
 }
 
-const order = (over: Partial<SaveOrderInput> = {}): SaveOrderInput => ({
-  item: 'Chaveiro',
-  quantity: 1,
-  totalCents: 1500,
+/** Pedido de um item (atalhos `item`, `quantity` e `totalCents` para o item único). */
+type TestOrder = Partial<SaveOrderInput> & { item?: string; quantity?: number; totalCents?: number };
+const order = ({ item = 'Chaveiro', quantity = 1, totalCents = 1500, ...over }: TestOrder = {}): SaveOrderInput => ({
+  items: [{ description: item, quantity, amountCents: totalCents }],
+  paidCents: 0,
   dueDate: '2026-12-10',
   status: 'Aprovado / Na Fila',
-  payment: 'Pendente',
   notes: '',
   ...over
 });
+const firstItem = (o: { items: { description: string }[] }) => o.items[0]!.description;
 
 describe.each<[string, () => Repos]>([
   ['em memória', () => ({ orders: new InMemoryOrderRepository(), customers: new InMemoryCustomerRepository(), uow: new ImmediateUnitOfWork() })],
@@ -98,7 +99,7 @@ describe.each<[string, () => Repos]>([
   });
 
   it('cadastra a cliente nova junto com o pedido, e não grava a cliente se o pedido for inválido', () => {
-    const saved = orders.save(order({ newCustomer: { name: 'Paula Reis', phone: '21988887777', address: 'Centro' } }));
+    const saved = orders.save(order({ newCustomer: { name: 'Paula Reis', phone: '21988887777', address: 'Centro' } })).order;
     expect(saved).toMatchObject({ client: 'Paula Reis', phone: '21988887777' });
     expect(customers.list()).toEqual([expect.objectContaining({ id: saved.customerId, name: 'Paula Reis', orderCount: 1 })]);
 
@@ -117,8 +118,8 @@ describe.each<[string, () => Repos]>([
 
   it('corrigir o telefone no cadastro corrige o WhatsApp de todos os pedidos dela', () => {
     const c = customers.save({ name: 'Mariana', phone: '11911112222', address: '' });
-    const o1 = orders.save(order({ customerId: c.id }));
-    const o2 = orders.save(order({ customerId: c.id, item: 'Vaso' }));
+    const o1 = orders.save(order({ customerId: c.id })).order;
+    const o2 = orders.save(order({ customerId: c.id, item: 'Vaso' })).order;
     customers.save({ id: c.id, name: 'Mariana Silva', phone: '11933334444', address: '' });
 
     for (const id of [o1.id, o2.id]) {
@@ -136,8 +137,8 @@ describe.each<[string, () => Repos]>([
     orders.save(order({ customerId: maria.id, item: 'B', status: 'Entregue' }));
     orders.save(order({ customerId: mariana.id, item: 'C' }));
 
-    expect(orders.list({ customerId: maria.id }).map((o) => o.item)).toEqual(['A', 'B']);
-    expect(orders.list({ search: 'maria' }).map((o) => o.item).sort()).toEqual(['A', 'B', 'C']);
-    expect(orders.list({ customerId: maria.id, status: 'Ativos' }).map((o) => o.item)).toEqual(['A']);
+    expect(orders.list({ customerId: maria.id }).map(firstItem)).toEqual(['A', 'B']);
+    expect(orders.list({ search: 'maria' }).map(firstItem).sort()).toEqual(['A', 'B', 'C']);
+    expect(orders.list({ customerId: maria.id, status: 'Ativos' }).map(firstItem)).toEqual(['A']);
   });
 });

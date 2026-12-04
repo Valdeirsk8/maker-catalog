@@ -6,9 +6,9 @@ import { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
 import { Customer } from '@features/customers/domain/Customer';
 import type { CustomerRepository } from '@features/customers/domain/CustomerRepository';
-import { Order } from '../../domain/Order';
+import { Order, type OrderChanges } from '../../domain/Order';
 import type { OrderRepository } from '../../domain/OrderRepository';
-import type { OrderDTO, SaveOrderInput } from '../OrdersService';
+import type { SaveOrderInput, SaveOrderResultDTO } from '../OrdersService';
 import { toOrderDTO } from '../orderMapper';
 
 /**
@@ -25,37 +25,49 @@ export class SaveOrder {
     private readonly uow: UnitOfWork
   ) {}
 
-  execute(input: SaveOrderInput): OrderDTO {
+  execute(input: SaveOrderInput): SaveOrderResultDTO {
     const due = String(input.dueDate ?? '').trim();
     if (due && !LocalDate.isValid(due)) throw new DomainError('Informe um prazo de entrega válido ou marque "A definir".');
+    const today = this.clock.today();
+    const newId = () => this.ids.next();
 
     return this.uow.run(() => {
       const customer = this.resolveCustomer(input);
-      const data = {
+      const changes: OrderChanges = {
         customerId: customer.id,
-        item: input.item,
-        quantity: Number(input.quantity),
-        total: Money.fromCents(Number(input.totalCents)),
+        items: (input.items ?? []).map((i) => ({
+          id: i.id ?? null,
+          productId: i.productId ?? null,
+          description: i.description,
+          quantity: Number(i.quantity),
+          amount: Money.fromCents(Number(i.amountCents))
+        })),
         dueDate: due ? LocalDate.parse(due) : null,
         status: input.status,
-        payment: input.payment,
+        paid: Money.fromCents(Number(input.paidCents) || 0),
         notes: input.notes
       };
 
       let order: Order;
+      let paidBefore = Money.ZERO;
       if (input.id) {
         const existing = this.orders.findById(input.id);
         if (!existing) throw new DomainError('Pedido não encontrado. Ele pode ter sido excluído.');
-        existing.update(data);
+        paidBefore = existing.paid;
+        existing.update(changes, today, newId);
         order = existing;
       } else {
-        order = Order.create({ id: this.ids.next(), ...data });
+        order = Order.place(newId(), changes, today, newId);
       }
 
       // Tudo validado: só agora grava (a cliente nova antes, por causa da chave estrangeira).
       if (!this.customers.findById(customer.id)) this.customers.save(customer);
       this.orders.save(order);
-      return toOrderDTO(order, this.clock.today(), { name: customer.name, phone: customer.phone });
+      return {
+        order: toOrderDTO(order, today, { name: customer.name, phone: customer.phone }),
+        receivedDeltaCents: order.paid.subtract(paidBefore).cents,
+        cashDescription: order.cashDescription(customer.name)
+      };
     });
   }
 

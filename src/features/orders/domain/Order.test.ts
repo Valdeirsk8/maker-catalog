@@ -1,22 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { LocalDate } from '@shared/domain/LocalDate';
 import { Money } from '@shared/domain/Money';
-import { Order, type OrderProps } from './Order';
+import { Order, type OrderChanges, type OrderProps } from './Order';
+import type { OrderItemProps } from './OrderItem';
 import { OrderMessages } from './OrderMessages';
 
 const today = LocalDate.parse('2026-12-02');
+const item = (over: Partial<OrderItemProps> = {}): OrderItemProps => ({
+  id: 'i1',
+  productId: 'prod_1',
+  description: 'Kit de Colorir',
+  quantity: 2,
+  amount: Money.fromReais(76),
+  addedOn: today.addDays(-3),
+  ...over
+});
 const props = (over: Partial<OrderProps> = {}): OrderProps => ({
   id: 'o1',
   customerId: 'cli_1',
-  item: 'Kit de Colorir',
-  quantity: 2,
-  total: Money.fromReais(76),
+  items: [item()],
   dueDate: today,
   status: 'Imprimindo',
-  payment: 'Sinal 50% Pago',
+  paid: Money.fromReais(38),
   notes: '',
   ...over
 });
+const changesOf = (order: Order, over: Partial<OrderChanges> = {}): OrderChanges => ({
+  customerId: order.customerId,
+  items: order.items.map((i) => ({ id: i.id, productId: i.productId, description: i.description, quantity: i.quantity, amount: i.amount })),
+  dueDate: order.dueDate,
+  status: order.status,
+  paid: order.paid,
+  notes: order.notes,
+  ...over
+});
+let seq = 0;
+const newId = () => `novo${++seq}`;
 
 describe('Order', () => {
   it('classifica o prazo: atrasado, hoje, no prazo e concluído', () => {
@@ -26,10 +45,58 @@ describe('Order', () => {
     expect(Order.create(props({ dueDate: today.addDays(-5), status: 'Entregue' })).dueState(today)).toBe('done');
   });
 
-  it('calcula o valor pendente descontando o sinal de 50%', () => {
-    expect(Order.create(props({ payment: 'Pendente' })).pendingAmount().cents).toBe(7600);
-    expect(Order.create(props({ payment: 'Sinal 50% Pago' })).pendingAmount().cents).toBe(3800);
-    expect(Order.create(props({ payment: 'Pago Total' })).pendingAmount().cents).toBe(0);
+  it('total é a soma dos itens; o status do pagamento sai do valor recebido', () => {
+    const two = [item(), item({ id: 'i2', description: 'Chaveiro', quantity: 1, amount: Money.fromReais(24) })];
+    const status = (paid: number, items = two) => Order.create(props({ items, paid: Money.fromReais(paid) }));
+    expect(status(0).total().cents).toBe(10000);
+    expect(status(0).paymentStatus()).toBe('Pendente');
+    expect(status(35).paymentStatus()).toBe('Sinal Pago');
+    expect(status(35).pendingAmount().cents).toBe(6500);
+    expect(status(100).paymentStatus()).toBe('Pago Total');
+    expect(status(120).paymentStatus()).toBe('Pago Total');
+    expect(status(120).pendingAmount().cents).toBe(0);
+    expect(status(120).overpaidAmount().cents).toBe(2000);
+    // Total zero (ex.: brinde) nunca fica "Pago Total" por acaso.
+    expect(status(0, [item({ amount: Money.ZERO })]).paymentStatus()).toBe('Pendente');
+  });
+
+  it('aceite da issue: R$ 70 com R$ 35 pagos, inclui um item de R$ 25 → total R$ 95, falta R$ 60, Sinal Pago', () => {
+    const order = Order.create(props({ items: [item({ amount: Money.fromReais(70) })], paid: Money.fromReais(35) }));
+    const changes = changesOf(order);
+    changes.items.push({ description: 'Chaveiro extra', quantity: 1, amount: Money.fromReais(25) });
+    order.update(changes, today, newId);
+    expect(order.total().cents).toBe(9500);
+    expect(order.pendingAmount().cents).toBe(6000);
+    expect(order.paymentStatus()).toBe('Sinal Pago');
+    const added = order.items[1]!;
+    expect(added.addedOn?.iso).toBe(today.iso);
+    expect(added.productId).toBeNull();
+    expect(order.items[0]!.addedOn?.iso).toBe(today.addDays(-3).iso); // o item antigo mantém a data
+  });
+
+  it('reconcilia os itens pelo id: mantém, altera, remove e exige pelo menos um', () => {
+    const order = Order.create(props({ items: [item(), item({ id: 'i2', description: 'Vaso' })] }));
+    const changes = changesOf(order);
+    changes.items = [{ ...changes.items[1]!, quantity: 3 }];
+    order.update(changes, today, newId);
+    expect(order.items.map((i) => [i.id, i.quantity])).toEqual([['i2', 3]]);
+    expect(() => order.update(changesOf(order, { items: [] }), today, newId)).toThrow('pelo menos um item');
+  });
+
+  it('pedido entregue não aceita item novo nem alteração; mudando o status, aceita', () => {
+    const order = Order.create(props({ status: 'Entregue' }));
+    const withNew = changesOf(order);
+    withNew.items.push({ description: 'Mais um', quantity: 1, amount: Money.fromReais(10) });
+    expect(() => order.update(withNew, today, newId)).toThrow('Pedido já entregue. Crie um novo pedido.');
+    const changed = changesOf(order);
+    changed.items[0] = { ...changed.items[0]!, quantity: 5 };
+    expect(() => order.update(changed, today, newId)).toThrow('mude antes o status');
+    // Só observações e pagamento: tudo bem.
+    order.update(changesOf(order, { notes: 'Retirou', paid: Money.fromReais(76) }), today, newId);
+    expect(order.paymentStatus()).toBe('Pago Total');
+    // Voltando o status, pode incluir.
+    order.update({ ...withNew, status: 'Pronto' }, today, newId);
+    expect(order.items).toHaveLength(2);
   });
 
   it('ao quitar devolve apenas o restante recebido agora', () => {
@@ -37,29 +104,49 @@ describe('Order', () => {
     const receipt = order.markAsPaid('Camila Andrade');
     expect(receipt.amountReceived.cents).toBe(3800);
     expect(receipt.description).toBe('Pedido: Camila Andrade (2x Kit de Colorir)');
-    expect(order.payment).toBe('Pago Total');
+    expect(order.paymentStatus()).toBe('Pago Total');
+    expect(order.paid.cents).toBe(7600);
     expect(() => order.markAsPaid('Camila Andrade')).toThrow('já está quitado');
+  });
+
+  it('a descrição do caixa lista os itens e não passa de 120 caracteres', () => {
+    const many = Array.from({ length: 12 }, (_, n) => item({ id: `i${n}`, description: `Chaveiro modelo ${n}`, quantity: 1 }));
+    const text = Order.create(props({ items: many })).cashDescription('Mariana');
+    expect(text.length).toBeLessThanOrEqual(120);
+    expect(text.startsWith('Pedido: Mariana (1x Chaveiro modelo 0, 1x Chaveiro modelo 1')).toBe(true);
+    expect(text.endsWith('…)')).toBe(true);
   });
 
   it.each([
     [{ customerId: ' ' }, 'Escolha a cliente do pedido'],
-    [{ item: '' }, 'Informe o produto'],
-    [{ quantity: 0 }, 'quantidade'],
-    [{ quantity: 1.5 }, 'quantidade'],
-    [{ total: Money.fromReais(-1) }, 'negativo'],
-    [{ status: 'Perdido' as never }, 'Status de produção inválido.'],
-    [{ payment: 'Fiado' as never }, 'Status de pagamento inválido.']
+    [{ items: [] }, 'pelo menos um item'],
+    [{ items: [item({ description: ' ' })] }, 'Informe a descrição'],
+    [{ items: [item({ quantity: 0 })] }, 'quantidade'],
+    [{ items: [item({ quantity: 1.5 })] }, 'quantidade'],
+    [{ items: [item({ amount: Money.fromReais(-1) })] }, 'não pode ser negativo'],
+    [{ items: [item(), item()] }, 'itens repetidos'],
+    [{ paid: Money.fromReais(-1) }, 'recebido não pode ser negativo'],
+    [{ status: 'Perdido' as never }, 'Status de produção inválido.']
   ])('valida regras de negócio %#', (over, message) => {
     expect(() => Order.create(props(over))).toThrow(message);
   });
 
-  it('gera mensagem de cobrança com valor pendente ou quitado', () => {
-    const pending = OrderMessages.statusUpdate(Order.create(props()), 'Camila Andrade').replace(/\u00a0/g, ' ');
+  it('gera mensagem de cobrança com itens, total, já pago e pendente', () => {
+    const nb = (s: string) => s.replace(/ /g, ' ');
+    const pending = nb(OrderMessages.statusUpdate(Order.create(props()), 'Camila Andrade'));
     expect(pending).toContain('Olá *Camila Andrade*!');
+    expect(pending).toContain('*Item:* 2x Kit de Colorir');
     expect(pending).toContain('*Previsão/Prazo:* 02/12/2026');
-    expect(pending).toContain('*Valor pendente:* R$ 38,00 (Sinal 50% Pago)');
+    expect(pending).toContain('*Total:* R$ 76,00 (já pago: R$ 38,00)');
+    expect(pending).toContain('*Valor pendente:* R$ 38,00');
 
-    const paid = OrderMessages.statusUpdate(Order.create(props({ payment: 'Pago Total' })), 'Camila Andrade').replace(/\u00a0/g, ' ');
+    const two = Order.create(props({ items: [item(), item({ id: 'i2', description: 'Chaveiro', quantity: 1, amount: Money.fromReais(19) })] }));
+    const list = nb(OrderMessages.statusUpdate(two, 'Camila Andrade'));
+    expect(list).toContain('• 2x Kit de Colorir: R$ 76,00');
+    expect(list).toContain('• 1x Chaveiro: R$ 19,00');
+    expect(list).toContain('*Valor pendente:* R$ 57,00');
+
+    const paid = nb(OrderMessages.statusUpdate(Order.create(props({ paid: Money.fromReais(76) })), 'Camila Andrade'));
     expect(paid).toContain('*Pagamento:* Quitado (R$ 76,00)');
   });
 });
@@ -74,19 +161,18 @@ describe('Order: prazo "A Definir" e busca', () => {
 
   it('a mensagem mostra "A Definir" no lugar da data', () => {
     expect(OrderMessages.statusUpdate(Order.create(props({ dueDate: null })), 'Camila Andrade')).toContain('*Previsão/Prazo:* A Definir');
-    expect(OrderMessages.statusUpdate(Order.create(props()), 'Camila Andrade')).toContain('*Previsão/Prazo:* 02/12/2026');
   });
 
-  it('busca ignora maiúsculas, acentos e a máscara do telefone', () => {
+  it('busca em todos os itens, ignorando maiúsculas, acentos e a máscara do telefone', () => {
     const contact = { name: 'Camila Andrade', phone: '11988887777' };
-    const order = Order.create(props({ item: 'Kit de Colorir', notes: 'Tema Dinossauros' }));
+    const order = Order.create(props({ items: [item(), item({ id: 'i2', description: 'Luminária Lua' })], notes: 'Tema Dinossauros' }));
     const matches = (term: string) => order.matches(term, contact);
     expect(matches('')).toBe(true);
     expect(matches('  camila  ')).toBe(true);
     expect(matches('COLORIR')).toBe(true);
+    expect(matches('luminaria')).toBe(true);
     expect(matches('dinossáuros')).toBe(true);
     expect(matches('98888')).toBe(true);
-    expect(matches('11988887777')).toBe(true);
     expect(matches('12345')).toBe(false);
     expect(matches('unicórnio')).toBe(false);
   });

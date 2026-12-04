@@ -9,20 +9,40 @@ import type { OrderRepository } from '../domain/OrderRepository';
 import { InMemoryOrderRepository } from '../infrastructure/InMemoryOrderRepository';
 import { SqliteOrderRepository } from '../infrastructure/SqliteOrderRepository';
 import { OrdersFacade } from './OrdersFacade';
-import type { SaveOrderInput } from './OrdersService';
+import type { OrderDTO, SaveOrderInput } from './OrdersService';
 import type { OrderSort } from '../domain/OrderSorting';
 
-/** Pedido com cliente nova (cada chamada cadastra uma cliente com este nome e telefone). */
-type TestInput = Partial<SaveOrderInput> & { client?: string; phone?: string };
-const input = ({ client = 'Rafael Costa', phone = '11977776666', ...over }: TestInput = {}): SaveOrderInput => ({
+/**
+ * Pedido de um item com cliente nova (cada chamada cadastra uma cliente com este nome e telefone).
+ * `item`, `quantity` e `totalCents` montam o item único; `paidPercent` calcula o já recebido.
+ */
+type TestInput = Partial<SaveOrderInput> & { client?: string; phone?: string; item?: string; quantity?: number; totalCents?: number; paidPercent?: number };
+const input = ({
+  client = 'Rafael Costa',
+  phone = '11977776666',
+  item = 'Chaveiro Nome',
+  quantity = 10,
+  totalCents = 10000,
+  paidPercent = 0,
+  ...over
+}: TestInput = {}): SaveOrderInput => ({
   newCustomer: { name: client, phone, address: '' },
-  item: 'Chaveiro Nome',
-  quantity: 10,
-  totalCents: 10000,
+  items: [{ description: item, quantity, amountCents: totalCents }],
+  paidCents: Math.round((totalCents * paidPercent) / 100),
   dueDate: '2026-12-05',
   status: 'Aprovado / Na Fila',
-  payment: 'Pendente',
   notes: '',
+  ...over
+});
+/** Mesmo pedido, salvo de novo (edição) sem cadastrar outra cliente. */
+const again = (saved: OrderDTO, over: Partial<SaveOrderInput> = {}): SaveOrderInput => ({
+  id: saved.id,
+  customerId: saved.customerId,
+  items: saved.items,
+  paidCents: saved.paidCents,
+  dueDate: saved.dueDate,
+  status: saved.status,
+  notes: saved.notes,
   ...over
 });
 
@@ -60,7 +80,7 @@ describe.each<[string, () => Repos]>([
   });
 
   it('filtra por produção (incluindo "Ativos") e pagamento', () => {
-    orders.save(input({ client: 'Entregue', status: 'Entregue', payment: 'Pago Total' }));
+    orders.save(input({ client: 'Entregue', status: 'Entregue', paidPercent: 100 }));
     orders.save(input({ client: 'Fila' }));
     expect(orders.list({ status: 'Ativos' }).map((o) => o.client)).toEqual(['Fila']);
     expect(orders.list({ status: 'Entregue' }).map((o) => o.client)).toEqual(['Entregue']);
@@ -68,23 +88,23 @@ describe.each<[string, () => Repos]>([
   });
 
   it('resume pedidos em aberto, urgentes e total a receber', () => {
-    orders.save(input({ dueDate: '2026-12-02', payment: 'Sinal 50% Pago', totalCents: 7600 }));
-    orders.save(input({ dueDate: '2026-12-05', payment: 'Pendente', totalCents: 10000 }));
-    orders.save(input({ dueDate: '2026-12-01', status: 'Pronto', payment: 'Pago Total', totalCents: 3200 }));
-    orders.save(input({ dueDate: '2026-11-01', status: 'Entregue', payment: 'Pago Total' }));
+    orders.save(input({ dueDate: '2026-12-02', paidPercent: 50, totalCents: 7600 }));
+    orders.save(input({ dueDate: '2026-12-05', totalCents: 10000 }));
+    orders.save(input({ dueDate: '2026-12-01', status: 'Pronto', paidPercent: 100, totalCents: 3200 }));
+    orders.save(input({ dueDate: '2026-11-01', status: 'Entregue', paidPercent: 100 }));
     expect(orders.summary()).toEqual({ openCount: 3, urgentCount: 2, receivableCents: 13800 });
   });
 
   it('edita, troca status, quita e exclui pedidos', () => {
-    const created = orders.save(input());
-    orders.save({ ...input({ notes: '5 azul e 5 rosa' }), id: created.id });
+    const created = orders.save(input()).order;
+    orders.save(again(created, { notes: '5 azul e 5 rosa' }));
     expect(orders.get(created.id)?.notes).toBe('5 azul e 5 rosa');
 
     expect(orders.changeStatus(created.id, 'Imprimindo').status).toBe('Imprimindo');
 
     const paid = orders.markAsPaid(created.id);
     expect(paid.receivedCents).toBe(10000);
-    expect(paid.order.payment).toBe('Pago Total');
+    expect(paid.order.paymentStatus).toBe('Pago Total');
     expect(paid.cashDescription).toBe('Pedido: Rafael Costa (10x Chaveiro Nome)');
 
     orders.remove(created.id);
@@ -92,7 +112,7 @@ describe.each<[string, () => Repos]>([
   });
 
   it('devolve a mensagem com o telefone da cliente', () => {
-    const created = orders.save(input());
+    const created = orders.save(input()).order;
     const msg = orders.statusMessage(created.id);
     expect(msg.phone).toBe('11977776666');
     expect(msg.text).toContain('*Status:* Aprovado / Na Fila');
@@ -104,14 +124,14 @@ describe.each<[string, () => Repos]>([
   });
 
   it('aceita pedido sem prazo ("A Definir"), que nunca fica urgente', () => {
-    const quote = orders.save(input({ status: 'Orçamento', dueDate: null }));
+    const quote = orders.save(input({ status: 'Orçamento', dueDate: null })).order;
     expect(quote).toMatchObject({ dueDate: null, dueState: 'unscheduled' });
-    expect(orders.save({ ...input({ dueDate: '  ' }), id: quote.id }).dueDate).toBeNull();
+    expect(orders.save(again(quote, { dueDate: '  ' })).order.dueDate).toBeNull();
     expect(orders.get(quote.id)?.dueDate).toBeNull();
     expect(orders.summary()).toEqual({ openCount: 1, urgentCount: 0, receivableCents: 10000 });
     expect(orders.statusMessage(quote.id).text).toContain('*Previsão/Prazo:* A Definir');
 
-    expect(orders.save({ ...input({ dueDate: '2026-12-01' }), id: quote.id }).dueState).toBe('overdue');
+    expect(orders.save(again(quote, { dueDate: '2026-12-01' })).order.dueState).toBe('overdue');
   });
 
   it('busca por cliente, produto, observações e telefone, sem acentos', () => {
@@ -129,9 +149,9 @@ describe.each<[string, () => Repos]>([
   });
 
   it('busca junto com os filtros', () => {
-    orders.save(input({ client: 'Ana', item: 'Chaveiro', payment: 'Pago Total' }));
+    orders.save(input({ client: 'Ana', item: 'Chaveiro', paidPercent: 100 }));
     orders.save(input({ client: 'Bia', item: 'Chaveiro' }));
-    orders.save(input({ client: 'Cris', item: 'Vaso', payment: 'Pago Total' }));
+    orders.save(input({ client: 'Cris', item: 'Vaso', paidPercent: 100 }));
     expect(orders.list({ search: 'chaveiro', payment: 'Pago Total' }).map((o) => o.client)).toEqual(['Ana']);
   });
 
@@ -148,5 +168,39 @@ describe.each<[string, () => Repos]>([
     expect(order('due-desc')).toEqual(['Daqui a 8 dias', 'Atrasado', 'Sem data', 'Entregue recente', 'Entregue antigo', 'Entregue sem data']);
     expect(order('recent')).toEqual(['Entregue sem data', 'Entregue recente', 'Atrasado', 'Sem data', 'Daqui a 8 dias', 'Entregue antigo']);
     expect(order('client')).toEqual(['Atrasado', 'Daqui a 8 dias', 'Entregue antigo', 'Entregue recente', 'Entregue sem data', 'Sem data']);
+  });
+
+  it('vários itens: inclui um item depois do sinal e calcula o que falta (aceite da issue #4)', () => {
+    const first = orders.save(input({ item: 'Topo de Bolo', quantity: 1, totalCents: 7000, paidPercent: 50 }));
+    expect(first.receivedDeltaCents).toBe(3500);
+    expect(first.order).toMatchObject({ totalCents: 7000, paidCents: 3500, pendingCents: 3500, paymentStatus: 'Sinal Pago' });
+    expect(first.order.items[0]).toMatchObject({ description: 'Topo de Bolo', addedOn: '2026-12-02' });
+
+    const updated = orders.save(again(first.order, { items: [...first.order.items, { description: 'Chaveiro extra', quantity: 1, amountCents: 2500 }] }));
+    expect(updated.receivedDeltaCents).toBe(0);
+    expect(updated.order).toMatchObject({ totalCents: 9500, paidCents: 3500, pendingCents: 6000, paymentStatus: 'Sinal Pago' });
+    expect(updated.order.items.map((i) => i.description)).toEqual(['Topo de Bolo', 'Chaveiro extra']);
+    expect(updated.order.items[0]!.id).toBe(first.order.items[0]!.id);
+    expect(updated.cashDescription).toBe('Pedido: Rafael Costa (1x Topo de Bolo, 1x Chaveiro extra)');
+
+    const settled = orders.markAsPaid(first.order.id);
+    expect(settled.receivedCents).toBe(6000);
+    expect(orders.summary().receivableCents).toBe(0);
+    expect(orders.list({ payment: 'Pago Total' })).toHaveLength(1);
+  });
+
+  it('aumentar o recebido ao editar devolve a diferença para lançar no caixa', () => {
+    const created = orders.save(input({ totalCents: 8000 })).order;
+    const res = orders.save(again(created, { paidCents: 3000 }));
+    expect(res.receivedDeltaCents).toBe(3000);
+    expect(orders.list({ payment: 'Sinal Pago' })).toHaveLength(1);
+    expect(orders.save(again(res.order, { paidCents: 2000 })).receivedDeltaCents).toBe(-1000);
+  });
+
+  it('não grava nada quando o pedido é inválido (nem a cliente nova)', () => {
+    expect(() => orders.save(input({ items: [] }))).toThrow('pelo menos um item');
+    expect(() => orders.save(input({ paidCents: -1 }))).toThrow('negativo');
+    expect(orders.list()).toEqual([]);
+    expect(repos.customers.findAll()).toEqual([]);
   });
 });

@@ -1,10 +1,13 @@
 import { api } from '@shared/ui/api';
 import { Combobox } from '@shared/ui/combobox';
+import { confirmAction } from '@shared/ui/confirmDialog';
 import { byId, hideModal, inputValue, setInputValue, showModal, escapeHtml } from '@shared/ui/dom';
-import { centsToInput, formatBRL, reaisToCents, todayISO } from '@shared/ui/format';
+import { formatBRL, todayISO } from '@shared/ui/format';
 import { attempt, showToast } from '@shared/ui/toast';
 import type { CustomerDTO } from '@features/customers/application/CustomersService';
-import type { PaymentStatus, ProductionStatus } from '../domain/OrderStatus';
+import type { SaveOrderResultDTO } from '../application/OrdersService';
+import type { ProductionStatus } from '../domain/OrderStatus';
+import { OrderItemsEditor } from './OrderItemsEditor';
 
 const MAX_CUSTOMER_OPTIONS = 8;
 const countText = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -31,7 +34,9 @@ function customerOption(c: CustomerDTO): string {
 
 /** Modal de cadastro/edição de Pedido ou Orçamento. */
 export class OrderModal {
-  private catalogPrices = new Map<string, { name: string; priceCents: number }>();
+  private readonly items = new OrderItemsEditor();
+  /** Status com que o pedido foi aberto: entregue trava os itens enquanto continuar entregue. */
+  private openedStatus: ProductionStatus | null = null;
   /** Pedido novo cuja data ainda não foi mexida: escolher "Orçamento" marca "A definir". */
   private dueUntouched = false;
   private customerMode: CustomerMode = 'search';
@@ -44,6 +49,7 @@ export class OrderModal {
   ) {}
 
   init(): void {
+    this.items.init();
     this.picker = new Combobox<CustomerDTO>({
       input: byId<HTMLInputElement>('order-customer-search'),
       list: byId('order-customer-options'),
@@ -64,7 +70,6 @@ export class OrderModal {
       e.preventDefault();
       void this.save();
     });
-    byId<HTMLSelectElement>('order-catalog-quickfill').addEventListener('change', (e) => this.quickFill((e.target as HTMLSelectElement).value));
 
     byId('order-due').addEventListener('input', () => (this.dueUntouched = false));
     byId<HTMLInputElement>('order-due-tbd').addEventListener('change', (e) => {
@@ -73,6 +78,7 @@ export class OrderModal {
     });
     byId('order-status').addEventListener('change', () => {
       if (this.dueUntouched && inputValue('order-status') === 'Orçamento') this.setDueToBeDefined(true);
+      this.refreshItemsLock();
     });
   }
 
@@ -137,48 +143,48 @@ export class OrderModal {
     if (saved) this.chooseCustomer(saved);
   }
 
-  async open(id: string | null = null, preset: { customerId?: string } = {}): Promise<void> {
-    const products = (await attempt(() => api.catalog.list())) ?? [];
-    this.catalogPrices = new Map(products.map((p) => [p.id, { name: p.name, priceCents: p.priceCents }]));
-    byId('order-catalog-quickfill').innerHTML =
-      '<option value="">Puxar do catálogo...</option>' +
-      products.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${formatBRL(p.priceCents)})</option>`).join('');
-
+  /**
+   * Abre o pedido. `preset.customerId`: pedido novo já com a cliente ("+ Pedido" da aba
+   * Clientes). `preset.addItem`: abre direto na caixa de incluir item ("+ Item" do card).
+   */
+  async open(id: string | null = null, preset: { customerId?: string; addItem?: boolean } = {}): Promise<void> {
     setInputValue('order-id', '');
     setInputValue('order-customer-id', '');
     setInputValue('order-customer-search', '');
     this.setCustomerMode('search');
-    setInputValue('order-item', '');
-    setInputValue('order-qty', 1);
-    setInputValue('order-total', '');
     setInputValue('order-due', todayISO(3));
     this.setDueToBeDefined(false);
     this.dueUntouched = !id;
     setInputValue('order-status', 'Aprovado / Na Fila');
-    setInputValue('order-payment', 'Pendente');
     setInputValue('order-notes', '');
+    this.openedStatus = null;
     byId('modal-order-title').textContent = 'Novo Pedido / Orçamento';
 
-    if (id) {
-      const order = await attempt(() => api.orders.get(id));
-      if (order) {
-        byId('modal-order-title').textContent = 'Editar Pedido / Orçamento';
-        setInputValue('order-id', order.id);
-        await this.presetCustomer(order.customerId);
-        setInputValue('order-item', order.item);
-        setInputValue('order-qty', order.quantity);
-        setInputValue('order-total', centsToInput(order.totalCents));
-        setInputValue('order-due', order.dueDate ?? '');
-        this.setDueToBeDefined(order.dueDate === null);
-        setInputValue('order-status', order.status);
-        setInputValue('order-payment', order.payment);
-        setInputValue('order-notes', order.notes);
-      }
+    const order = id ? await attempt(() => api.orders.get(id)) : null;
+    if (id && !order) return;
+    await this.items.load(order?.items ?? [], order?.paidCents ?? 0);
+    if (order) {
+      byId('modal-order-title').textContent = 'Editar Pedido / Orçamento';
+      setInputValue('order-id', order.id);
+      await this.presetCustomer(order.customerId);
+      setInputValue('order-due', order.dueDate ?? '');
+      this.setDueToBeDefined(order.dueDate === null);
+      setInputValue('order-status', order.status);
+      setInputValue('order-notes', order.notes);
+      this.openedStatus = order.status;
     }
-    if (!id && preset.customerId) await this.presetCustomer(preset.customerId);
+    this.refreshItemsLock();
+    if (!order && preset.customerId) await this.presetCustomer(preset.customerId);
     showModal('modal-order');
     if (this.customerMode === 'search') byId<HTMLInputElement>('order-customer-search').focus();
-    else byId<HTMLInputElement>('order-item').focus();
+    else if (!order || preset.addItem) this.items.focusAdd();
+    else byId('order-items').querySelector<HTMLInputElement>('input:not([disabled])')?.focus();
+    if (preset.addItem) byId('order-item-add').scrollIntoView({ block: 'center' });
+  }
+
+  /** Itens travados enquanto o pedido estava e continua "Entregue" (a mesma regra do domínio). */
+  private refreshItemsLock(): void {
+    this.items.setLocked(this.openedStatus === 'Entregue' && inputValue('order-status') === 'Entregue');
   }
 
   private async presetCustomer(customerId: string): Promise<void> {
@@ -188,15 +194,6 @@ export class OrderModal {
 
   close(): void {
     hideModal('modal-order');
-  }
-
-  /** "Puxar do catálogo": preenche o item e calcula o total pela quantidade. */
-  private quickFill(productId: string): void {
-    const prod = this.catalogPrices.get(productId);
-    if (!prod) return;
-    const qty = parseInt(inputValue('order-qty'), 10) || 1;
-    setInputValue('order-item', prod.name);
-    setInputValue('order-total', centsToInput(prod.priceCents * qty));
   }
 
   private async save(): Promise<void> {
@@ -216,18 +213,31 @@ export class OrderModal {
         id: id || null,
         customerId,
         newCustomer,
-        item: inputValue('order-item'),
-        quantity: parseInt(inputValue('order-qty'), 10) || 1,
-        totalCents: reaisToCents(inputValue('order-total')),
+        ...this.items.values(),
         dueDate: byId<HTMLInputElement>('order-due-tbd').checked ? null : inputValue('order-due') || null,
         status: inputValue('order-status') as ProductionStatus,
-        payment: inputValue('order-payment') as PaymentStatus,
         notes: inputValue('order-notes')
       })
     );
     if (!saved) return;
     showToast(id ? 'Pedido atualizado!' : 'Pedido cadastrado na fila!', 'emerald');
     this.close();
+    await this.offerCashEntry(saved);
     this.onSaved();
+  }
+
+  /** O recebido aumentou ao salvar: oferece lançar a diferença no Fluxo de Caixa (sem digitar de novo). */
+  private async offerCashEntry(saved: SaveOrderResultDTO): Promise<void> {
+    const delta = saved.receivedDeltaCents;
+    if (delta <= 0) return;
+    const launch = await confirmAction({
+      title: 'Lançar no Fluxo de Caixa?',
+      message: `Você registrou ${formatBRL(delta)} recebidos de ${saved.order.client}. Deseja lançar essa entrada no seu Fluxo de Caixa?`,
+      confirmText: 'Sim, Lançar Entrada',
+      confirmClass: 'bg-emerald-600 hover:bg-emerald-700'
+    });
+    if (!launch) return;
+    const tx = await attempt(() => api.cashflow.registerOrderPayment(saved.cashDescription, delta));
+    if (tx) showToast('Entrada registrada no Fluxo de Caixa!', 'emerald');
   }
 }

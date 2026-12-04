@@ -25,7 +25,7 @@ const PRODUCTION_COLORS: Record<ProductionStatus, string> = {
 
 const PAYMENT_COLORS: Record<PaymentStatus, string> = {
   Pendente: 'bg-rose-50 text-rose-700 border-rose-200',
-  'Sinal 50% Pago': 'bg-amber-50 text-amber-800 border-amber-200',
+  'Sinal Pago': 'bg-amber-50 text-amber-800 border-amber-200',
   'Pago Total': 'bg-emerald-50 text-emerald-700 border-emerald-200'
 };
 
@@ -35,6 +35,18 @@ function toBeDefinedBadge(order: OrderDTO): string {
   const color = remind ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold' : 'bg-slate-100 text-slate-600 border-slate-300 font-semibold';
   const title = remind ? ' title="Pedido aprovado ainda sem prazo de entrega: combine a data com a cliente."' : '';
   return `<span data-due-tbd class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed text-xs ${color}"${title}>📅 Entrega: ${DUE_DATE_TBD_LABEL}</span>`;
+}
+
+const VISIBLE_ITEMS = 3;
+
+/** Até 3 itens; depois, "+ N itens". */
+function itemsList(order: OrderDTO): string {
+  const shown = order.items.slice(0, VISIBLE_ITEMS).map(
+    (i) => `<li><span class="font-bold text-indigo-600">${i.quantity}x</span> ${escapeHtml(i.description)}</li>`
+  );
+  const hidden = order.items.length - VISIBLE_ITEMS;
+  if (hidden > 0) shown.push(`<li class="text-xs text-slate-400">+ ${hidden} ${hidden === 1 ? 'item' : 'itens'}</li>`);
+  return `<ul data-order-items class="text-sm font-medium text-slate-700 mt-1 space-y-0.5">${shown.join('')}</ul>`;
 }
 
 function orderCard(order: OrderDTO): string {
@@ -63,9 +75,7 @@ function orderCard(order: OrderDTO): string {
               <h3 class="font-bold text-slate-900 text-base">${escapeHtml(order.client)}</h3>
               ${dueBadge}
             </div>
-            <p class="text-sm font-medium text-slate-700 mt-1">
-              <span class="font-bold text-indigo-600">${order.quantity}x</span> ${escapeHtml(order.item)}
-            </p>
+            ${itemsList(order)}
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button data-order-action="edit" title="Editar Pedido" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 transition">
@@ -88,23 +98,38 @@ function orderCard(order: OrderDTO): string {
             <select data-order-status class="px-2.5 py-1.5 rounded-xl text-xs font-bold border cursor-pointer focus:outline-none ${PRODUCTION_COLORS[order.status]}">
               ${statusOptions}
             </select>
-            <span class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${PAYMENT_COLORS[order.payment]}">${order.payment}</span>
+            <span data-order-payment class="px-2.5 py-1.5 rounded-xl text-xs font-bold border ${PAYMENT_COLORS[order.paymentStatus]}">${order.paymentStatus}</span>
           </div>
           <div class="text-right">
-            <span class="text-xs text-slate-400 block">Valor Acordado</span>
+            <span class="text-xs text-slate-400 block">Total${order.items.length > 1 ? ` · ${order.items.length} itens` : ''}</span>
             <span class="text-base font-extrabold text-slate-900">${formatBRL(order.totalCents)}</span>
+            ${
+              order.pendingCents > 0 && order.paidCents > 0
+                ? `<span data-order-pending class="block text-xs font-semibold text-rose-600">falta ${formatBRL(order.pendingCents)}</span>`
+                : ''
+            }
+            ${
+              order.overpaidCents > 0
+                ? `<span class="block text-xs font-semibold text-amber-700" title="Recebido é maior que o total do pedido">recebido a mais: ${formatBRL(order.overpaidCents)}</span>`
+                : ''
+            }
           </div>
         </div>
       </div>
 
       <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
         ${
-          order.payment !== 'Pago Total'
-            ? `<button data-order-action="paid" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white text-xs font-bold transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          order.status !== 'Entregue'
+            ? `<button data-order-action="add-item" title="Incluir mais um item neste pedido" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-600 hover:text-white text-xs font-bold transition">+ Item</button>`
+            : ''
+        }
+        ${
+          order.pendingCents > 0
+            ? `<button data-order-action="paid" title="Registrar que a cliente pagou o que faltava" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-600 hover:text-white text-xs font-bold transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                 </svg>
-                Marcar Pago Total
+                Receber ${formatBRL(order.pendingCents)}
               </button>`
             : '<span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">✓ Pagamento Quitado</span>'
         }
@@ -271,6 +296,7 @@ export class OrdersView {
 
   private async handleAction(action: string, id: string): Promise<void> {
     if (action === 'edit') return this.modal.open(id);
+    if (action === 'add-item') return this.modal.open(id, { addItem: true });
     if (action === 'delete') return this.remove(id);
     if (action === 'paid') return this.markAsPaid(id);
     if (action === 'notify') {
@@ -293,7 +319,7 @@ export class OrdersView {
 
     const launch = await confirmAction({
       title: 'Lançar no Fluxo de Caixa?',
-      message: `Pedido marcado como Pago Total! Deseja lançar automaticamente a entrada de ${formatBRL(result.receivedCents)} (${result.order.client}) no seu Fluxo de Caixa?`,
+      message: `Pedido quitado! Deseja lançar automaticamente a entrada de ${formatBRL(result.receivedCents)} (${result.order.client}) no seu Fluxo de Caixa?`,
       confirmText: 'Sim, Lançar Entrada',
       confirmClass: 'bg-emerald-600 hover:bg-emerald-700'
     });

@@ -8,6 +8,9 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 - **Cadastro de clientes** ([#3](https://github.com/Valdeirsk8/maker-catalog/issues/3)): nova aba **Clientes**, com nome, WhatsApp e endereço (opcional). Busque por nome, telefone ou endereço e ordene por nome ou pelo pedido mais recente. Cada card mostra o telefone formatado, o endereço com o botão **Copiar** e quantos pedidos a cliente tem. Os botões **WhatsApp**, **+ Pedido** e **Ver pedidos** levam direto à conversa, a um pedido novo e à Fila filtrada por ela.
 - No pedido, o campo **Cliente** busca no cadastro por nome ou telefone. Uma cliente nova pode ser cadastrada ali mesmo, com WhatsApp e endereço. Com a cliente escolhida, **Editar** abre o cadastro dela por cima do pedido.
 - Telefone já cadastrado para outra cliente gera um aviso, sem impedir o cadastro.
+- **Pedido com vários itens** ([#4](https://github.com/Valdeirsk8/maker-catalog/issues/4)): inclua quantos itens quiser no mesmo pedido, do catálogo (busca pelo nome, com o subtotal pelo preço × quantidade) ou com descrição livre. Cada item mostra de onde veio, o dia em que entrou e se o subtotal foi alterado à mão. O total é a soma dos itens.
+- **Pagamento pelo valor recebido**: em vez de escolher "Sinal 50% Pago", informe quanto a cliente já pagou (com atalhos Nada, 50% e Tudo). O app calcula quanto falta e a situação (*Pendente*, *Sinal Pago* ou *Pago Total*), e avisa quando o recebido passa do total. Ao salvar com mais valor recebido, oferece lançar a diferença no Fluxo de Caixa.
+- No card do pedido: a lista de itens (até 3, depois "+ N itens"), quanto falta receber e os botões **+ Item**, que abre o pedido direto na caixa de incluir item, e **Receber R$ X**, que quita o restante e oferece o lançamento no caixa.
 
 ### Alterado
 - O pedido passa a apontar para a cliente do cadastro. Corrigir o telefone da cliente corrige o WhatsApp de todos os pedidos dela.
@@ -15,6 +18,11 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 - O backup (`.json`) passa para o formato versão 6, com as clientes. Um backup antigo, sem clientes, gera as clientes pela mesma regra da migração.
 - A aba "Calculadora Rápida de Preço" passou a se chamar só **Calculadora**, para as cinco abas caberem na tela.
 - Uma cliente pode ser excluída só se não tiver pedidos.
+- A mensagem do WhatsApp lista os itens com o valor de cada um, o total, quanto já foi pago e quanto falta.
+- O filtro de pagamento da Fila passa a ter *Pendente*, *Sinal Pago* e *Pago Total*.
+- Um pedido entregue não aceita itens novos nem mudança nos itens: volte antes o status da produção ou crie um pedido novo.
+- Migração 7 do banco: cada pedido existente vira um pedido de um item, e o valor recebido sai do status antigo do pagamento (*Sinal 50% Pago* = metade do total, *Pago Total* = tudo). A cópia de segurança é feita antes, como sempre.
+- O backup versão 6 também leva os itens e o valor recebido de cada pedido. Backups antigos são convertidos pela mesma regra da migração 7.
 
 ### Corrigido
 - O botão do WhatsApp com telefone de DDD 55 (Rio Grande do Sul) abria a conversa sem o código do país.

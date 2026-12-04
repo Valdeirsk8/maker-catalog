@@ -13,11 +13,9 @@ export interface BackupProductV1 {
   internal: string;
 }
 
+/** Pedido até a versão 5: um item e o status do pagamento. Ainda é lido nos backups antigos. */
 export interface BackupOrderV1 {
   id: string;
-  /** Desde a versão 6: a cliente do cadastro (`customers`). */
-  customerId?: string;
-  /** Nome e telefone da cliente. Desde a versão 6 são cópia do cadastro, para leitura humana e versões antigas. */
   client: string;
   phone: string;
   item: string;
@@ -27,6 +25,32 @@ export interface BackupOrderV1 {
   due: string;
   status: string;
   payment: string;
+  notes: string;
+}
+
+/** Item do pedido (desde a versão 6). Valores em reais. */
+export interface BackupOrderItemV6 {
+  id: string;
+  productId: string | null;
+  desc: string;
+  qty: number;
+  amount: number;
+  /** AAAA-MM-DD em que o item entrou no pedido; vazio nos itens antigos. */
+  added: string;
+}
+
+/** Pedido desde a versão 6: cliente do cadastro, vários itens e o valor já recebido. */
+export interface BackupOrderV6 {
+  id: string;
+  customerId: string;
+  /** Nome e telefone da cliente, cópia do cadastro para leitura humana. */
+  client: string;
+  phone: string;
+  items: BackupOrderItemV6[];
+  /** Já recebido, em reais. */
+  paid: number;
+  due: string;
+  status: string;
   notes: string;
 }
 
@@ -67,7 +91,8 @@ export interface BackupDocument {
   exportedAt?: string;
   isDemo: boolean;
   products: BackupProductV1[];
-  orders: BackupOrderV1[];
+  /** Versão 6: `BackupOrderV6`. Até a versão 5: `BackupOrderV1`. */
+  orders: (BackupOrderV6 | BackupOrderV1)[];
   transactions: BackupTransactionV1[];
   /** Desde a versão 3. Ausente em backups antigos: as categorias atuais são mantidas. */
   categories?: BackupCategoryV3[];

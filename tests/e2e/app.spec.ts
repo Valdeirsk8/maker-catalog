@@ -42,6 +42,19 @@ async function newCustomerInOrder(page: Page, name: string, phone = ''): Promise
   if (phone) await page.fill('#order-new-customer-phone', phone);
 }
 
+/** Inclui no pedido um item de descrição livre, com o subtotal em reais. */
+async function addFreeItem(page: Page, description: string, reais: string): Promise<void> {
+  await page.fill('#order-item-search', description);
+  await page.locator('#order-item-options [role="option"]', { hasText: `Incluir “${description}”` }).click();
+  await page.locator('#order-items [data-item-key]').last().locator('[data-item-field="amount"]').fill(reais);
+}
+
+/** Inclui no pedido um produto do catálogo, buscando pelo nome. */
+async function addCatalogItem(page: Page, search: string, productName: string): Promise<void> {
+  await page.fill('#order-item-search', search);
+  await page.locator('#order-item-options [role="option"]', { hasText: productName }).click();
+}
+
 const openedUrls = (app: ElectronApplication) =>
   app.evaluate(() => (globalThis as unknown as { openedUrls: string[] }).openedUrls);
 
@@ -205,10 +218,13 @@ test('pedido puxado do catálogo, quitação e lançamento automático no caixa'
 
   await page.click('[data-action="new-order"]');
   await newCustomerInOrder(page, 'Mariana Silva');
-  await page.fill('#order-qty', '3');
-  await page.selectOption('#order-catalog-quickfill', 'prod_1');
-  await expect(page.locator('#order-item')).toHaveValue('Chaveiro Nome Personalizado 3D');
-  await expect(page.locator('#order-total')).toHaveValue('36.00');
+  await addCatalogItem(page, 'chaveiro', 'Chaveiro Nome Personalizado 3D');
+  const row = page.locator('#order-items [data-item-key]').first();
+  await expect(row.locator('[data-item-field="description"]')).toHaveValue('Chaveiro Nome Personalizado 3D');
+  await expect(row.locator('[data-item-field="quantity"]')).toBeFocused();
+  await row.locator('[data-item-field="quantity"]').fill('3');
+  await expect(row.locator('[data-item-field="amount"]')).toHaveValue('36.00');
+  expect(brl(await page.locator('#order-total-view').textContent())).toBe('R$ 36,00');
   await page.click('#order-form button[type="submit"]');
 
   await expect(page.locator('#stat-orders-open')).toHaveText('4');
@@ -237,7 +253,8 @@ test('cobrança abre o WhatsApp da cliente com o resumo do pedido', async () => 
   await expect.poll(() => openedUrls(app)).toHaveLength(1);
   const [url] = await openedUrls(app);
   expect(url).toContain('https://api.whatsapp.com/send?phone=5511988887777');
-  expect(decodeURIComponent(url!.split('text=')[1]!).replace(/\u00a0/g, ' ')).toContain('*Valor pendente:* R$ 38,00 (Sinal 50% Pago)');
+  expect(decodeURIComponent(url!.split('text=')[1]!).replace(/\u00a0/g, ' ')).toContain('*Total:* R$ 76,00 (já pago: R$ 38,00)');
+  expect(decodeURIComponent(url!.split('text=')[1]!).replace(/\u00a0/g, ' ')).toContain('*Valor pendente:* R$ 38,00');
 });
 
 const orderClients = (page: Page) => page.locator('#orders-list [data-order-id] h3').allTextContents();
@@ -288,8 +305,7 @@ test('orçamento sem data fica com prazo "A Definir" no card e no WhatsApp', asy
   await page.click('[data-action="new-order"]');
   await expect(page.locator('#order-due-tbd')).not.toBeChecked();
   await newCustomerInOrder(page, 'Paula Reis');
-  await page.fill('#order-item', 'Luminária Lua 15 cm');
-  await page.fill('#order-total', '90');
+  await addFreeItem(page, 'Luminária Lua 15 cm', '90');
   await page.selectOption('#order-status', 'Orçamento'); // pedido novo, data intocada: marca "A definir"
   await expect(page.locator('#order-due-tbd')).toBeChecked();
   await expect(page.locator('#order-due')).toBeHidden();
@@ -389,8 +405,7 @@ test('clientes: cadastra pela aba, avisa telefone repetido, busca, copia o ender
 test('pedido com cliente nova pelo campo Cliente; a busca acha as cadastradas pelo teclado', async () => {
   await page.click('[data-tab="pedidos"]');
   await page.click('[data-action="new-order"]');
-  await page.fill('#order-item', 'Vaso');
-  await page.fill('#order-total', '45');
+  await addFreeItem(page, 'Vaso', '45');
   await page.click('#order-form button[type="submit"]');
   await expect(page.locator('#toast-container')).toContainText('Escolha a cliente do pedido ou cadastre uma nova.');
 
@@ -434,8 +449,7 @@ test('editar o telefone da cliente por cima do pedido muda o WhatsApp de todos o
   await page.locator('[data-customer-id]', { hasText: 'Camila Andrade' }).locator('[data-customer-action="new-order"]').click();
   await expect(page.locator('#modal-order')).toBeVisible();
   await expect(page.locator('#order-customer-name')).toHaveText('Camila Andrade');
-  await page.fill('#order-item', 'Luminária Lua');
-  await page.fill('#order-total', '32');
+  await addFreeItem(page, 'Luminária Lua', '32');
   await page.click('#order-form button[type="submit"]');
 
   await page.click('[data-tab="pedidos"]');
@@ -660,7 +674,7 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
     INSERT INTO products (id, name, category, price_cents, description, position)
       VALUES ('p1', 'Vaso Geométrico Sob Medida', 'Decoração', 4590, 'Feito sob medida', 1);
     INSERT INTO orders (id, client, phone, item, quantity, total_cents, due_date, production_status, payment_status, notes, position)
-      VALUES ('o1', 'Luana Prado', '11955554444', 'Vaso Geométrico Sob Medida', 1, 4590, '2026-12-20', 'Imprimindo', 'Pendente', '', 1);`);
+      VALUES ('o1', 'Luana Prado', '11955554444', 'Vaso Geométrico Sob Medida', 1, 4590, '2026-12-20', 'Imprimindo', 'Sinal 50% Pago', '', 1);`);
   v1.close();
 
   ({ app, page } = await launch(dataDir));
@@ -670,6 +684,10 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
   await page.click('[data-tab="pedidos"]');
   await expect(page.locator('[data-order-id="o1"]')).toContainText('Entrega: 20/12/2026');
   await expect(page.locator('[data-order-id="o1"]')).toContainText('Luana Prado');
+  // O pedido antigo vira um item; o "Sinal 50% Pago" vira metade do total recebida.
+  await expect(page.locator('[data-order-id="o1"] [data-order-items]')).toHaveText('1x Vaso Geométrico Sob Medida');
+  await expect(page.locator('[data-order-id="o1"] [data-order-payment]')).toHaveText('Sinal Pago');
+  expect(brl(await page.locator('[data-order-id="o1"] [data-order-pending]').textContent())).toBe('falta R$ 22,95');
   await page.click('[data-tab="clientes"]');
   const luana = page.locator('[data-customer-id]', { hasText: 'Luana Prado' });
   await expect(luana).toContainText('(11) 95555-4444');
@@ -678,19 +696,20 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
   const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 6 });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 7 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
     { version: 3 },
     { version: 4 },
     { version: 5 },
-    { version: 6 }
+    { version: 6 },
+    { version: 7 }
   ]);
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 6');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 7');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
@@ -801,4 +820,79 @@ test('Sobre mostra a versão instalada do app', async () => {
   await fromSettings(page, 'open-about');
   await page.mouse.click(10, 10); // fundo escuro
   await expect(modal).toBeHidden();
+});
+
+test('pedido com vários itens: sinal, "+ Item" depois e receber o restante no caixa', async () => {
+  await page.click('[data-tab="pedidos"]');
+  await page.click('[data-action="new-order"]');
+  await newCustomerInOrder(page, 'Bruna Lima');
+  // Um item do catálogo e um de descrição livre.
+  await addCatalogItem(page, 'topo', 'Topo de Bolo Temático Personalizado');
+  await addFreeItem(page, 'Chaveiro de brinde', '38');
+  const rows = page.locator('#order-items [data-item-key]');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('Catálogo: R$ 32,00 cada');
+  await expect(rows.last()).toContainText('Descrição livre');
+  // Desconto no topo: o subtotal à mão fica marcado.
+  await rows.first().locator('[data-item-field="quantity"]').fill('2');
+  await expect(rows.first().locator('[data-item-field="amount"]')).toHaveValue('64.00'); // preço × quantidade
+  await rows.first().locator('[data-item-field="amount"]').fill('30');
+  await expect(rows.first()).toContainText('Valor alterado à mão (catálogo: R$ 64,00)');
+  await rows.first().locator('[data-item-field="quantity"]').fill('3');
+  await expect(rows.first().locator('[data-item-field="amount"]')).toHaveValue('30'); // à mão: não recalcula
+  await rows.first().locator('[data-item-field="quantity"]').fill('2');
+  await rows.first().locator('[data-item-field="amount"]').fill('32');
+  expect(brl(await page.locator('#order-total-view').textContent())).toBe('R$ 70,00');
+
+  // Sinal de 50%.
+  await page.click('[data-paid-shortcut="50"]');
+  await expect(page.locator('#order-paid')).toHaveValue('35.00');
+  expect(brl(await page.locator('#order-pending-view').textContent())).toBe('R$ 35,00');
+  await expect(page.locator('#order-payment-view')).toHaveText('Sinal Pago');
+  await page.click('#order-form button[type="submit"]');
+  await expect(page.locator('#confirm-message')).toContainText('R$ 35,00 recebidos de Bruna Lima');
+  await page.click('#confirm-ok-btn');
+  await expect(page.locator('#toast-container')).toContainText('Entrada registrada no Fluxo de Caixa!');
+
+  const card = page.locator('[data-order-id]', { hasText: 'Bruna Lima' });
+  await expect(card.locator('[data-order-items] li')).toHaveCount(2);
+  await expect(card.locator('[data-order-payment]')).toHaveText('Sinal Pago');
+  expect(brl(await card.locator('[data-order-pending]').textContent())).toBe('falta R$ 35,00');
+
+  // Dias depois: "+ Item" no card, R$ 25 a mais.
+  await card.locator('[data-order-action="add-item"]').click();
+  await expect(page.locator('#order-item-search')).toBeFocused();
+  await addFreeItem(page, 'Chaveiro extra', '25');
+  await expect(rows.last()).toContainText('incluído hoje');
+  expect(brl(await page.locator('#order-total-view').textContent())).toBe('R$ 95,00');
+  expect(brl(await page.locator('#order-pending-view').textContent())).toBe('R$ 60,00');
+  await page.click('#order-form button[type="submit"]');
+  await expect(page.locator('#modal-confirm')).toBeHidden(); // recebido não mudou: não oferece o caixa
+  await expect(card.locator('[data-order-items] li')).toHaveCount(3);
+  expect(brl(await card.locator('[data-order-pending]').textContent())).toBe('falta R$ 60,00');
+
+  // Receber o restante pelo card.
+  await card.locator('[data-order-action="paid"]').click();
+  await expect(page.locator('#confirm-message')).toContainText('R$ 60,00');
+  await page.click('#confirm-ok-btn');
+  await expect(card).toContainText('Pagamento Quitado');
+  await expect(card.locator('[data-order-payment]')).toHaveText('Pago Total');
+
+  await page.click('[data-tab="caixa"]');
+  await expect(page.locator('#cash-history-tbody')).toContainText('Pedido: Bruna Lima (2x Topo de Bolo Temático Personalizado, 1x Chaveiro de brinde)');
+  await expect(page.locator('#cash-history-tbody')).toContainText('Pedido: Bruna Lima (2x Topo de Bolo Temático Personalizado, 1x Chaveiro de brinde, 1x Chaveiro extra)');
+});
+
+test('pedido entregue trava os itens; voltar o status libera', async () => {
+  await page.click('[data-tab="pedidos"]');
+  const card = page.locator('[data-order-id]', { hasText: 'Juliana Mendes' });
+  await card.locator('[data-order-status]').selectOption('Entregue');
+  await expect(card.locator('[data-order-action="add-item"]')).toHaveCount(0);
+  await card.locator('[data-order-action="edit"]').click();
+  await expect(page.locator('#order-items-locked')).toBeVisible();
+  await expect(page.locator('#order-item-add')).toBeHidden();
+  await expect(page.locator('#order-items [data-item-field="description"]')).toBeDisabled();
+  await page.selectOption('#order-status', 'Pronto');
+  await expect(page.locator('#order-item-add')).toBeVisible();
+  await expect(page.locator('#order-items [data-item-field="description"]')).toBeEnabled();
 });

@@ -98,23 +98,24 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 +---------------------------------------------------------------------------------------------------+
 |  +---------------------------------------------+  +---------------------------------------------+ |
 |  | Camila Andrade     [⏰ ENTREGAR HOJE 02/12] |  | Rafael Costa          [Entrega: 05/12/2026]  | |
-|  | 2x Kit de Colorir Reutilizável              |  | 10x Chaveiro Nome Personalizado 3D          | |
-|  | 📝 Tema Dinossauros e Unicórnio.            |  | 📝 5 azul/branco e 5 rosa/branco.           | |
-|  |                                             |  |                                             | |
-|  | [Imprimindo v] [Sinal 50% Pago]   R$ 76,00  |  | [Aprovado / Na Fila v] [Pendente] R$ 100,00 | |
+|  | 2x Kit de Colorir Reutilizável              |  | 6x Chaveiro Nome Personalizado 3D           | |
+|  |                                             |  | 4x Chaveiro com logo da empresa             | |
+|  | 📝 Tema Dinossauros e Unicórnio.            |  | 📝 3 azul/branco e 3 rosa/branco.           | |
+|  | [Imprimindo v] [Sinal Pago]       R$ 76,00  |  | [Aprovado / Na Fila v] [Pendente] R$ 100,00 | |
+|  |                            falta R$ 38,00   |  |                          Total · 2 itens    | |
 |  |---------------------------------------------|  |---------------------------------------------| |
-|  | [✓ Marcar Pago Total]  [Cobrar / Avisar]   |  | [✓ Marcar Pago Total]  [Cobrar / Avisar]   | |
+|  | [+ Item] [✓ Receber R$ 38,00] [Cobrar]      |  | [+ Item] [✓ Receber R$ 100,00] [Cobrar]     | |
 |  +---------------------------------------------+  +---------------------------------------------+ |
 +---------------------------------------------------------------------------------------------------+
 ```
 
 ### Campos do Pedido (`+ Novo Pedido / Orçamento`):
 * **Cliente:** Digite parte do nome ou do telefone e escolha a cliente na lista (dá para usar as setas e o Enter). Se ela ainda não estiver cadastrada, escolha **+ Cadastrar “nome” como nova cliente** e preencha ali mesmo o WhatsApp e o endereço: a cliente e o pedido são salvos juntos. Com a cliente escolhida, **Editar** abre o cadastro dela por cima do pedido (Esc fecha só o cadastro) e **Trocar** volta à busca.
-* **Puxar do catálogo...:** Seleciona um produto já cadastrado e preenche o nome e calcula o valor automaticamente conforme a quantidade.
-* **Qtd, Valor Total (R$) e Prazo de Entrega:** Registra exatamente o que foi combinado com o cliente.
+* **Itens do pedido:** Um pedido pode ter vários itens. Na caixa **Incluir item**, digite parte do nome e escolha um produto do catálogo (o subtotal vem do preço × quantidade) ou escolha **+ Incluir “texto” como descrição livre** para algo fora do catálogo. Em cada linha você ajusta a descrição, a quantidade e o subtotal. Se mudar o subtotal à mão (um desconto, um kit combinado), a linha mostra **Valor alterado à mão** e o valor não muda mais quando a quantidade muda. Embaixo de cada item aparece de onde ele veio e o dia em que entrou no pedido. A lixeira remove o item.
+* **Total, Já recebido e Falta receber:** O total é a soma dos itens. Em **Já recebido (R$)** informe quanto a cliente já pagou no total (os atalhos **Nada**, **50%** e **Tudo** preenchem para você). O app mostra quanto falta e a situação: *Pendente*, *Sinal Pago* ou *Pago Total*. Se o recebido passar do total (um item saiu depois de pago), aparece um aviso.
+* **Prazo de Entrega:** A data combinada com a cliente.
 * **A definir:** Marque quando ainda não há data de entrega (comum em orçamentos). Ao escolher *Orçamento* num pedido novo, ela já vem marcada. O card e a mensagem do WhatsApp mostram "A Definir" no lugar da data. Quando combinar o prazo, desmarque e informe a data.
 * **Status da Produção:** *Orçamento*, *Aprovado / Na Fila*, *Imprimindo*, *Pronto* ou *Entregue*.
-* **Status do Pagamento:** *Pendente*, *Sinal 50% Pago* ou *Pago Total*.
 * **Observações:** Espaço para cores escolhidas, nomes personalizados ou detalhes de embalagem.
 
 ### Recursos da Tela e Por que Importam:
@@ -124,12 +125,13 @@ O painel de controle diário para você nunca mais esquecer um prazo prometido o
 * **Busca e Ordem:**
   * **Como usar:** Digite na busca o nome ou o telefone da cliente, o produto ou algo das observações. Não precisa de acento nem de maiúsculas ("decoracao" encontra "Decoração"), e o telefone pode ser digitado sem a máscara. Escolha a ordem: entrega mais próxima, entrega mais distante, cadastrados recentemente ou cliente (A–Z). **Limpar busca e filtros** volta à lista completa.
   * **Por que importa:** Quando a cliente chama no WhatsApp, você acha o pedido dela em segundos.
-* **Troca Rápida de Status e "Marcar Pago Total":**
-  * **Como usar:** Mude o status direto no cartão do pedido. Ao clicar em **Marcar Pago Total**, o sistema pergunta se você deseja lançar o valor recebido automaticamente no Fluxo de Caixa.
-  * **Por que importa:** Evita digitação dupla e garante que nenhuma venda paga fique de fora do seu controle financeiro.
+* **Troca Rápida de Status, "+ Item" e "Receber":**
+  * **Como usar:** Mude o status direto no cartão do pedido. A cliente pediu mais uma peça depois de pagar o sinal? Clique em **+ Item** no cartão: o pedido abre direto na caixa de incluir item, e o total e o que falta são recalculados (o sinal já pago continua valendo). Ao clicar em **Receber R$ X**, o pedido fica quitado e o sistema pergunta se você deseja lançar esse valor no Fluxo de Caixa. Ao salvar um pedido em que o **Já recebido** aumentou (o sinal, por exemplo), ele também oferece lançar a diferença.
+  * **Por que importa:** Evita digitação dupla, mantém um pedido só por cliente mesmo quando ela pede mais coisas, e garante que nenhuma venda paga fique de fora do seu controle financeiro.
+  * Um pedido **Entregue** não aceita itens novos: para mudar os itens, volte antes o status da produção (ou crie um pedido novo).
 * **Ver os pedidos de uma cliente:** Na aba **Clientes**, clique em **Ver pedidos**. A Fila mostra todos os pedidos dela, inclusive os entregues, com a etiqueta **Cliente: nome ✕**. Clique no ✕ para voltar a todos.
 * **Botão "Cobrar / Avisar no WhatsApp":**
-  * **Como usar:** Gera uma mensagem educada com o resumo do pedido, status atual, data de entrega e quanto falta pagar (descontando os 50% de sinal, se já pagos).
+  * **Como usar:** Gera uma mensagem educada com os itens do pedido (com o valor de cada um, quando são vários), status atual, data de entrega, total, quanto já foi pago e quanto falta pagar.
   * **Por que importa:** Profissionaliza o atendimento e facilita a cobrança do restante na entrega sem constrangimento.
 
 ---
@@ -237,6 +239,6 @@ Ajuda a definir o preço justo antes de cadastrar um produto novo ou responder a
 
 1. **Criou uma peça ou kit novo?** Calcule na **Calculadora Rápida** e clique em **Salvar direto no Catálogo** com uma boa foto.
 2. **Cliente pediu orçamento no WhatsApp?** Envie o card pelo botão **Enviar Foto + Texto** (ou **Copiar Foto** no PC).
-3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), puxando o item do catálogo e definindo a data de entrega.
+3. **Cliente fechou o pedido?** Cadastre na **Fila de Pedidos & Prazos** escolhendo a cliente (ou cadastrando-a ali mesmo), incluindo os itens (do catálogo ou com descrição livre), o sinal recebido e a data de entrega. Pediu mais uma peça depois? Use **+ Item** no cartão do pedido.
 4. **Recebeu sinal, quitou pedido ou comprou rolo de filamento?** Registre no **Fluxo de Caixa** e acompanhe sua **Reserva de Manutenção** crescer para comprar sua nova placa e bicos.
 5. **Toda sexta-feira:** Clique em **Configurações → Exportar Backup** no topo da tela para manter seus dados 100% seguros.

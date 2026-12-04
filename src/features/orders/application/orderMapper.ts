@@ -9,14 +9,22 @@ export function toOrderDTO(order: Order, today: LocalDate, contact: OrderContact
     customerId: p.customerId,
     client: contact.name,
     phone: contact.phone,
-    item: p.item,
-    quantity: p.quantity,
-    totalCents: p.total.cents,
+    items: p.items.map((i) => ({
+      id: i.id,
+      productId: i.productId,
+      description: i.description,
+      quantity: i.quantity,
+      amountCents: i.amount.cents,
+      addedOn: i.addedOn?.iso ?? null
+    })),
+    totalCents: order.total().cents,
+    paidCents: p.paid.cents,
+    pendingCents: order.pendingAmount().cents,
+    overpaidCents: order.overpaidAmount().cents,
+    paymentStatus: order.paymentStatus(),
     dueDate: p.dueDate?.iso ?? null,
     status: p.status,
-    payment: p.payment,
     notes: p.notes,
-    dueState: order.dueState(today),
-    pendingCents: order.pendingAmount().cents
+    dueState: order.dueState(today)
   };
 }

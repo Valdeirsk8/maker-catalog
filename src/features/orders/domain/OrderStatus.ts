@@ -1,7 +1,8 @@
 export const PRODUCTION_STATUSES = ['Orçamento', 'Aprovado / Na Fila', 'Imprimindo', 'Pronto', 'Entregue'] as const;
 export type ProductionStatus = (typeof PRODUCTION_STATUSES)[number];
 
-export const PAYMENT_STATUSES = ['Pendente', 'Sinal 50% Pago', 'Pago Total'] as const;
+/** Situação do pagamento, calculada pelo valor já recebido (não é escolhida à mão). */
+export const PAYMENT_STATUSES = ['Pendente', 'Sinal Pago', 'Pago Total'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 export const isProductionStatus = (v: unknown): v is ProductionStatus => PRODUCTION_STATUSES.includes(v as ProductionStatus);
@@ -19,11 +20,4 @@ export const DUE_STATE_LABEL: Record<DueState, string> = {
   today: 'ENTREGAR HOJE',
   ok: 'No Prazo',
   unscheduled: DUE_DATE_TBD_LABEL
-};
-
-/** Percentual já pago para cada situação de pagamento. */
-export const PAID_PERCENT: Record<PaymentStatus, number> = {
-  Pendente: 0,
-  'Sinal 50% Pago': 50,
-  'Pago Total': 100
 };

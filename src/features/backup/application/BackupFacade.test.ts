@@ -119,13 +119,58 @@ describe('Backup', () => {
       legacyBackup.products[0],
       { ...legacyBackup.products[1], price: 12.5 }
     ]);
-    // Os pedidos levam a cliente do cadastro e continuam com nome e telefone (leitura humana e versões antigas).
-    expect(exported.orders).toEqual(legacyBackup.orders.map((o) => ({ ...o, customerId: exported.customers[0].id })));
+    // O pedido antigo vira um item; "Sinal 50% Pago" vira metade do total já recebida.
+    // Continua com nome e telefone da cliente (leitura humana).
+    expect(exported.orders).toEqual([
+      {
+        id: 'o1',
+        customerId: exported.customers[0].id,
+        client: 'Camila',
+        phone: '11988887777',
+        items: [{ id: expect.any(String), productId: null, desc: 'Kit Dino', qty: 2, amount: 76, added: '' }],
+        paid: 38,
+        due: '2026-12-02',
+        status: 'Imprimindo',
+        notes: ''
+      }
+    ]);
     expect(exported.transactions).toEqual(legacyBackup.transactions);
 
     const fresh = setup().app;
     fresh.backup.importFromJson(ctx.saved[0]!.content);
     expect(fresh.catalog.list()).toEqual(app.catalog.list());
+    expect(fresh.orders.list()).toEqual(app.orders.list());
+  });
+
+  it('leva os vários itens e o valor recebido no backup, e recusa backup antigo com pagamento desconhecido', async () => {
+    const c = app.customers.save({ name: 'Ana', phone: '', address: '' });
+    app.orders.save({
+      customerId: c.id,
+      items: [
+        { productId: 'p1', description: 'Chaveiro', quantity: 4, amountCents: 4000 },
+        { description: 'Vaso sob medida', quantity: 1, amountCents: 5550 }
+      ],
+      paidCents: 3000,
+      dueDate: '2026-12-10',
+      status: 'Imprimindo',
+      notes: ''
+    });
+    await app.backup.exportToFile();
+    const content = ctx.saved.at(-1)!.content;
+    const order = JSON.parse(content).orders[0];
+    expect(order.paid).toBe(30);
+    expect(order.items.map((i: { desc: string; amount: number; added: string; productId: string | null }) => [i.desc, i.amount, i.added, i.productId])).toEqual([
+      ['Chaveiro', 40, '2026-12-02', 'p1'],
+      ['Vaso sob medida', 55.5, '2026-12-02', null]
+    ]);
+
+    const fresh = setup().app;
+    fresh.backup.importFromJson(content);
+    expect(fresh.orders.list()).toEqual(app.orders.list());
+    expect(fresh.orders.list()[0]).toMatchObject({ totalCents: 9550, paidCents: 3000, pendingCents: 6550, paymentStatus: 'Sinal Pago' });
+
+    const bad = { ...legacyBackup, orders: [{ ...legacyBackup.orders[0], payment: 'Fiado' }] };
+    expect(() => fresh.backup.importFromJson(JSON.stringify(bad))).toThrow('Pedido 1: Status de pagamento inválido.');
   });
 
   it('leva as categorias da usuária no backup e as restaura', async () => {
@@ -227,7 +272,14 @@ describe('Backup', () => {
     it('exporta e reimporta as clientes, com endereço e ordem de cadastro', async () => {
       const ana = app.customers.save({ name: 'Ana', phone: '11999998888', address: 'Rua A, 1' + NL + 'Apto 2' });
       app.customers.save({ name: 'Bia', phone: '', address: '' });
-      app.orders.save({ customerId: ana.id, item: 'Vaso', quantity: 1, totalCents: 4500, dueDate: null, status: 'Orçamento', payment: 'Pendente', notes: '' });
+      app.orders.save({
+        customerId: ana.id,
+        items: [{ description: 'Vaso', quantity: 1, amountCents: 4500 }],
+        paidCents: 0,
+        dueDate: null,
+        status: 'Orçamento',
+        notes: ''
+      });
 
       await app.backup.exportToFile();
       const content = ctx.saved.at(-1)!.content;

@@ -51,7 +51,7 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
@@ -61,7 +61,8 @@ describe('Migrator', () => {
       { version: 3, name: 'cash_categories', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 4, name: 'product_categories', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 5, name: 'optional_due_date', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 6, name: 'customers', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 6, name: 'customers', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 7, name: 'order_items', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
@@ -72,10 +73,10 @@ describe('Migrator', () => {
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
     expect(db.migrationReport).toMatchObject({
       from: 1,
-      to: 6,
-      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers']
+      to: 7,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items']
     });
-    expect(db.schemaVersion).toBe(6);
+    expect(db.schemaVersion).toBe(7);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
@@ -83,7 +84,8 @@ describe('Migrator', () => {
       { version: 3, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 4, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 5, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 6, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 6, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 7, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -131,7 +133,7 @@ describe('Migrator', () => {
       ('o7', '${'x'.repeat(120)}', 'ligar 9999-8888', 'Vaso', 1, 100, '2026-12-08', 'Pronto',     'Pendente',   '', 7)`);
     const before = db.prepare('SELECT id, item, quantity, total_cents, due_date, production_status, payment_status, notes, position FROM orders ORDER BY position').all();
 
-    new Migrator(MIGRATIONS).migrate(db);
+    new Migrator(MIGRATIONS.slice(0, 6)).migrate(db);
 
     expect(version(db)).toBe(6);
     const customers = db.prepare('SELECT id, name, phone, address, position FROM customers ORDER BY position').all() as { id: string; name: string; phone: string; address: string }[];
@@ -161,6 +163,49 @@ describe('Migrator', () => {
     db.exec('PRAGMA foreign_keys = ON');
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
     expect(() => db.exec("UPDATE orders SET customer_id = 'nao-existe' WHERE id = 'o1'")).toThrow(/FOREIGN KEY/);
+  });
+
+  it('migração 7: cada pedido vira um item e o recebido sai do status antigo do pagamento', () => {
+    const db = new DatabaseSync(':memory:');
+    new Migrator(MIGRATIONS.slice(0, 6)).migrate(db);
+    db.exec(`INSERT INTO customers (id, name, phone, address, position) VALUES ('c1', 'Camila', '11988887777', '', 1)`);
+    db.exec(`INSERT INTO orders (id, customer_id, item, quantity, total_cents, due_date, production_status, payment_status, notes, position) VALUES
+      ('o1', 'c1', 'Kit Dino', 2, 7600, '2026-12-02', 'Imprimindo', 'Sinal 50% Pago', 'Tema dino', 1),
+      ('o2', 'c1', 'Chaveiro', 10, 10001, NULL, 'Orçamento', 'Pendente', '', 2),
+      ('o3', 'c1', 'Topo', 1, 3201, '2026-12-01', 'Entregue', 'Pago Total', '', 3),
+      ('o4', 'c1', 'Vaso', 1, 999, '2026-12-03', 'Pronto', 'Sinal 50% Pago', '', 4),
+      ('o5', 'c1', 'Lua', 1, 5000, '2026-12-04', 'Pronto', 'Desconhecido', '', 5)`);
+
+    new Migrator(MIGRATIONS).migrate(db);
+
+    expect(version(db)).toBe(7);
+    expect(db.prepare('SELECT id, customer_id, due_date, production_status, paid_cents, notes, position FROM orders ORDER BY position').all()).toEqual([
+      { id: 'o1', customer_id: 'c1', due_date: '2026-12-02', production_status: 'Imprimindo', paid_cents: 3800, notes: 'Tema dino', position: 1 },
+      { id: 'o2', customer_id: 'c1', due_date: null, production_status: 'Orçamento', paid_cents: 0, notes: '', position: 2 },
+      { id: 'o3', customer_id: 'c1', due_date: '2026-12-01', production_status: 'Entregue', paid_cents: 3201, notes: '', position: 3 },
+      { id: 'o4', customer_id: 'c1', due_date: '2026-12-03', production_status: 'Pronto', paid_cents: 500, notes: '', position: 4 },
+      { id: 'o5', customer_id: 'c1', due_date: '2026-12-04', production_status: 'Pronto', paid_cents: 0, notes: '', position: 5 }
+    ]);
+    expect(db.prepare('SELECT order_id, position, product_id, description, quantity, amount_cents, added_on FROM order_items ORDER BY order_id').all()).toEqual([
+      { order_id: 'o1', position: 1, product_id: null, description: 'Kit Dino', quantity: 2, amount_cents: 7600, added_on: null },
+      { order_id: 'o2', position: 1, product_id: null, description: 'Chaveiro', quantity: 10, amount_cents: 10001, added_on: null },
+      { order_id: 'o3', position: 1, product_id: null, description: 'Topo', quantity: 1, amount_cents: 3201, added_on: null },
+      { order_id: 'o4', position: 1, product_id: null, description: 'Vaso', quantity: 1, amount_cents: 999, added_on: null },
+      { order_id: 'o5', position: 1, product_id: null, description: 'Lua', quantity: 1, amount_cents: 5000, added_on: null }
+    ]);
+    const columns = db.prepare("SELECT name FROM pragma_table_info('orders')").all().map((c) => (c as { name: string }).name);
+    expect(columns).not.toContain('payment_status');
+    expect(columns).not.toContain('item');
+    expect(db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%' AND tbl_name IN ('orders', 'order_items') ORDER BY name").all()).toEqual([
+      { name: 'idx_order_items_order' },
+      { name: 'idx_orders_customer' },
+      { name: 'idx_orders_due_date' }
+    ]);
+    db.exec('PRAGMA foreign_keys = ON');
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+    // Itens saem junto com o pedido.
+    db.exec("DELETE FROM orders WHERE id = 'o1'");
+    expect(db.prepare("SELECT COUNT(*) AS n FROM order_items WHERE order_id = 'o1'").get()).toEqual({ n: 0 });
   });
 
   it('migração 6 em banco sem pedidos só cria a tabela de clientes', () => {

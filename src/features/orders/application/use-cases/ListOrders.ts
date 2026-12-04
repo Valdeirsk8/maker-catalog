@@ -26,7 +26,7 @@ export class ListOrders {
       if (filter.customerId && o.customerId !== filter.customerId) return false;
       if (status === 'Ativos' && !o.isOpen()) return false;
       if (status !== 'Todos' && status !== 'Ativos' && o.status !== status) return false;
-      if (payment !== 'Todos' && o.payment !== payment) return false;
+      if (payment !== 'Todos' && o.paymentStatus() !== payment) return false;
       return o.matches(search, contacts.contactOf(o));
     });
     return sortOrders(found, sort, (o) => contacts.contactOf(o).name).map((o) => toOrderDTO(o, today, contacts.contactOf(o)));

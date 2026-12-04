@@ -13,7 +13,8 @@ import type {
   OrderMessageDTO,
   OrdersService,
   OrdersSummaryDTO,
-  SaveOrderInput
+  SaveOrderInput,
+  SaveOrderResultDTO
 } from './OrdersService';
 import { OrderContacts } from './OrderContacts';
 import { toOrderDTO } from './orderMapper';
@@ -57,7 +58,7 @@ export class OrdersFacade implements OrdersService {
     return order ? toOrderDTO(order, this.clock.today(), OrderContacts.of(this.customers, order).contactOf(order)) : null;
   }
 
-  save(input: SaveOrderInput): OrderDTO {
+  save(input: SaveOrderInput): SaveOrderResultDTO {
     return this.saveOrder.execute(input);
   }
 

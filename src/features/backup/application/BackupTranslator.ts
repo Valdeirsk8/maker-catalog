@@ -10,7 +10,8 @@ import { Customer } from '@features/customers/domain/Customer';
 import { groupLegacyCustomers } from '@features/customers/domain/LegacyCustomers';
 import type { TransactionType } from '@features/cashflow/domain/TransactionCategory';
 import { Order } from '@features/orders/domain/Order';
-import type { PaymentStatus, ProductionStatus } from '@features/orders/domain/OrderStatus';
+import type { OrderItemProps } from '@features/orders/domain/OrderItem';
+import type { ProductionStatus } from '@features/orders/domain/OrderStatus';
 import { BACKUP_APP_ID, BACKUP_VERSION, type BackupDocument } from '../domain/BackupDocument';
 
 export interface BackupContents {
@@ -33,6 +34,9 @@ const num = (v: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 const reais = (v: unknown): Money => Money.fromReais(num(v));
+/** Backups até a versão 5 guardavam o status do pagamento; o recebido sai do percentual de cada status. */
+const LEGACY_PAID_PERCENT: Record<string, number> = { Pendente: 0, 'Sinal 50% Pago': 50, 'Pago Total': 100 };
+
 const asObject = (v: unknown): Raw => {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new DomainError('registro vazio ou fora do formato.');
   return v as Raw;
@@ -68,6 +72,7 @@ export class BackupTranslator {
 
     const rawOrders = (doc.orders as unknown[]).map((o, i) => this.guard(`Pedido ${i + 1}`, () => asObject(o)));
     const { customers, customerOfOrder } = this.parseCustomers(doc.customers as Raw[] | undefined, rawOrders);
+    const usedItemIds = new Set<string>();
 
     return {
       isDemo: doc.isDemo === true,
@@ -90,12 +95,9 @@ export class BackupTranslator {
           Order.create({
             id: str(o.id) || this.ids.next(),
             customerId: customerOfOrder[i]!,
-            item: str(o.item),
-            quantity: Math.trunc(num(o.qty)) || 1,
-            total: reais(o.total),
+            ...this.parseItemsAndPayment(o, usedItemIds),
             dueDate: str(o.due).trim() ? LocalDate.parse(str(o.due).trim()) : null,
             status: str(o.status) as ProductionStatus,
-            payment: str(o.payment) as PaymentStatus,
             notes: str(o.notes)
           })
         )
@@ -124,6 +126,41 @@ export class BackupTranslator {
       productCategories: (doc.productCategories as Raw[] | undefined)?.map((c, i) =>
         this.guard(`Categoria de produto ${i + 1}`, () => CatalogCategory.create({ id: str(c.id) || this.ids.next(), name: str(c.name) }))
       )
+    };
+  }
+
+  /**
+   * Itens e valor recebido. Desde a versão 6: `items` e `paid` (em reais). Antes: um item
+   * (`item`, `qty`, `total`) e o status do pagamento, convertido como na migração 7.
+   * Ids de item repetidos no arquivo ganham um id novo (o id do item é único no banco).
+   */
+  private parseItemsAndPayment(o: Raw, usedIds: Set<string>): { items: OrderItemProps[]; paid: Money } {
+    const uniqueId = (raw: unknown) => {
+      const id = str(raw).trim();
+      const result = id && !usedIds.has(id) ? id : this.ids.next();
+      usedIds.add(result);
+      return result;
+    };
+    if (Array.isArray(o.items)) {
+      const items = (o.items as unknown[]).map((value) => {
+        const i = asObject(value);
+        return {
+          id: uniqueId(i.id),
+          productId: str(i.productId).trim() || null,
+          description: str(i.desc),
+          quantity: num(i.qty),
+          amount: reais(i.amount),
+          addedOn: str(i.added).trim() ? LocalDate.parse(str(i.added).trim()) : null
+        };
+      });
+      return { items, paid: reais(o.paid) };
+    }
+    const payment = str(o.payment);
+    if (!(payment in LEGACY_PAID_PERCENT)) throw new DomainError('Status de pagamento inválido.');
+    const total = reais(o.total);
+    return {
+      items: [{ id: uniqueId(''), productId: null, description: str(o.item), quantity: Math.trunc(num(o.qty)) || 1, amount: total, addedOn: null }],
+      paid: total.percentage(LEGACY_PAID_PERCENT[payment]!)
     };
   }
 
@@ -180,12 +217,17 @@ export class BackupTranslator {
         customerId: o.customerId,
         client: customers.get(o.customerId)?.name ?? '',
         phone: customers.get(o.customerId)?.phone ?? '',
-        item: o.item,
-        qty: o.quantity,
-        total: o.total.reais,
+        items: o.items.map((i) => ({
+          id: i.id,
+          productId: i.productId,
+          desc: i.description,
+          qty: i.quantity,
+          amount: i.amount.reais,
+          added: i.addedOn?.iso ?? ''
+        })),
+        paid: o.paid.reais,
         due: o.dueDate?.iso ?? '',
         status: o.status,
-        payment: o.payment,
         notes: o.notes
       })),
       transactions: contents.transactions.map((t) => ({

@@ -6,7 +6,7 @@ O app segue **DDD** (Domain-Driven Design) com **arquitetura hexagonal** (Portas
 src/
 ├── features/
 │   ├── catalog/     Catálogo & Vitrine (produtos/kits, categorias, textos de venda)
-│   ├── orders/      Fila de Pedidos & Prazos (prazos, pagamentos, cobrança)
+│   ├── orders/      Fila de Pedidos & Prazos: agregado Order com seus itens (OrderItem), valor recebido, prazos e cobrança
 │   ├── customers/   Clientes (nome, WhatsApp, endereço); não depende de orders: os contadores de pedidos vêm pela porta CustomerOrdersReader
 │   ├── cashflow/    Fluxo de Caixa (lançamentos, categorias, balanço, reserva de 10%)
 │   ├── pricing/     Calculadora Rápida de Preço

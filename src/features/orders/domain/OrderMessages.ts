@@ -1,26 +1,35 @@
 import type { Order } from './Order';
 import { DUE_DATE_TBD_LABEL } from './OrderStatus';
 
-const SMILE = '\uD83D\uDE0A';
-const BOX = '\uD83D\uDCE6';
-const GEAR = '\u2699\uFE0F';
-const CALENDAR = '\uD83D\uDCC5';
-const MONEY = '\uD83D\uDCB0';
-const CHECK = '\u2705';
+const SMILE = '😊';
+const BOX = '📦';
+const GEAR = '⚙️';
+const CALENDAR = '📅';
+const MONEY = '💰';
+const CHECK = '✅';
 
 /** Serviço de domínio: mensagem de atualização/cobrança para a cliente. */
 export const OrderMessages = {
   statusUpdate(order: Order, clientName: string): string {
+    const total = order.total();
     const pending = order.pendingAmount();
+    const items = order.items;
     let msg = `Olá *${clientName}*! Tudo bem? ${SMILE}\n`;
     msg += 'Passando para atualizar sobre o seu pedido na *nessadaia Maker 3D*:\n\n';
-    msg += `${BOX} *Item:* ${order.quantity}x ${order.item}\n`;
+    if (items.length === 1) {
+      msg += `${BOX} *Item:* ${items[0]!.quantity}x ${items[0]!.description}\n`;
+    } else {
+      msg += `${BOX} *Itens:*\n`;
+      for (const item of items) msg += `• ${item.quantity}x ${item.description}: ${item.amount.format()}\n`;
+    }
     msg += `${GEAR} *Status:* ${order.status}\n`;
     msg += `${CALENDAR} *Previsão/Prazo:* ${order.dueDate?.formatBR() ?? DUE_DATE_TBD_LABEL}\n`;
     if (pending.isPositive()) {
-      msg += `${MONEY} *Valor pendente:* ${pending.format()} (${order.payment})\n`;
+      const paid = order.paid.isPositive() ? ` (já pago: ${order.paid.format()})` : '';
+      msg += `${MONEY} *Total:* ${total.format()}${paid}\n`;
+      msg += `${MONEY} *Valor pendente:* ${pending.format()}\n`;
     } else {
-      msg += `${CHECK} *Pagamento:* Quitado (${order.total.format()})\n`;
+      msg += `${CHECK} *Pagamento:* Quitado (${total.format()})\n`;
     }
     msg += '\nQualquer dúvida estou à disposição!';
     return msg;

@@ -18,9 +18,24 @@ export function buildDemoDocument(today: LocalDate): BackupDocument {
       { id: 'cli_3', name: 'Juliana Mendes', phone: '11966665555', address: 'Retira no ateliê' }
     ],
     orders: [
-      { id: 'ord_1', customerId: 'cli_1', client: 'Camila Andrade', phone: '11988887777', item: 'Kit de Colorir Reutilizável (4 Peças + Giz)', qty: 2, total: 76, due: day(0), status: 'Imprimindo', payment: 'Sinal 50% Pago', notes: 'Tema Dinossauros e Unicórnio. Embalar para presente.' },
-      { id: 'ord_2', customerId: 'cli_2', client: 'Rafael Costa', phone: '11977776666', item: 'Chaveiro Nome Personalizado 3D', qty: 10, total: 100, due: day(3), status: 'Aprovado / Na Fila', payment: 'Pendente', notes: 'Lembrancinha aniversário: 5 azul/branco e 5 rosa/branco.' },
-      { id: 'ord_3', customerId: 'cli_3', client: 'Juliana Mendes', phone: '11966665555', item: 'Topo de Bolo Temático Personalizado', qty: 1, total: 32, due: day(-1), status: 'Pronto', payment: 'Pago Total', notes: 'Nome: Heitor - 4 anos (Dourado e Preto).' }
+      {
+        id: 'ord_1', customerId: 'cli_1', client: 'Camila Andrade', phone: '11988887777',
+        items: [{ id: 'item_1', productId: 'prod_2', desc: 'Kit de Colorir Reutilizável (4 Peças + Giz)', qty: 2, amount: 76, added: day(-2) }],
+        paid: 38, due: day(0), status: 'Imprimindo', notes: 'Tema Dinossauros e Unicórnio. Embalar para presente.'
+      },
+      {
+        id: 'ord_2', customerId: 'cli_2', client: 'Rafael Costa', phone: '11977776666',
+        items: [
+          { id: 'item_2', productId: 'prod_1', desc: 'Chaveiro Nome Personalizado 3D', qty: 6, amount: 72, added: day(-1) },
+          { id: 'item_3', productId: null, desc: 'Chaveiro com logo da empresa', qty: 4, amount: 28, added: day(0) }
+        ],
+        paid: 0, due: day(3), status: 'Aprovado / Na Fila', notes: 'Lembrancinha aniversário: 3 azul/branco e 3 rosa/branco.'
+      },
+      {
+        id: 'ord_3', customerId: 'cli_3', client: 'Juliana Mendes', phone: '11966665555',
+        items: [{ id: 'item_4', productId: 'prod_3', desc: 'Topo de Bolo Temático Personalizado', qty: 1, amount: 32, added: day(-4) }],
+        paid: 32, due: day(-1), status: 'Pronto', notes: 'Nome: Heitor - 4 anos (Dourado e Preto).'
+      }
     ],
     transactions: [
       { id: 'tx_1', type: 'entrada', category: 'Venda de Peça', desc: 'Sinal 50% - Camila Andrade (2 Kits Colorir)', amount: 38, date: day(-2) },
