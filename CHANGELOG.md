@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o versionamento segue [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.4.0] - 2026-12-03
 
 ### Adicionado
 - **Categorias de Produtos** (em Configurações ou pelo link **Gerenciar** no cadastro de produto): cadastre categorias próprias para o catálogo, renomeie e exclua. As 4 que já existiam (Chaveiros, Kits, Decoração e Utilidades) continuam e vêm como padrão na instalação; elas não podem ser alteradas nem excluídas.
