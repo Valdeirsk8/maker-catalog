@@ -1,6 +1,6 @@
 import { assertDomain, DomainError } from '@shared/domain/DomainError';
 import { PhoneNumber } from '@shared/domain/PhoneNumber';
-import { AtelierProfile, DEFAULT_PIX_NAME } from '../domain/AtelierProfile';
+import { AtelierProfile } from '../domain/AtelierProfile';
 import type { AtelierProfileRepository } from '../domain/AtelierProfileRepository';
 import { PixKey } from '../domain/PixKey';
 import { PIX_CITY_MAX, PIX_NAME_MAX, PIX_TEST_AMOUNT_CENTS, PIX_TEST_TXID, PixPayload, pixText } from '../domain/PixPayload';
@@ -9,6 +9,8 @@ import type { AtelierProfileDTO, AtelierService, PixCheckDTO, PixInput, PixTestD
 export function toAtelierProfileDTO(profile: AtelierProfile): AtelierProfileDTO {
   const p = profile.toProps();
   return {
+    brandName: p.brandName,
+    brandPixName: pixText(p.brandName, PIX_NAME_MAX),
     whatsappPhone: p.whatsappPhone,
     whatsappFormatted: profile.hasWhatsApp ? PhoneNumber.format(p.whatsappPhone) : '',
     quoteValidityDays: p.quoteValidityDays,
@@ -43,7 +45,7 @@ export class AtelierFacade implements AtelierService {
   }
 
   checkPix(input: PixInput): PixCheckDTO {
-    const name = pixText(input?.pixName ?? DEFAULT_PIX_NAME, PIX_NAME_MAX);
+    const name = pixText(input?.pixName, PIX_NAME_MAX);
     const city = pixText(input?.pixCity, PIX_CITY_MAX);
     let error: string | null = null;
     if (String(input?.pixKey ?? '').trim()) {

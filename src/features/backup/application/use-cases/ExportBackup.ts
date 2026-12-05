@@ -13,7 +13,7 @@ export class ExportBackup {
 
   async execute(): Promise<ExportResultDTO> {
     const json = this.translator.serialize(this.store.read(), new Date().toISOString());
-    const path = await this.files.save(`nessadaia-maker3d-backup-${this.clock.today().iso}.json`, json);
+    const path = await this.files.save(`maker-catalog-backup-${this.clock.today().iso}.json`, json);
     return { path };
   }
 }

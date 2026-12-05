@@ -9,6 +9,7 @@ import { orderItems } from './0007_order_items';
 import { productTags } from './0008_product_tags';
 import { selections } from './0009_selections';
 import { orderEvents } from './0010_order_events';
+import { brandName } from './0011_brand_name';
 
 /**
  * Todas as migrações, em ordem. Para mudar o esquema: crie
@@ -24,7 +25,8 @@ export const MIGRATIONS: readonly Migration[] = [
   orderItems,
   productTags,
   selections,
-  orderEvents
+  orderEvents,
+  brandName
 ];
 
 export type { Migration } from './Migration';

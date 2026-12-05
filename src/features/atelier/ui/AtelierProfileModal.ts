@@ -12,9 +12,14 @@ export interface AtelierProfileLinks {
   saved(): void;
 }
 
-/** Configurações → Dados do ateliê: WhatsApp, validade, Pix, sinal sugerido e assinatura. */
+/** Configurações → Dados do ateliê: nome, WhatsApp, validade, Pix, sinal sugerido e assinatura. */
 export class AtelierProfileModal {
   private visible = false;
+  /**
+   * O nome do recebedor do Pix acompanha o nome do ateliê enquanto não for digitado à parte
+   * (vazio, ou igual ao que veio do nome do ateliê).
+   */
+  private pixNameFollowsBrand = false;
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private checkRequest = 0;
 
@@ -39,6 +44,10 @@ export class AtelierProfileModal {
       byId(id).addEventListener('input', () => this.scheduleCheck());
       byId(id).addEventListener('change', () => this.scheduleCheck());
     }
+    byId('atelier-brand-name').addEventListener('input', () => this.brandNameChanged());
+    byId('atelier-pix-name').addEventListener('input', () => {
+      this.pixNameFollowsBrand = inputValue('atelier-pix-name').trim() === '';
+    });
     byId('atelier-pix-test').addEventListener('click', () => void this.testPix());
     byId('atelier-pix-test-copy').addEventListener('click', () => void this.copyTestCode());
   }
@@ -46,6 +55,7 @@ export class AtelierProfileModal {
   async open(): Promise<void> {
     const profile = await attempt(() => api.atelier.profile());
     if (!profile) return;
+    setInputValue('atelier-brand-name', profile.brandName);
     setInputValue('atelier-whatsapp', profile.whatsappFormatted);
     setInputValue('atelier-validity', profile.quoteValidityDays);
     setInputValue('atelier-deposit', profile.depositPercent);
@@ -54,11 +64,20 @@ export class AtelierProfileModal {
     setInputValue('atelier-pix-key', profile.pixKey);
     setInputValue('atelier-pix-name', profile.pixName);
     setInputValue('atelier-pix-city', profile.pixCity);
+    this.pixNameFollowsBrand = profile.pixName === '' || profile.pixName === profile.brandPixName;
+    if (profile.pixName === '' && profile.brandName) setInputValue('atelier-pix-name', profile.brandName);
     byId('atelier-pix-test-box').classList.add('hidden');
     this.visible = true;
     showModal(MODAL);
     await this.check();
-    byId<HTMLInputElement>('atelier-whatsapp').focus();
+    byId<HTMLInputElement>(profile.brandName ? 'atelier-whatsapp' : 'atelier-brand-name').focus();
+  }
+
+  /** Nome do ateliê digitado: o recebedor do Pix acompanha, se ainda não foi digitado à parte. */
+  private brandNameChanged(): void {
+    if (!this.pixNameFollowsBrand) return;
+    setInputValue('atelier-pix-name', inputValue('atelier-brand-name'));
+    this.scheduleCheck();
   }
 
   private close(): void {
@@ -120,6 +139,7 @@ export class AtelierProfileModal {
   private async save(): Promise<void> {
     const saved = await attempt(() =>
       api.atelier.saveProfile({
+        brandName: inputValue('atelier-brand-name'),
         whatsappPhone: inputValue('atelier-whatsapp'),
         quoteValidityDays: Number(inputValue('atelier-validity')),
         depositPercent: Number(inputValue('atelier-deposit')),

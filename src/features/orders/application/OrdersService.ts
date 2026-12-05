@@ -168,6 +168,8 @@ export interface OrderMessageInput {
 
 /** O que vai na imagem do orçamento/cobrança: nunca observações, endereço ou telefone. */
 export interface OrderMessageImageDTO {
+  /** Nome do ateliê no cabeçalho; vazio = sem nome. */
+  brandName: string;
   title: MessageImageTitle;
   firstName: string;
   items: { quantity: number; description: string; amountCents: number }[];

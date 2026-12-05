@@ -2,7 +2,7 @@ import { assertDomain } from '@shared/domain/DomainError';
 
 export const PIX_NAME_MAX = 25;
 export const PIX_CITY_MAX = 15;
-const TXID_PREFIX = 'ND';
+const TXID_PREFIX = 'MC';
 const TXID_MAX = 25;
 const MAX_AMOUNT_CENTS = 9_999_999_999_99; // campo 54: até 13 caracteres
 
@@ -76,7 +76,7 @@ export const PixPayload = {
     return payload + crc16(payload);
   },
 
-  /** `ND` + até 23 letras e números do id do pedido (`ord_1` → `NDord1`); `***` se nada sobrar. */
+  /** `MC` + até 23 letras e números do id do pedido (`ord_1` → `MCord1`); `***` se nada sobrar. */
   txidFor(orderId: string): string {
     const rest = String(orderId ?? '').replace(/[^A-Za-z0-9]/g, '').slice(0, TXID_MAX - TXID_PREFIX.length);
     return rest ? `${TXID_PREFIX}${rest}` : '***';
@@ -88,5 +88,5 @@ export const PixPayload = {
   }
 };
 
-export const PIX_TEST_TXID = 'NDTESTE';
+export const PIX_TEST_TXID = 'MCTESTE';
 export const PIX_TEST_AMOUNT_CENTS = 1;

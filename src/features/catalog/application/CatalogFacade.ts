@@ -1,5 +1,6 @@
 import type { IdGenerator } from '@shared/application/IdGenerator';
 import type { UnitOfWork } from '@shared/application/UnitOfWork';
+import type { AtelierProfileRepository } from '@features/atelier/domain/AtelierProfileRepository';
 import type { CatalogCategoryRepository } from '../domain/CatalogCategoryRepository';
 import type { ProductRepository } from '../domain/ProductRepository';
 import type {
@@ -35,13 +36,14 @@ export class CatalogFacade implements CatalogService {
     private readonly products: ProductRepository,
     categories: CatalogCategoryRepository,
     ids: IdGenerator,
-    uow: UnitOfWork
+    uow: UnitOfWork,
+    atelier: AtelierProfileRepository
   ) {
     this.listProducts = new ListProducts(products);
     this.saveProduct = new SaveProduct(products, categories, ids);
     this.deleteProduct = new DeleteProduct(products);
-    this.productText = new BuildProductShareText(products);
-    this.catalogText = new BuildFullCatalogText(products, categories);
+    this.productText = new BuildProductShareText(products, atelier);
+    this.catalogText = new BuildFullCatalogText(products, categories, atelier);
     this.manageCategories = new ManageCatalogCategories(categories, products, ids, uow);
     this.manageTags = new ManageProductTags(products, uow);
   }

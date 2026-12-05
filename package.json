@@ -1,9 +1,9 @@
 {
-  "name": "nessadaia-maker-3d",
-  "productName": "nessadaia Maker 3D",
+  "name": "maker-catalog",
+  "productName": "Maker Catalog",
   "version": "1.10.0",
   "private": true,
-  "description": "Gestão de catálogo, pedidos, fluxo de caixa e precificação para o ateliê de impressão 3D nessadaia.",
+  "description": "Gestão de catálogo, pedidos, fluxo de caixa e precificação para ateliês de impressão 3D.",
   "main": "out/main/index.js",
   "author": "Valdeir de Melo",
   "license": "UNLICENSED",
@@ -37,7 +37,7 @@
   },
   "build": {
     "appId": "com.nessadaia.maker3d",
-    "productName": "nessadaia Maker 3D",
+    "productName": "Maker Catalog",
     "copyright": "Copyright © 2026 Valdeir de Melo",
     "directories": {
       "output": "release/${version}",
@@ -59,7 +59,7 @@
         }
       ],
       "icon": "build/icon.png",
-      "artifactName": "nessadaia-maker-3d-${version}-setup.${ext}"
+      "artifactName": "maker-catalog-${version}-setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -67,7 +67,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "nessadaia Maker 3D",
+      "shortcutName": "Maker Catalog",
       "deleteAppDataOnUninstall": false
     },
     "publish": [

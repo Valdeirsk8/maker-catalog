@@ -3,6 +3,7 @@ import { lookup as dnsLookup } from 'node:dns/promises';
 import { join } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from 'electron';
 import { ElectronLogLogger } from '@shared/infrastructure/ElectronLogLogger';
+import { LEGACY_APP_FOLDER, resolveDataDir as resolveAppDataDir, resolveDbFile, type Resolved } from '@shared/infrastructure/LegacyFolders';
 import { TimerScheduler } from '@shared/infrastructure/TimerScheduler';
 import { DatabaseNewerThanAppError, MigrationFailedError } from '@shared/infrastructure/sqlite/Migrator';
 import { DatabaseCorruptedError, SqliteDatabase } from '@shared/infrastructure/sqlite/SqliteDatabase';
@@ -29,14 +30,16 @@ import { registerIpc } from './registerIpc';
 
 const isDev = !app.isPackaged && !!process.env.ELECTRON_RENDERER_URL;
 
-/** Pasta dos dados: AppData\Roaming\nessadaia Maker 3D (ou NESSADAIA_DATA_DIR em testes). */
-function resolveDataDir(): string {
-  const custom = process.env.NESSADAIA_DATA_DIR;
-  if (custom) {
-    mkdirSync(custom, { recursive: true });
-    app.setPath('userData', custom);
-  }
-  return app.getPath('userData');
+/**
+ * Pasta dos dados: AppData\Roaming\Maker Catalog (ou MAKER_CATALOG_DATA_DIR em testes). Quem
+ * atualiza da 1.10.0 ou anterior tem a pasta do nome antigo movida para cá (ver LegacyFolders).
+ */
+function resolveDataDir(): Resolved {
+  const custom = process.env.MAKER_CATALOG_DATA_DIR;
+  if (custom) mkdirSync(custom, { recursive: true });
+  const resolved = custom ? { path: custom, notes: [] } : resolveAppDataDir(app.getPath('userData'), join(app.getPath('appData'), LEGACY_APP_FOLDER));
+  if (resolved.path !== app.getPath('userData')) app.setPath('userData', resolved.path);
+  return resolved;
 }
 
 /**
@@ -44,7 +47,8 @@ function resolveDataDir(): string {
  * sem tocar nos dados (a migração que falhou foi desfeita e há uma cópia de segurança).
  */
 function openDatabase(dataDir: string, logger: ElectronLogLogger): SqliteDatabase | null {
-  const file = join(dataDir, 'nessadaia.db');
+  const { path: file, notes } = resolveDbFile(dataDir);
+  for (const note of notes) logger.info(note);
   try {
     const db = SqliteDatabase.open(file, {
       backupDir: join(dataDir, 'backups'),
@@ -59,7 +63,7 @@ function openDatabase(dataDir: string, logger: ElectronLogLogger): SqliteDatabas
     return db;
   } catch (error) {
     logger.error(`Falha ao abrir o banco ${file}: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    dialog.showErrorBox('nessadaia Maker 3D', databaseErrorMessage(error, file));
+    dialog.showErrorBox('Maker Catalog', databaseErrorMessage(error, file));
     return null;
   }
 }
@@ -67,7 +71,7 @@ function openDatabase(dataDir: string, logger: ElectronLogLogger): SqliteDatabas
 function databaseErrorMessage(error: unknown, file: string): string {
   if (error instanceof DatabaseNewerThanAppError) {
     return [
-      'Os dados foram salvos por uma versão mais nova do nessadaia Maker 3D.',
+      'Os dados foram salvos por uma versão mais nova do Maker Catalog.',
       'Instale a versão mais recente do app para continuar. Nenhum dado foi alterado.'
     ].join('\n\n');
   }
@@ -95,7 +99,7 @@ function createWindow(): BrowserWindow {
     minWidth: 1024,
     minHeight: 600,
     show: false,
-    title: 'nessadaia Maker 3D — Gestão & Catálogo',
+    title: 'Maker Catalog — Gestão & Catálogo',
     backgroundColor: '#F8FAFC',
     autoHideMenuBar: true,
     icon: app.isPackaged ? undefined : join(__dirname, '../../build/icon.png'),
@@ -111,7 +115,7 @@ function createWindow(): BrowserWindow {
   setupContextMenu(window);
 
   window.once('ready-to-show', () => {
-    if (!process.env.NESSADAIA_NO_MAXIMIZE) window.maximize();
+    if (!process.env.MAKER_CATALOG_NO_MAXIMIZE) window.maximize();
     window.show();
   });
 
@@ -133,7 +137,7 @@ function createWindow(): BrowserWindow {
 }
 
 // A pasta de dados é definida antes da trava de instância única: assim a trava vale
-// por pasta (uma cópia de teste com NESSADAIA_DATA_DIR não colide com o app aberto).
+// por pasta (uma cópia de teste com MAKER_CATALOG_DATA_DIR não colide com o app aberto).
 const dataDir = resolveDataDir();
 
 if (!app.requestSingleInstanceLock()) {
@@ -149,9 +153,10 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     const logger = new ElectronLogLogger();
-    logger.info(`nessadaia Maker 3D ${app.getVersion()} iniciando.`);
+    logger.info(`Maker Catalog ${app.getVersion()} iniciando.`);
+    for (const note of dataDir.notes) logger.info(note);
 
-    const db = openDatabase(dataDir, logger);
+    const db = openDatabase(dataDir.path, logger);
     if (!db) {
       app.exit(1);
       return;
@@ -174,7 +179,7 @@ if (!app.requestSingleInstanceLock()) {
         shrink: shrinkWithNativeImage,
         lookup: async (hostname) => (await dnsLookup(hostname, { all: true })).map((a) => a.address)
       }),
-      selectionFiles: new ElectronSelectionFiles()
+      selectionFiles: new ElectronSelectionFiles((message) => logger.info(message))
     });
     application.backup.seedDemoOnFirstRun();
     registerIpc(ipcMain, application);

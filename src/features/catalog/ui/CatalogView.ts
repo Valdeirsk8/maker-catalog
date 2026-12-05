@@ -603,7 +603,7 @@ export class CatalogView {
     button.disabled = true;
     try {
       if (action === 'share') showToast('Gerando card promocional com foto...', 'success');
-      const png = await generateProductCard(prod);
+      const png = await generateProductCard(prod, (await api.atelier.profile()).brandName);
       if (action === 'share') {
         const text = await api.catalog.productShareText(id);
         await api.sharing.copyImage(png);

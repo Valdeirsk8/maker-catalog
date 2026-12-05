@@ -77,12 +77,18 @@ export async function generateOrderImage({ image, pixCents, pixCode, includeQr }
   header.addColorStop(1, '#7C3AED');
   ctx.fillStyle = header;
   ctx.fillRect(0, 0, W, headerH);
+  const subtitle = `${image.title} · ${image.firstName}`;
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `bold 30px ${FONT}`;
-  ctx.fillText('nessadaia Maker 3D', PAD, 52);
-  ctx.fillStyle = '#E0E7FF';
-  ctx.font = `600 20px ${FONT}`;
-  ctx.fillText(fit(ctx, `${image.title} · ${image.firstName}`, W - PAD * 2), PAD, 86);
+  if (image.brandName) {
+    ctx.fillText(fit(ctx, image.brandName, W - PAD * 2), PAD, 52);
+    ctx.fillStyle = '#E0E7FF';
+    ctx.font = `600 20px ${FONT}`;
+    ctx.fillText(fit(ctx, subtitle, W - PAD * 2), PAD, 86);
+  } else {
+    // Sem nome do ateliê: o título e a cliente sobem para a linha principal.
+    ctx.fillText(fit(ctx, subtitle, W - PAD * 2), PAD, 67);
+  }
 
   // Cartão branco com os itens, o total e o Pix.
   roundRect(ctx, CARD_X, cardTop, CARD_W, cardH, 22);

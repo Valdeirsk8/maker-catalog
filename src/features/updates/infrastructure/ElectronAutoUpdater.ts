@@ -17,7 +17,7 @@ export class ElectronAutoUpdater implements UpdaterPort {
   readonly enabled: boolean;
 
   constructor(logger: UpdaterLogger) {
-    this.enabled = app.isPackaged && process.platform === 'win32' && !process.env.NESSADAIA_DISABLE_UPDATES;
+    this.enabled = app.isPackaged && process.platform === 'win32' && !process.env.MAKER_CATALOG_DISABLE_UPDATES;
     if (!this.enabled) return;
 
     autoUpdater.logger = logger;

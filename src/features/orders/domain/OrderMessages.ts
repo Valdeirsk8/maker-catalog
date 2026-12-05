@@ -46,6 +46,8 @@ export interface MessageContext {
   validUntil: LocalDate | null;
   /** Assinatura do ateliê (vazia = sem). */
   signature: string;
+  /** Nome do ateliê (vazio = as frases ficam sem o nome). */
+  brandName: string;
 }
 
 const STAGE_OF_STATUS: Record<ProductionStatus, MessageStage> = {
@@ -90,12 +92,15 @@ function pixSentence(ctx: MessageContext, lead = ''): string {
   return `${sentence} (mando o código copia e cola logo abaixo).\n`;
 }
 
+/** " na *Ateliê X*" (ou nada, sem nome): o fim das frases que citam o ateliê. */
+const atBrand = (ctx: MessageContext, preposition = 'na') => (ctx.brandName ? ` ${preposition} *${ctx.brandName}*` : '');
+
 const signed = (text: string, ctx: MessageContext) => (ctx.signature ? `${text.trimEnd()}\n\n${ctx.signature}` : text.trimEnd());
 
 const ROTEIROS: Record<MessageStage, (order: Order, ctx: MessageContext) => string> = {
   quote(order, ctx) {
     let msg = `Olá, *${ctx.firstName}*! Tudo bem? ${SMILE}\n`;
-    msg += 'Segue o orçamento do seu pedido na *nessadaia Maker 3D*:\n\n';
+    msg += `Segue o orçamento do seu pedido${atBrand(ctx)}:\n\n`;
     msg += itemsBlock(order);
     msg += `${MONEY} *Total:* ${order.total().format()}\n`;
     if (order.paid.isPositive()) msg += `${CHECK} *Já recebido:* ${order.paid.format()}\n`;
@@ -109,7 +114,7 @@ const ROTEIROS: Record<MessageStage, (order: Order, ctx: MessageContext) => stri
 
   followUp(order, ctx) {
     let msg = `Oi, *${ctx.firstName}*! Tudo bem? ${SMILE}\n`;
-    msg += 'Passando para saber se você conseguiu ver o orçamento do seu pedido na *nessadaia Maker 3D*:\n\n';
+    msg += `Passando para saber se você conseguiu ver o orçamento do seu pedido${atBrand(ctx)}:\n\n`;
     msg += itemsBlock(order);
     msg += `${MONEY} *Total:* ${order.total().format()}\n`;
     if (ctx.validUntil) msg += `${HOURGLASS} Orçamento válido até ${dayMonth(ctx.validUntil)}.\n`;
@@ -120,7 +125,7 @@ const ROTEIROS: Record<MessageStage, (order: Order, ctx: MessageContext) => stri
   },
 
   approved(order, ctx) {
-    let msg = `Oba, *${ctx.firstName}*! Seu pedido está confirmado e já entrou na fila de produção da *nessadaia Maker 3D* ${CHECK}\n\n`;
+    let msg = `Oba, *${ctx.firstName}*! Seu pedido está confirmado e já entrou na fila de produção${atBrand(ctx, 'da')} ${CHECK}\n\n`;
     msg += itemsBlock(order);
     msg += order.dueDate ? dueLine(order) : `${CALENDAR} *Previsão/Prazo:* ${DUE_DATE_TBD_LABEL} (te aviso assim que tiver a data)\n`;
     if (order.pendingAmount().isPositive() || order.paid.isPositive()) msg += paymentBlock(order);
@@ -151,7 +156,7 @@ const ROTEIROS: Record<MessageStage, (order: Order, ctx: MessageContext) => stri
   },
 
   delivered(order, ctx) {
-    let msg = `Oi, *${ctx.firstName}*! Muito obrigada pela encomenda na *nessadaia Maker 3D* ${HEART}\n`;
+    let msg = `Oi, *${ctx.firstName}*! Muito obrigada pela encomenda${atBrand(ctx)} ${HEART}\n`;
     msg += 'Espero que tenha gostado! Se puder, depois me manda uma foto: vou adorar ver.\n';
     if (order.pendingAmount().isPositive()) {
       msg += `\n${paymentBlock(order)}`;
@@ -163,7 +168,7 @@ const ROTEIROS: Record<MessageStage, (order: Order, ctx: MessageContext) => stri
 
   charge(order, ctx) {
     let msg = `Olá, *${ctx.firstName}*! Tudo bem? ${SMILE}\n`;
-    msg += 'Passando para atualizar sobre o seu pedido na *nessadaia Maker 3D*:\n\n';
+    msg += `Passando para atualizar sobre o seu pedido${atBrand(ctx)}:\n\n`;
     msg += itemsBlock(order);
     msg += `${GEAR} *Status:* ${order.status}\n`;
     msg += dueLine(order);

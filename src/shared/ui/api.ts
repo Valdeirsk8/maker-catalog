@@ -1,10 +1,10 @@
-import type { NessadaiaApi } from '../../preload/api';
+import type { MakerCatalogApi } from '../../preload/api';
 
 declare global {
   interface Window {
-    nessadaia: NessadaiaApi;
+    makerCatalog: MakerCatalogApi;
   }
 }
 
 /** Ponte tipada para as portas de entrada das features (processo principal). */
-export const api: NessadaiaApi = window.nessadaia;
+export const api: MakerCatalogApi = window.makerCatalog;

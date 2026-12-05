@@ -136,7 +136,7 @@ export interface ImageResolver {
   resolve(source: string): Promise<string | null>;
 }
 
-/** Porta de saída: a pasta fixa das seleções (Documentos\nessadaia Maker 3D\Seleções). */
+/** Porta de saída: a pasta fixa das seleções (Documentos\Maker Catalog\Seleções). */
 export interface SelectionFiles {
   folder(): string;
   pathOf(fileName: string): string;

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { app, BrowserWindow, dialog } from 'electron';
 import type { BackupFilePort } from '../application/BackupService';
 
-const FILTERS = [{ name: 'Backup nessadaia (JSON)', extensions: ['json'] }];
+const FILTERS = [{ name: 'Backup Maker Catalog (JSON)', extensions: ['json'] }];
 
 export class ElectronBackupFiles implements BackupFilePort {
   async save(defaultFileName: string, content: string): Promise<string | null> {

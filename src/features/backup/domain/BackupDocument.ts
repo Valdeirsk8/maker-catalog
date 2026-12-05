@@ -140,6 +140,8 @@ export interface BackupAtelierV8 {
   depositPercent?: number;
   /** Desde a versão 9: assinatura das mensagens. */
   signature?: string;
+  /** Desde a versão 10: nome do ateliê (vazio = sem nome). */
+  brandName?: string;
 }
 
 export interface BackupDocument {
@@ -165,5 +167,6 @@ export interface BackupDocument {
   atelier?: BackupAtelierV8;
 }
 
-export const BACKUP_APP_ID = 'nessadaia-maker-3d';
-export const BACKUP_VERSION = 9;
+/** Até a 1.10.0 o id era o do nome antigo do app; a importação não confere este campo, então os dois entram. */
+export const BACKUP_APP_ID = 'maker-catalog';
+export const BACKUP_VERSION = 10;

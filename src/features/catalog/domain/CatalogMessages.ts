@@ -15,19 +15,20 @@ const BAG = '\uD83D\uDECD\uFE0F';
 const PIN = '\uD83D\uDCCC';
 const CHAT = '\uD83D\uDCAC';
 
-/** Serviço de domínio: textos de venda do catálogo para WhatsApp/Instagram. */
+/** Serviço de domínio: textos de venda do catálogo para WhatsApp/Instagram. `brandName` vazio = sem o nome do ateliê. */
 export const CatalogMessages = {
-  singleProduct(product: ProductForMessage): string {
+  singleProduct(product: ProductForMessage, brandName = ''): string {
     let msg = `${SPARK} *${product.name}* ${SPARK}\n`;
     if (product.description) msg += `${MEMO} ${product.description}\n`;
     msg += `${MONEY} *Valor:* ${product.price.format()}\n`;
-    msg += `${PALETTE} _Feito sob encomenda na nessadaia Maker 3D!_`;
+    msg += brandName ? `${PALETTE} _Feito sob encomenda na ${brandName}!_` : `${PALETTE} _Feito sob encomenda!_`;
     return msg;
   },
 
   /** Agrupa por categoria, na ordem do cadastro; categorias fora dele vão ao fim. */
-  fullCatalog(products: readonly ProductForMessage[], categoryOrder: readonly string[]): string {
-    let msg = `${BAG} *CATÁLOGO — nessadaia Maker 3D* ${BAG}\n_Peças personalizadas & kits exclusivos_\n\n`;
+  fullCatalog(products: readonly ProductForMessage[], categoryOrder: readonly string[], brandName = ''): string {
+    const title = brandName ? `CATÁLOGO — ${brandName}` : 'CATÁLOGO';
+    let msg = `${BAG} *${title}* ${BAG}\n_Peças personalizadas & kits exclusivos_\n\n`;
     const categories = [...new Set([...categoryOrder, ...products.map((p) => p.category)])];
     for (const category of categories) {
       const items = products.filter((p) => p.category === category);

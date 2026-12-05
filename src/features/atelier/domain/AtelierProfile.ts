@@ -7,10 +7,12 @@ export const DEFAULT_QUOTE_VALIDITY_DAYS = 7;
 export const MIN_QUOTE_VALIDITY_DAYS = 1;
 export const MAX_QUOTE_VALIDITY_DAYS = 60;
 export const DEFAULT_DEPOSIT_PERCENT = 50;
-export const DEFAULT_PIX_NAME = 'NESSADAIA MAKER 3D';
 export const MAX_SIGNATURE_LENGTH = 120;
+export const MAX_BRAND_NAME_LENGTH = 40;
 
 export interface AtelierProfileProps {
+  /** Nome do ateliê nas mensagens, imagens, PDF e vitrine; vazio = textos sem nome. */
+  brandName: string;
   /** WhatsApp do ateliê (só os dígitos), que recebe as respostas das clientes. Vazio = ainda não cadastrado. */
   whatsappPhone: string;
   /** Validade, em dias, dos preços das seleções e orçamentos. */
@@ -19,7 +21,7 @@ export interface AtelierProfileProps {
   pixKeyType: PixKeyType | '';
   /** Chave normalizada (`PixKey.normalize`); vazio = sem Pix. */
   pixKey: string;
-  /** Nome do recebedor como vai no Pix (só no Pix: os textos continuam com "nessadaia Maker 3D"). */
+  /** Nome do recebedor como vai no Pix (só no Pix; os textos usam o `brandName`). Vazio só sem chave. */
   pixName: string;
   /** Cidade como vai no Pix; obrigatória quando há chave. */
   pixCity: string;
@@ -35,6 +37,8 @@ export type AtelierProfileInput = Pick<AtelierProfileProps, 'whatsappPhone' | 'q
 
 const isInt = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
 const signatureText = (raw: unknown) => String(raw ?? '').replace(/\r\n?/g, '\n').trim();
+/** Nome do ateliê numa linha só, com os espaços colapsados. */
+export const brandNameText = (raw: unknown) => String(raw ?? '').replace(/\s+/g, ' ').trim();
 
 /**
  * Dados do ateliê (Configurações → Dados do ateliê). O WhatsApp pode ficar vazio
@@ -46,11 +50,12 @@ export class AtelierProfile {
   private constructor(private readonly props: AtelierProfileProps) {}
 
   static readonly DEFAULT = new AtelierProfile({
+    brandName: '',
     whatsappPhone: '',
     quoteValidityDays: DEFAULT_QUOTE_VALIDITY_DAYS,
     pixKeyType: '',
     pixKey: '',
-    pixName: DEFAULT_PIX_NAME,
+    pixName: '',
     pixCity: '',
     depositPercent: DEFAULT_DEPOSIT_PERCENT,
     signature: ''
@@ -73,9 +78,12 @@ export class AtelierProfile {
     assertDomain(isInt(percent, 1, 100), 'O sinal sugerido precisa ser de 1% a 100%.');
     const signature = signatureText(input.signature);
     assertDomain(signature.length <= MAX_SIGNATURE_LENGTH, `A assinatura pode ter até ${MAX_SIGNATURE_LENGTH} caracteres.`);
+    const brandName = brandNameText(input.brandName);
+    assertDomain(brandName.length <= MAX_BRAND_NAME_LENGTH, `O nome do ateliê pode ter até ${MAX_BRAND_NAME_LENGTH} caracteres.`);
 
     const pix = AtelierProfile.pixFields(input.pixKeyType, input.pixKey, input.pixName, input.pixCity);
     return new AtelierProfile({
+      brandName,
       whatsappPhone: PhoneNumber.key(phone),
       quoteValidityDays: days,
       ...pix,
@@ -90,9 +98,9 @@ export class AtelierProfile {
    */
   static pixFields(rawType: unknown, rawKey: unknown, rawName: unknown, rawCity: unknown): Pick<AtelierProfileProps, 'pixKeyType' | 'pixKey' | 'pixName' | 'pixCity'> {
     const keyText = String(rawKey ?? '').trim();
-    const name = pixText(rawName === undefined ? DEFAULT_PIX_NAME : rawName, PIX_NAME_MAX);
+    const name = pixText(rawName, PIX_NAME_MAX);
     const city = pixText(rawCity, PIX_CITY_MAX);
-    if (!keyText) return { pixKeyType: '', pixKey: '', pixName: name || DEFAULT_PIX_NAME, pixCity: city };
+    if (!keyText) return { pixKeyType: '', pixKey: '', pixName: name, pixCity: city };
     assertDomain(PixKey.isType(rawType), 'Escolha o tipo da chave Pix.');
     const pixKey = PixKey.normalize(rawType, keyText);
     assertDomain(name.length > 0, 'Informe o nome do recebedor do Pix (letras e números, sem símbolos).');
@@ -106,6 +114,7 @@ export class AtelierProfile {
     const days = Number(raw.quoteValidityDays);
     const percent = Number(raw.depositPercent);
     const signature = signatureText(raw.signature);
+    const brandName = brandNameText(raw.brandName);
     let pix: Pick<AtelierProfileProps, 'pixKeyType' | 'pixKey' | 'pixName' | 'pixCity'>;
     try {
       pix = AtelierProfile.pixFields(raw.pixKeyType, raw.pixKey, raw.pixName, raw.pixCity);
@@ -114,12 +123,17 @@ export class AtelierProfile {
       pix = AtelierProfile.pixFields('', '', raw.pixName, raw.pixCity);
     }
     return new AtelierProfile({
+      brandName: brandName.length <= MAX_BRAND_NAME_LENGTH ? brandName : '',
       whatsappPhone: AtelierProfile.isCompletePhone(phone) ? PhoneNumber.key(phone) : '',
       quoteValidityDays: isInt(days, MIN_QUOTE_VALIDITY_DAYS, MAX_QUOTE_VALIDITY_DAYS) ? days : DEFAULT_QUOTE_VALIDITY_DAYS,
       ...pix,
       depositPercent: isInt(percent, 1, 100) ? percent : DEFAULT_DEPOSIT_PERCENT,
       signature: signature.length <= MAX_SIGNATURE_LENGTH ? signature : ''
     });
+  }
+
+  get brandName(): string {
+    return this.props.brandName;
   }
 
   get whatsappPhone(): string {

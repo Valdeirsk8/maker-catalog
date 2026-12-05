@@ -26,7 +26,7 @@ export class SharingFacade implements SharingService {
   }
 
   saveCardImage(productName: string, pngDataUrl: string): Promise<string | null> {
-    return this.files.savePng(`nessadaia-${toFileSlug(productName, 'card-3d')}.png`, decodePngDataUrl(pngDataUrl));
+    return this.files.savePng(`${toFileSlug(productName, 'card-3d')}.png`, decodePngDataUrl(pngDataUrl));
   }
 
   openWhatsApp(text: string, phone = ''): Promise<void> {

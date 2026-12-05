@@ -28,9 +28,10 @@ export interface SelectionDocumentInput {
   orderBy: LocalDate | null;
   /** WhatsApp do ateliê, que recebe as respostas. */
   atelierPhone: string;
+  /** Nome do ateliê na tarja da capa e do encerramento; vazio = sem tarja. */
+  brandName: string;
 }
 
-export const BRAND = 'nessadaia Maker 3D';
 const FOOTER = 'Feito sob encomenda · cores e nomes personalizáveis';
 const MOSAIC_MAX = 6;
 
@@ -74,6 +75,9 @@ function mosaic(items: SelectionDocumentItem[]): string {
     .join('')}</div>`;
 }
 
+/** Tarja com o nome do ateliê (digitado por quem usa o app: sempre escapado). */
+const brandBar = (input: SelectionDocumentInput) => (input.brandName ? `<div class="brand">${esc(input.brandName)}</div>` : '');
+
 function cover(input: SelectionDocumentInput): string {
   const forWhom = input.firstName ? `<span class="for">para ${esc(input.firstName)}</span>` : '';
   const dates = [
@@ -83,7 +87,7 @@ function cover(input: SelectionDocumentInput): string {
     .filter(Boolean)
     .join('<br>');
   return `<section class="page">
-    <div class="brand">${BRAND}</div>
+    ${brandBar(input)}
     <h1>${esc(input.title)}${forWhom ? `<br>${forWhom}` : ''}</h1>
     <p class="meta">Lista ${esc(input.label)} · ${priceRangeText(input.items.map((i) => i.priceCents))}</p>
     ${mosaic(input.items)}
@@ -123,7 +127,7 @@ function productPages(input: SelectionDocumentInput): string {
 function closing(input: SelectionDocumentInput): string {
   const list = listReference(input.label, input.title);
   return `<section class="page">
-    <div class="brand">${BRAND}</div>
+    ${brandBar(input)}
     <h2 class="q">Gostou de mais de um?</h2>
     <p class="hint">Mande os números dos itens que quiser.</p>
     <a class="btn" href="${esc(atelierLink(input.atelierPhone, severalItemsMessage(list)))}">Escolher vários itens</a>
@@ -146,7 +150,7 @@ const STYLE = `
 html, body { font-family: 'Segoe UI', system-ui, sans-serif; color: #1e293b; -webkit-print-color-adjust: exact; print-color-adjust: exact }
 .page { width: 108mm; height: 192mm; padding: 7mm 6mm 12mm; position: relative; overflow: hidden; break-after: page; display: flex; flex-direction: column; gap: 3mm }
 .page:last-child { break-after: auto }
-.brand { background: #0f5132; color: #fff; font-weight: 700; font-size: 10pt; padding: 2.5mm 4mm; border-radius: 2mm }
+.brand { background: #0f5132; color: #fff; font-weight: 700; font-size: 10pt; padding: 2.5mm 4mm; border-radius: 2mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 h1 { font-size: 19pt; line-height: 1.12; margin-top: 1mm; overflow-wrap: anywhere }
 h1 .for { color: #be123c }
 .meta { font-size: 9pt; color: #64748b }

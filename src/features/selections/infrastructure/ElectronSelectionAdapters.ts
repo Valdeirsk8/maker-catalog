@@ -3,6 +3,7 @@ import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join, resolve, sep } from 'node:path';
 import { app, BrowserWindow, nativeImage, shell } from 'electron';
 import { DomainError } from '@shared/domain/DomainError';
+import { resolveDocumentsFolder } from '@shared/infrastructure/LegacyFolders';
 import type { PdfRenderer, SelectionFiles } from '../application/SelectionsService';
 import type { ImageShrinker } from './ImageDownloader';
 
@@ -27,7 +28,7 @@ export const shrinkWithNativeImage: ImageShrinker = (bytes) => {
  */
 export class ElectronPdfRenderer implements PdfRenderer {
   async render(html: string): Promise<Uint8Array> {
-    const file = join(app.getPath('temp'), `nessadaia-selecao-${randomUUID()}.html`);
+    const file = join(app.getPath('temp'), `maker-catalog-selecao-${randomUUID()}.html`);
     const window = new BrowserWindow({
       show: false,
       width: 408,
@@ -58,13 +59,27 @@ export class ElectronPdfRenderer implements PdfRenderer {
 const BUSY = new Set(['EBUSY', 'EPERM', 'EACCES']);
 
 /**
- * Pasta fixa das seleções: Documentos\nessadaia Maker 3D\Seleções (ou
- * NESSADAIA_SELECTIONS_DIR nos testes). Só abre ou mostra arquivos de dentro dela.
+ * Pasta fixa das seleções: Documentos\Maker Catalog\Seleções (ou
+ * MAKER_CATALOG_SELECTIONS_DIR nos testes). Só abre ou mostra arquivos de dentro dela.
+ * A pasta do app em Documentos é resolvida uma vez: quem atualiza tem a pasta do nome
+ * antigo movida para ela (ver LegacyFolders).
  * O `shell` é usado pelo módulo (sem desestruturar), para o E2E poder trocá-lo.
  */
 export class ElectronSelectionFiles implements SelectionFiles {
+  private appFolder: string | undefined;
+
+  /** `log` registra se a pasta antiga foi movida (ou por que não). */
+  constructor(private readonly log: (message: string) => void = () => undefined) {}
+
   folder(): string {
-    return process.env.NESSADAIA_SELECTIONS_DIR || join(app.getPath('documents'), 'nessadaia Maker 3D', 'Seleções');
+    const custom = process.env.MAKER_CATALOG_SELECTIONS_DIR;
+    if (custom) return custom;
+    if (this.appFolder === undefined) {
+      const resolved = resolveDocumentsFolder(app.getPath('documents'));
+      resolved.notes.forEach((note) => this.log(note));
+      this.appFolder = resolved.path;
+    }
+    return join(this.appFolder, 'Seleções');
   }
 
   pathOf(fileName: string): string {

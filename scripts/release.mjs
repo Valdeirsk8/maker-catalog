@@ -35,13 +35,13 @@ let tagged;
 try {
   tagged = run('git', ['rev-list', '-n', '1', tag]);
 } catch {
-  fail(`A tag ${tag} não existe. Crie com: git tag -a ${tag} -m "nessadaia Maker 3D ${tag}"`);
+  fail(`A tag ${tag} não existe. Crie com: git tag -a ${tag} -m "Maker Catalog ${tag}"`);
 }
 if (tagged !== head) fail(`A tag ${tag} não aponta para o commit atual.`);
 
 // 2. Artefatos gerados pelo `npm run dist`.
 const dir = join(root, 'release', version);
-const installer = `nessadaia-maker-3d-${version}-setup.exe`;
+const installer = `maker-catalog-${version}-setup.exe`;
 const files = [installer, `${installer}.blockmap`, 'latest.yml'].map((name) => join(dir, name));
 for (const file of files) if (!existsSync(file)) fail(`Arquivo não encontrado: ${file}. Rode "npm run dist" antes.`);
 
@@ -65,11 +65,11 @@ const notes = [
 
 // 4. Publica: envia código e tag, e cria a release (não rascunho, para o app enxergar).
 run('git', ['push', 'origin', 'HEAD', tag], { stdio: 'inherit' });
-const tmp = mkdtempSync(join(tmpdir(), 'nessadaia-release-'));
+const tmp = mkdtempSync(join(tmpdir(), 'maker-catalog-release-'));
 try {
   const notesFile = join(tmp, 'notes.md');
   writeFileSync(notesFile, notes);
-  run('gh', ['release', 'create', tag, ...files, '--repo', repo, '--verify-tag', '--latest', '--title', `nessadaia Maker 3D ${tag}`, '--notes-file', notesFile], {
+  run('gh', ['release', 'create', tag, ...files, '--repo', repo, '--verify-tag', '--latest', '--title', `Maker Catalog ${tag}`, '--notes-file', notesFile], {
     stdio: 'inherit'
   });
 } finally {

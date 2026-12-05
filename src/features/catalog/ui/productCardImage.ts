@@ -30,6 +30,14 @@ function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: num
   return y;
 }
 
+/** Corta o texto com "…" para caber na largura. */
+function fit(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let cut = text;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -54,8 +62,8 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   });
 }
 
-/** Gera o card promocional (800x960) com foto, nome e preço. Devolve PNG em data URL. */
-export async function generateProductCard(prod: ProductCardData): Promise<string> {
+/** Gera o card promocional (800x960) com foto, nome e preço, e o nome do ateliê no topo. Devolve PNG em data URL. */
+export async function generateProductCard(prod: ProductCardData, brandName = ''): Promise<string> {
   await document.fonts.ready;
   const W = 800;
   const H = 960;
@@ -74,12 +82,20 @@ export async function generateProductCard(prod: ProductCardData): Promise<string
   ctx.fillStyle = headerGrad;
   ctx.fillRect(0, 0, W, 125);
 
-  ctx.fillStyle = '#FFFFFF';
-  ctx.font = 'bold 34px Inter, sans-serif';
-  ctx.fillText('nessadaia Maker 3D', 45, 62);
-  ctx.fillStyle = '#E0E7FF';
-  ctx.font = '500 20px Inter, sans-serif';
-  ctx.fillText('Catálogo Oficial • Impressão 3D Sob Encomenda', 45, 96);
+  // Nome do ateliê até o selo da categoria; sem nome, a linha de baixo sobe e vira o título.
+  const titleWidth = W - 220 - 45 - 16;
+  if (brandName) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 34px Inter, sans-serif';
+    ctx.fillText(fit(ctx, brandName, titleWidth), 45, 62);
+    ctx.fillStyle = '#E0E7FF';
+    ctx.font = '500 20px Inter, sans-serif';
+    ctx.fillText('Catálogo Oficial • Impressão 3D Sob Encomenda', 45, 96);
+  } else {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = 'bold 28px Inter, sans-serif';
+    ctx.fillText(fit(ctx, 'Impressão 3D sob encomenda', titleWidth), 45, 74);
+  }
 
   // Selo da categoria
   ctx.fillStyle = 'rgba(255,255,255,0.2)';

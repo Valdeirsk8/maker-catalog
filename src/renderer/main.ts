@@ -12,6 +12,7 @@ import { formatBRL } from '@shared/ui/format';
 import { initTabs, onTabActivated, switchTab } from '@shared/ui/tabs';
 import { AboutModal } from '@features/about/ui/AboutModal';
 import { AtelierProfileModal } from '@features/atelier/ui/AtelierProfileModal';
+import { BrandName } from '@features/atelier/ui/BrandName';
 import { BackupActions } from '@features/backup/ui/BackupActions';
 import { CashCategoriesModal } from '@features/cashflow/ui/CashCategoriesModal';
 import { CashFlowView } from '@features/cashflow/ui/CashFlowView';
@@ -36,7 +37,7 @@ import { UpdateBanner } from '@features/updates/ui/UpdateBanner';
 /** Composição da interface: cria as telas de cada feature e conecta as interações entre elas. */
 function bootstrap(): void {
   const renderAll = async () => {
-    await Promise.all([catalog.render(), orders.render(), customers.render(), cashflow.render(), backup.refresh(), selectionsDrawer.render()]);
+    await Promise.all([catalog.render(), orders.render(), customers.render(), cashflow.render(), backup.refresh(), selectionsDrawer.render(), brand.render()]);
   };
 
   const productModal = new ProductModal(() => void renderAll());
@@ -92,7 +93,13 @@ function bootstrap(): void {
       });
     }
   });
-  const atelier = new AtelierProfileModal({ saved: () => void orderMessage.refresh() });
+  const brand = new BrandName();
+  const atelier = new AtelierProfileModal({
+    saved: () => {
+      void orderMessage.refresh();
+      void brand.render();
+    }
+  });
   const customers = new CustomersView(customerModal, {
     newOrderFor: (customerId) => void orderModal.open(null, { customerId }),
     showOrdersOf: (customer) => {

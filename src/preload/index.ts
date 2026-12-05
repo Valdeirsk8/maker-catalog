@@ -18,9 +18,9 @@ import { ABOUT_FEATURE, ABOUT_METHODS, type AboutService } from '@features/about
 import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
 import { ATELIER_FEATURE, ATELIER_METHODS, type AtelierService } from '@features/atelier/application/AtelierService';
 import { SELECTIONS_FEATURE, SELECTIONS_METHODS, type SelectionsService } from '@features/selections/application/SelectionsService';
-import type { NessadaiaApi } from './api';
+import type { MakerCatalogApi } from './api';
 
-const api: NessadaiaApi = {
+const api: MakerCatalogApi = {
   catalog: createIpcClient<CatalogService>(ipcRenderer, CATALOG_FEATURE, CATALOG_METHODS),
   customers: createIpcClient<CustomersService>(ipcRenderer, CUSTOMERS_FEATURE, CUSTOMERS_METHODS),
   orders: createIpcClient<OrdersService>(ipcRenderer, ORDERS_FEATURE, ORDERS_METHODS),
@@ -37,4 +37,4 @@ const api: NessadaiaApi = {
   selections: createIpcClient<SelectionsService>(ipcRenderer, SELECTIONS_FEATURE, SELECTIONS_METHODS)
 };
 
-contextBridge.exposeInMainWorld('nessadaia', api);
+contextBridge.exposeInMainWorld('makerCatalog', api);

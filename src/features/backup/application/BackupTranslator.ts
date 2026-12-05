@@ -254,6 +254,7 @@ export class BackupTranslator {
     }
     if (a.depositPercent !== undefined) fields.depositPercent = a.depositPercent;
     if (a.signature !== undefined) fields.signature = a.signature;
+    if (a.brandName !== undefined) fields.brandName = a.brandName;
     return fields;
   }
 
@@ -403,7 +404,8 @@ export class BackupTranslator {
       validityDays: num(a.quoteValidityDays),
       pix: { type: str(a.pixKeyType), key: str(a.pixKey), name: str(a.pixName), city: str(a.pixCity) },
       depositPercent: num(a.depositPercent),
-      signature: str(a.signature)
+      signature: str(a.signature),
+      brandName: str(a.brandName)
     };
   }
 

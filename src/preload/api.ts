@@ -12,8 +12,8 @@ import type { UpdateStatus } from '@features/updates/domain/UpdateStatus';
 import type { AtelierService } from '@features/atelier/application/AtelierService';
 import type { SelectionsService } from '@features/selections/application/SelectionsService';
 
-/** API exposta pela ponte segura (contextBridge) em `window.nessadaia`. */
-export interface NessadaiaApi {
+/** API exposta pela ponte segura (contextBridge) em `window.makerCatalog`. */
+export interface MakerCatalogApi {
   catalog: AsyncService<CatalogService>;
   customers: AsyncService<CustomersService>;
   orders: AsyncService<OrdersService>;

@@ -2,7 +2,7 @@ import log from 'electron-log/main';
 import type { Logger } from '@shared/application/Logger';
 
 /**
- * Log em arquivo (%APPDATA%\nessadaia Maker 3D\logs\main.log), com rotação automática.
+ * Log em arquivo (%APPDATA%\Maker Catalog\logs\main.log), com rotação automática.
  * Útil para entender, depois, uma atualização ou migração que deu errado no notebook.
  */
 export class ElectronLogLogger implements Logger {

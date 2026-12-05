@@ -57,7 +57,7 @@ export class ComposeOrderMessage {
     const pixCents = code ? amount.cents : 0;
     const validUntil = OrderMessages.showsValidity(stage) ? this.clock.today().addDays(profile.quoteValidityDays) : null;
     const firstName = OrderMessages.firstName(contact.name);
-    const text = OrderMessages.compose(stage, order, { firstName, pixCents, pixKind: kind, validUntil, signature: profile.signature });
+    const text = OrderMessages.compose(stage, order, { firstName, pixCents, pixKind: kind, validUntil, signature: profile.signature, brandName: profile.brandName });
 
     return {
       orderId: order.id,
@@ -78,6 +78,7 @@ export class ComposeOrderMessage {
       },
       includeImage: defaults.image,
       image: {
+        brandName: profile.brandName,
         title: OrderMessages.imageTitle(stage, order),
         firstName,
         items: order.items.map((i) => ({ quantity: i.quantity, description: i.description, amountCents: i.amount.cents })),

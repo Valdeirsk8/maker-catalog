@@ -1,6 +1,10 @@
 import type { PixKeyType } from '../domain/PixKey';
 
 export interface AtelierProfileDTO {
+  /** Nome do ateliê nas mensagens, imagens, PDF e vitrine; vazio = sem nome. */
+  brandName: string;
+  /** Nome do ateliê como vai no Pix (o nome do recebedor sugerido). */
+  brandPixName: string;
   /** Só os dígitos, sem o 55; vazio = ainda não cadastrado. */
   whatsappPhone: string;
   /** "(66) 99632-9017", ou vazio. */
@@ -29,6 +33,7 @@ export interface SaveAtelierProfileInput {
   pixCity?: string;
   depositPercent?: number;
   signature?: string;
+  brandName?: string;
 }
 
 /** Chave, nome e cidade do Pix como estão no formulário (ainda não salvos). */

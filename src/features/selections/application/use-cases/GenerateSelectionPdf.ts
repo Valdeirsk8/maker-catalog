@@ -84,7 +84,8 @@ export class GenerateSelectionPdf {
         items,
         validUntil: selection.validUntil,
         orderBy: selection.orderBy,
-        atelierPhone: atelier.whatsappPhone
+        atelierPhone: atelier.whatsappPhone,
+        brandName: atelier.brandName
       })
     );
 
