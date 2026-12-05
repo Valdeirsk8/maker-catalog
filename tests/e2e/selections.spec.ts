@@ -199,6 +199,149 @@ test('gera o PDF da seleção: formato do celular, links do ateliê, até 1,5 MB
   expect(actions[2]!.target).toBe(pdfPath);
 });
 
+/** Quantas fotos diferentes o PDF tem (a mesma foto na capa e na página do produto conta uma vez). */
+const photosIn = (path: string) => readPdf(path).text.match(/\/Subtype\s*\/Image\b/g)?.length ?? 0;
+
+/** A cor do canto de cima, à esquerda, de cada foto JPEG do PDF (decodificada pelo Chromium do app). */
+async function photoCorners(path: string): Promise<number[][]> {
+  const raw = readFileSync(path).toString('latin1');
+  const jpegs = [...raw.matchAll(/\/DCTDecode[^>]*>>\s*stream\r?\n/g)].map((m) => {
+    const start = m.index! + m[0].length;
+    return Buffer.from(raw.slice(start, raw.indexOf('endstream', start)), 'latin1').toString('base64');
+  });
+  return page.evaluate(async (list) => {
+    const corners: number[][] = [];
+    for (const base64 of list) {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))]));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const ctx = canvas.getContext('2d')!;
+      ctx.drawImage(bitmap, 0, 0);
+      corners.push([...ctx.getImageData(2, 2, 1, 1).data.slice(0, 3)]);
+    }
+    return corners;
+  }, jpegs);
+}
+
+interface TestPhoto {
+  /** Formato pedido ao canvas: o "computador" grava JPEG; a internet manda de tudo. */
+  type: 'image/jpeg' | 'image/webp' | 'image/png';
+  /** Cor da foto (cada produto tem a sua, para o PDF não juntar duas iguais). */
+  hue: number;
+  /** PNG com fundo transparente, como os recortes de produto das lojas. */
+  transparent?: boolean;
+}
+
+/** Fotos de 900 × 700 em data URL, de cores diferentes. */
+async function photosOf(list: TestPhoto[]): Promise<string[]> {
+  return page.evaluate((items) => {
+    return items.map(({ type, hue, transparent }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 900;
+      canvas.height = 700;
+      const ctx = canvas.getContext('2d')!;
+      if (!transparent) {
+        ctx.fillStyle = `hsl(${hue}, 60%, 85%)`;
+        ctx.fillRect(0, 0, 900, 700);
+      }
+      ctx.fillStyle = `hsl(${hue}, 70%, 40%)`;
+      ctx.beginPath();
+      ctx.arc(450, 350, 250, 0, Math.PI * 2);
+      ctx.fill();
+      return canvas.toDataURL(type, 0.8);
+    });
+  }, list);
+}
+
+/**
+ * Fotos "da internet" sem depender da internet: o app pede a um IP de documentação
+ * (203.0.113.x, público e que nunca existe de verdade) e o teste responde no lugar
+ * do servidor, pela mesma rede do Chromium que o app usa.
+ */
+async function serveOnline(files: Record<string, string>): Promise<void> {
+  await app.evaluate(({ protocol }, served) => {
+    protocol.handle('https', (request) => {
+      const url = new URL(request.url);
+      if (url.hostname !== '203.0.113.10') return new Response('fora do teste', { status: 502 });
+      const path = url.pathname;
+      const target = served[path];
+      if (!target) return new Response('não existe', { status: 404, headers: { 'content-type': 'text/html' } });
+      if (!target.startsWith('data:')) return new Response(null, { status: 302, headers: { location: target } });
+      const [head, base64] = target.split(',');
+      return new Response(Buffer.from(base64!, 'base64'), { headers: { 'content-type': head!.slice(5, head!.indexOf(';')) } });
+    });
+  }, files);
+}
+
+const ONLINE = 'https://203.0.113.10';
+
+async function generateWithAllPhotos(ids: string[]): Promise<string> {
+  await selectInOrder(ids);
+  await page.click('#catalog-selection-pdf');
+  await page.fill('#selection-atelier-phone', '(11) 91234-5678');
+  await page.click('#selection-generate');
+  await expect(page.locator('#selection-title-heading')).toHaveText('Seleção L1 pronta', { timeout: 30_000 });
+  return join(folder, 'Seleção de produtos - L1.pdf');
+}
+
+test('fotos só do computador vão para o PDF (pequenas passam direto, grandes são reduzidas)', async () => {
+  const [a, b] = await photosOf([
+    { type: 'image/jpeg', hue: 0 },
+    { type: 'image/jpeg', hue: 120 }
+  ]);
+  const [big] = await bigPhotos(1);
+  await seed([
+    { id: 'a', name: 'Chaveiro', price: 12, image: a },
+    { id: 'b', name: 'Vaso', price: 30, image: b },
+    { id: 'c', name: 'Luminária', price: 80, image: big }
+  ]);
+  expect(a!.length).toBeLessThan(150 * 1024);
+  expect(big!.length).toBeGreaterThan(150 * 1024);
+  expect(photosIn(await generateWithAllPhotos(['a', 'b', 'c']))).toBe(3);
+});
+
+test('fotos só por link vão para o PDF: JPEG, WebP, PNG transparente e link que redireciona', async () => {
+  const [jpeg, webp, png, moved] = await photosOf([
+    { type: 'image/jpeg', hue: 30 },
+    { type: 'image/webp', hue: 200 },
+    { type: 'image/png', hue: 280, transparent: true },
+    { type: 'image/jpeg', hue: 90 }
+  ]);
+  expect(webp!.startsWith('data:image/webp;')).toBe(true);
+  await serveOnline({ '/a.jpg': jpeg!, '/b.webp': webp!, '/c.png': png!, '/d': `${ONLINE}/d.jpg`, '/d.jpg': moved! });
+  await seed([
+    { id: 'a', name: 'Chaveiro', price: 12, image: `${ONLINE}/a.jpg` },
+    { id: 'b', name: 'Vaso', price: 30, image: `${ONLINE}/b.webp` },
+    { id: 'c', name: 'Luminária', price: 80, image: `${ONLINE}/c.png` },
+    { id: 'd', name: 'Topo de bolo', price: 45, image: `${ONLINE}/d` }
+  ]);
+  const pdf = await generateWithAllPhotos(['a', 'b', 'c', 'd']);
+  expect(photosIn(pdf)).toBe(4);
+  // Todas viram JPEG: o PNG transparente vai sem máscara e com fundo branco (antes, preto).
+  expect(readPdf(pdf).text).not.toMatch(/\/SMask\b/);
+  const corners = await photoCorners(pdf);
+  expect(corners).toHaveLength(4);
+  expect(corners.filter((rgb) => rgb.every((c) => c >= 245))).toHaveLength(1);
+  expect(corners.filter((rgb) => rgb.some((c) => c < 100))).toHaveLength(0);
+});
+
+test('fotos do computador e por link juntas vão para o PDF; só o link quebrado vira marcador', async () => {
+  const [a, b, c, d] = await photosOf([
+    { type: 'image/jpeg', hue: 10 },
+    { type: 'image/jpeg', hue: 160 },
+    { type: 'image/webp', hue: 220 },
+    { type: 'image/jpeg', hue: 320 }
+  ]);
+  await serveOnline({ '/c.webp': c!, '/d.jpg': d! });
+  await seed([
+    { id: 'a', name: 'Chaveiro', price: 12, image: a },
+    { id: 'b', name: 'Vaso', price: 30, image: b },
+    { id: 'c', name: 'Luminária', price: 80, image: `${ONLINE}/c.webp` },
+    { id: 'd', name: 'Topo de bolo', price: 45, image: `${ONLINE}/d.jpg` },
+    { id: 'e', name: 'Porta-retrato', price: 25, image: `${ONLINE}/sumiu.jpg` }
+  ]);
+  expect(photosIn(await generateWithAllPhotos(['a', 'b', 'c', 'd', 'e']))).toBe(4);
+});
+
 test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesma L, Reusar cria a próxima', async () => {
   await seed([
     { id: 'a', name: 'Chaveiro', price: 12, category: 'Chaveiros' },

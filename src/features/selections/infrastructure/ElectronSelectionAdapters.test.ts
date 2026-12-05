@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const shell = { showItemInFolder: vi.fn(), openPath: vi.fn(async () => '') };
-vi.mock('electron', () => ({ shell, app: { getPath: () => tmpdir() }, BrowserWindow: class {}, nativeImage: {} }));
+vi.mock('electron', () => ({ shell, app: { getPath: () => tmpdir() }, BrowserWindow: class {}, net: {} }));
 
 /** Simula o PDF aberto no visualizador: gravar um arquivo com "aberto" no nome falha com EBUSY. */
 vi.mock('node:fs/promises', async (importOriginal) => {

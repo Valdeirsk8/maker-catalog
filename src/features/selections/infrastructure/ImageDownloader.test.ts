@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ImageDownloader, isPrivateHost } from './ImageDownloader';
+import { IMAGE_ACCEPT, ImageDownloader, isPrivateHost, type ImageShrinker } from './ImageDownloader';
 
 const SHRUNK = 'data:image/jpeg;base64,SHRUNK';
 
@@ -18,9 +18,11 @@ function body(bytes: number, chunk = 64 * 1024): ReadableStream<Uint8Array> {
 /** Servidor falso: cada URL responde como configurado; registra o que foi pedido. */
 function fakeFetch(routes: Record<string, () => Response | Promise<Response>>) {
   const asked: string[] = [];
+  const accepts: (string | null)[] = [];
   const fetch = (async (input: URL | string, init?: RequestInit) => {
     const url = String(input);
     asked.push(url);
+    accepts.push(new Headers(init?.headers).get('accept'));
     const route = routes[url];
     if (!route) throw new TypeError('fetch failed');
     // Como o fetch de verdade: o sinal de cancelamento interrompe a espera.
@@ -31,26 +33,28 @@ function fakeFetch(routes: Record<string, () => Response | Promise<Response>>) {
       Promise.resolve(route()).then(resolve, reject);
     });
   }) as typeof globalThis.fetch;
-  return { fetch, asked };
+  return { fetch, asked, accepts };
 }
 
 const image = (bytes = 2000, type = 'image/jpeg') => () => new Response(body(bytes), { headers: { 'content-type': type } });
 
 function downloader(
   routes: Record<string, () => Response | Promise<Response>>,
-  over: { timeoutMs?: number; lookup?: (host: string) => Promise<string[]> } = {}
+  over: { timeoutMs?: number; lookup?: (host: string) => Promise<string[]>; shrink?: ImageShrinker } = {}
 ) {
   const server = fakeFetch(routes);
   const shrunk: number[] = [];
+  const logged: string[] = [];
   const d = new ImageDownloader({
+    log: (message) => logged.push(message),
     fetch: server.fetch,
-    shrink: (bytes) => (shrunk.push(bytes.byteLength), SHRUNK),
+    shrink: async (bytes) => (shrunk.push(bytes.byteLength), over.shrink ? over.shrink(bytes) : SHRUNK),
     timeoutMs: over.timeoutMs ?? 200,
     maxBytes: 100_000,
     passThroughBytes: 1000,
     lookup: over.lookup
   });
-  return { d, asked: server.asked, shrunk };
+  return { d, asked: server.asked, accepts: server.accepts, shrunk, logged };
 }
 
 describe('ImageDownloader', () => {
@@ -71,6 +75,77 @@ describe('ImageDownloader', () => {
     const { d, shrunk } = downloader({ 'https://fotos.com/a.jpg': image(2000) });
     expect(await d.resolve('https://fotos.com/a.jpg')).toBe(SHRUNK);
     expect(shrunk).toEqual([2000]);
+  });
+
+  it('foto data: em outro formato (AVIF, BMP) é convertida mesmo pequena; WebP e GIF pequenos passam direto', async () => {
+    const { d, shrunk } = downloader({});
+    expect(await d.resolve(`data:image/avif;base64,${'A'.repeat(100)}`)).toBe(SHRUNK);
+    expect(await d.resolve(`data:image/bmp;base64,${'A'.repeat(100)}`)).toBe(SHRUNK);
+    expect(shrunk).toEqual([75, 75]);
+    const webp = `data:image/webp;base64,${'A'.repeat(100)}`;
+    expect(await d.resolve(webp)).toBe(webp);
+    expect(await d.resolve(`data:image/GIF;base64,${'A'.repeat(100)}`)).toBe(`data:image/gif;base64,${'A'.repeat(100)}`);
+    expect(await d.resolve(`data:image/svg+xml;base64,${'A'.repeat(4000)}`)).toBeNull();
+    expect(shrunk).toHaveLength(2);
+  });
+
+  it('pede a foto como um navegador (aceita WebP e AVIF) e reduz qualquer formato raster, mas nunca SVG', async () => {
+    const { d, shrunk, accepts } = downloader({
+      'https://loja.com/a.webp': image(2000, 'image/webp'),
+      'https://loja.com/b.avif': image(3000, 'image/avif'),
+      'https://loja.com/c.svg': image(1000, 'image/svg+xml')
+    });
+    expect(await d.resolve('https://loja.com/a.webp')).toBe(SHRUNK);
+    expect(await d.resolve('https://loja.com/b.avif')).toBe(SHRUNK);
+    expect(await d.resolve('https://loja.com/c.svg')).toBeNull();
+    expect(shrunk).toEqual([2000, 3000]);
+    expect(accepts).toEqual([IMAGE_ACCEPT, IMAGE_ACCEPT, IMAGE_ACCEPT]);
+  });
+
+  it('bytes sem tipo de imagem (S3, Firebase) vão para a redução, que decide se é foto; página HTML não', async () => {
+    const { d, shrunk } = downloader({
+      'https://bucket.com/foto': image(1200, 'application/octet-stream'),
+      'https://bucket.com/semtipo': () => new Response(body(1300)),
+      'https://bucket.com/svg': image(100, 'Image/SVG+XML; charset=utf-8'),
+      'https://bucket.com/pagina': image(100, 'text/html; charset=utf-8')
+    });
+    expect(await d.resolve('https://bucket.com/foto')).toBe(SHRUNK);
+    expect(await d.resolve('https://bucket.com/semtipo')).toBe(SHRUNK);
+    expect(await d.resolve('https://bucket.com/svg')).toBeNull();
+    expect(await d.resolve('https://bucket.com/pagina')).toBeNull();
+    expect(shrunk).toEqual([1200, 1300]);
+    expect(IMAGE_ACCEPT).toMatch(/image\/webp/);
+  });
+
+  it('registra por que cada foto ficou de fora, só com o domínio do link (nunca a foto nem o caminho)', async () => {
+    const { d, logged } = downloader(
+      {
+        'https://loja.com/sumiu.jpg?token=SEGREDO': () => new Response('não', { status: 404 }),
+        'https://loja.com/pagina': image(100, 'text/html; charset=utf-8'),
+        'https://loja.com/lenta.jpg': () => new Promise<Response>(() => undefined)
+      },
+      { timeoutMs: 50 }
+    );
+    await d.resolve('https://loja.com/sumiu.jpg?token=SEGREDO');
+    await d.resolve('https://loja.com/pagina');
+    await d.resolve('https://loja.com/lenta.jpg');
+    await d.resolve('http://192.168.0.10/foto.jpg');
+    await d.resolve(`data:image/svg+xml;base64,${'A'.repeat(100)}`);
+    expect(logged).toEqual([
+      'Foto do PDF trocada pelo marcador: loja.com: respondeu 404.',
+      'Foto do PDF trocada pelo marcador: loja.com: não é uma imagem (text/html).',
+      'Foto do PDF trocada pelo marcador: loja.com: não respondeu em 0.05 s.',
+      'Foto do PDF trocada pelo marcador: 192.168.0.10: não é um endereço público da internet.',
+      'Foto do PDF trocada pelo marcador: foto do computador: SVG não vai para o PDF.'
+    ]);
+    expect(logged.join()).not.toContain('SEGREDO');
+  });
+
+  it('foto que não decodifica (ou erro ao reduzir) vira marcador, sem travar', async () => {
+    const empty = downloader({ 'https://fotos.com/x.jpg': image(500) }, { shrink: async () => null });
+    expect(await empty.d.resolve('https://fotos.com/x.jpg')).toBeNull();
+    const broken = downloader({}, { shrink: async () => Promise.reject(new Error('decode')) });
+    expect(await broken.d.resolve(`data:image/png;base64,${'A'.repeat(4000)}`)).toBeNull();
   });
 
   it('exige content-type de imagem e resposta OK', async () => {
