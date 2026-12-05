@@ -130,7 +130,7 @@ describe.each<[string, () => Repos]>([
     whatsapp = new FakeWhatsApp();
     clock = new FixedClock('2026-12-04');
     facade = new SelectionsFacade({ ...repos, renderer, images, files, whatsapp, ids: new SequentialIdGenerator(), clock });
-    repos.atelier.save(AtelierProfile.create({ whatsappPhone: '(66) 99632-9017', quoteValidityDays: 7 }));
+    repos.atelier.save(AtelierProfile.create({ whatsappPhone: '(11) 91234-5678', quoteValidityDays: 7 }));
     repos.products.save(product('p1', 'Papai Noel Porta-Doces', 28, { internalNotes: 'SEGREDO-INTERNO 2h', image: 'data:image/png;base64,AAAA' }));
     repos.products.save(product('p2', 'Chaveiro Rena', 14, { image: 'https://fotos/quebrada.jpg' }));
     repos.products.save(product('p3', 'Topo de Bolo', 35));
@@ -164,7 +164,7 @@ describe.each<[string, () => Repos]>([
     const html = renderer.html[0]!;
     expect(html).toContain('para Camila');
     for (const secret of ['SEGREDO-INTERNO', '11988887777', '(11) 98888-7777', '98888', 'Rua Secreta', 'Andrade', 'Souza']) expect(html).not.toContain(secret);
-    expect(html).toContain('https://api.whatsapp.com/send?phone=5566996329017&amp;text=');
+    expect(html).toContain('https://api.whatsapp.com/send?phone=5511912345678&amp;text=');
   });
 
   it('foto que falha vira o marcador neutro, sem travar; produto sem foto nem é buscado', async () => {
@@ -177,7 +177,7 @@ describe.each<[string, () => Repos]>([
   it('sem WhatsApp do ateliê não gera; validade antes de hoje também não', async () => {
     repos.atelier.save(AtelierProfile.DEFAULT);
     await expect(generate()).rejects.toThrow('Cadastre o WhatsApp do ateliê');
-    repos.atelier.save(AtelierProfile.create({ whatsappPhone: '66996329017', quoteValidityDays: 7 }));
+    repos.atelier.save(AtelierProfile.create({ whatsappPhone: '11912345678', quoteValidityDays: 7 }));
     await expect(generate({ validUntil: '2026-12-03' })).rejects.toThrow('A validade dos preços não pode ser antes de hoje');
     await expect(generate({ validUntil: '' })).rejects.toThrow('Informe até quando os preços valem.');
     await expect(generate({ orderBy: '2026-12-03' })).rejects.toThrow('O "Peça até" não pode ser antes de hoje.');

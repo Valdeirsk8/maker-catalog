@@ -7,7 +7,7 @@ export interface AtelierProfileDTO {
   brandPixName: string;
   /** Só os dígitos, sem o 55; vazio = ainda não cadastrado. */
   whatsappPhone: string;
-  /** "(66) 99632-9017", ou vazio. */
+  /** "(11) 91234-5678", ou vazio. */
   whatsappFormatted: string;
   quoteValidityDays: number;
   /** Vazio = sem Pix. */

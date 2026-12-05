@@ -9,14 +9,14 @@ describe('AtelierProfile', () => {
 
   it('WhatsApp completo, com DDD (vazio é "ainda não cadastrado", mas incompleto é recusado)', () => {
     expect(AtelierProfile.isCompletePhone('')).toBe(false);
-    expect(AtelierProfile.isCompletePhone('99632-9017')).toBe(false);
-    expect(AtelierProfile.isCompletePhone('(66) 99632-9017')).toBe(true);
-    expect(AtelierProfile.isCompletePhone('+55 66 99632-9017')).toBe(true);
+    expect(AtelierProfile.isCompletePhone('91234-5678')).toBe(false);
+    expect(AtelierProfile.isCompletePhone('(11) 91234-5678')).toBe(true);
+    expect(AtelierProfile.isCompletePhone('+55 11 91234-5678')).toBe(true);
     expect(AtelierProfile.isCompletePhone('(66) 3333-4444')).toBe(true);
 
-    expect(() => AtelierProfile.create({ whatsappPhone: '9963-2901', quoteValidityDays: 7 })).toThrow('completo, com DDD');
-    const p = AtelierProfile.create({ whatsappPhone: '+55 (66) 99632-9017', quoteValidityDays: 7 });
-    expect(p.whatsappPhone).toBe('66996329017');
+    expect(() => AtelierProfile.create({ whatsappPhone: '9123-4567', quoteValidityDays: 7 })).toThrow('completo, com DDD');
+    const p = AtelierProfile.create({ whatsappPhone: '+55 (11) 91234-5678', quoteValidityDays: 7 });
+    expect(p.whatsappPhone).toBe('11912345678');
     expect(AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7 }).hasWhatsApp).toBe(false);
   });
 
@@ -29,11 +29,11 @@ describe('AtelierProfile', () => {
   });
 
   it('restore: o que estiver fora do formato volta ao padrão, sem recusar o resto', () => {
-    const p = AtelierProfile.restore({ whatsappPhone: '123', quoteValidityDays: 99, pixKeyType: 'cpf', pixKey: '123', pixName: 'Vanessa', pixCity: 'Sinop', depositPercent: 0, signature: 'x'.repeat(121) });
-    expect(p.toProps()).toEqual({ ...AtelierProfile.DEFAULT.toProps(), pixName: 'VANESSA', pixCity: 'SINOP' });
-    expect(AtelierProfile.restore({ whatsappPhone: '66996329017', quoteValidityDays: 10 }).toProps()).toEqual({
+    const p = AtelierProfile.restore({ whatsappPhone: '123', quoteValidityDays: 99, pixKeyType: 'cpf', pixKey: '123', pixName: 'Ana', pixCity: 'Sinop', depositPercent: 0, signature: 'x'.repeat(121) });
+    expect(p.toProps()).toEqual({ ...AtelierProfile.DEFAULT.toProps(), pixName: 'ANA', pixCity: 'SINOP' });
+    expect(AtelierProfile.restore({ whatsappPhone: '11912345678', quoteValidityDays: 10 }).toProps()).toEqual({
       ...AtelierProfile.DEFAULT.toProps(),
-      whatsappPhone: '66996329017',
+      whatsappPhone: '11912345678',
       quoteValidityDays: 10
     });
   });
@@ -45,18 +45,18 @@ describe('AtelierProfile', () => {
   });
 
   it('chave, nome e cidade normalizados; sem chave nada é exigido', () => {
-    const p = AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'Nessa@Gmail.com', pixName: 'Ateliê Nessa', pixCity: 'Sinop - MT' });
-    expect(p.toProps()).toMatchObject({ pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixName: 'ATELIE NESSA', pixCity: 'SINOP - MT' });
+    const p = AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'MeuAtelie@Gmail.com', pixName: 'Ateliê Ana', pixCity: 'Sinop - MT' });
+    expect(p.toProps()).toMatchObject({ pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'ATELIE ANA', pixCity: 'SINOP - MT' });
     expect(p.hasPix).toBe(true);
     expect(AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'cpf', pixKey: '  ', pixCity: '' }).hasPix).toBe(false);
   });
 
   it('com chave: tipo, nome e cidade obrigatórios (vazios depois de ajustados são recusados)', () => {
-    const base = { whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixName: 'Nessa', pixCity: 'Sinop' };
+    const base = { whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'Ana', pixCity: 'Sinop' };
     expect(() => AtelierProfile.create({ ...base, pixKeyType: '' })).toThrow('tipo da chave');
     expect(() => AtelierProfile.create({ ...base, pixName: '🙂' })).toThrow('nome do recebedor');
     expect(() => AtelierProfile.create({ ...base, pixCity: '   ' })).toThrow('cidade do Pix');
-    expect(() => AtelierProfile.create({ ...base, pixKeyType: 'phone', pixKey: '(66) 3532-9017' })).toThrow('Número fixo');
+    expect(() => AtelierProfile.create({ ...base, pixKeyType: 'phone', pixKey: '(11) 3234-5678' })).toThrow('Número fixo');
   });
 
   it('sinal de 1% a 100% e assinatura de até 120 caracteres', () => {
@@ -64,9 +64,9 @@ describe('AtelierProfile', () => {
     expect(() => AtelierProfile.create({ ...base, depositPercent: 0 })).toThrow('1% a 100%');
     expect(() => AtelierProfile.create({ ...base, depositPercent: 101 })).toThrow('1% a 100%');
     expect(() => AtelierProfile.create({ ...base, signature: 'x'.repeat(121) })).toThrow('até 120 caracteres');
-    expect(AtelierProfile.create({ ...base, depositPercent: 30, signature: '  Vanessa · Ateliê Exemplo 3D  ' }).toProps()).toMatchObject({
+    expect(AtelierProfile.create({ ...base, depositPercent: 30, signature: '  Ana · Ateliê Exemplo 3D  ' }).toProps()).toMatchObject({
       depositPercent: 30,
-      signature: 'Vanessa · Ateliê Exemplo 3D'
+      signature: 'Ana · Ateliê Exemplo 3D'
     });
   });
 

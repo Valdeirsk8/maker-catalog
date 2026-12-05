@@ -19,7 +19,7 @@ const input = (over: Partial<SelectionDocumentInput> = {}): SelectionDocumentInp
   items: [item(1), item(2)],
   validUntil: LocalDate.parse('2026-12-11'),
   orderBy: LocalDate.parse('2026-12-15'),
-  atelierPhone: '66996329017',
+  atelierPhone: '11912345678',
   brandName: 'Ateliê Exemplo 3D',
   ...over
 });
@@ -65,7 +65,7 @@ describe('selectionDocumentHtml', () => {
     expect(html.match(/>Quero este no WhatsApp</g)).toHaveLength(2);
     const links = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replace(/&amp;/g, '&'));
     expect(links).toHaveLength(4); // 2 itens + "vários" + "me chama"
-    expect(links.every((l) => l.startsWith('https://api.whatsapp.com/send?phone=5566996329017&text='))).toBe(true);
+    expect(links.every((l) => l.startsWith('https://api.whatsapp.com/send?phone=5511912345678&text='))).toBe(true);
     expect(decodeURIComponent(links[1]!.split('&text=')[1]!)).toBe(
       'Oi! Gostei do item 2 da lista L12 - Ideias de Natal: Produto 2 - R$ 12,00.\nQuantidade: '
     );

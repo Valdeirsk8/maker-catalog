@@ -277,7 +277,7 @@ describe('Migrator', () => {
     db.exec(`INSERT INTO order_items (id, order_id, position, product_id, description, quantity, amount_cents, added_on) VALUES
       ('i1', 'o1', 1, NULL, 'Kit Dino', 2, 7600, '2026-12-01'), ('i2', 'o2', 1, NULL, 'Topo', 1, 3200, NULL)`);
     db.exec(`INSERT INTO selections (id, code, title, valid_until, created_at) VALUES ('s1', 12, 'Natal', '2026-12-11', '2026-12-04')`);
-    db.exec(`INSERT INTO app_settings (key, value) VALUES ('atelier.whatsapp', '66996329017')`);
+    db.exec(`INSERT INTO app_settings (key, value) VALUES ('atelier.whatsapp', '11912345678')`);
     const tables = ['customers', 'orders', 'order_items', 'selections', 'app_settings'];
     const before = tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all());
 

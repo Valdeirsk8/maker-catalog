@@ -150,11 +150,11 @@ test('gera o PDF da seleção: formato do celular, links do ateliê, até 1,5 MB
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'selection-modal.png') });
 
   // Sem número completo, não gera.
-  await page.fill('#selection-atelier-phone', '9963');
+  await page.fill('#selection-atelier-phone', '9123');
   await page.click('#selection-generate');
   await expect(page.locator('#toast-container')).toContainText('Informe o WhatsApp do ateliê completo, com DDD.');
   await expect(page.locator('#selection-form')).toBeVisible();
-  await page.fill('#selection-atelier-phone', '(66) 99632-9017');
+  await page.fill('#selection-atelier-phone', '(11) 91234-5678');
   await page.click('#selection-generate');
 
   // Tela pronta: nome legível, páginas, e o modo seleção desligado.
@@ -176,14 +176,14 @@ test('gera o PDF da seleção: formato do celular, links do ateliê, até 1,5 MB
   expect(pdf.size).toBeLessThanOrEqual(1.5 * 1024 * 1024);
   // 8 "Quero este" + "Escolher vários" + "Falar com o ateliê", todos para o WhatsApp do ateliê.
   expect(pdf.uris).toHaveLength(10);
-  for (const uri of pdf.uris) expect(uri.startsWith('https://api.whatsapp.com/send?phone=5566996329017&text=')).toBe(true);
+  for (const uri of pdf.uris) expect(uri.startsWith('https://api.whatsapp.com/send?phone=5511912345678&text=')).toBe(true);
   const first = decodeURIComponent(pdf.uris.find((u) => u.includes('item%201%20'))!.split('&text=')[1]!);
   expect(first).toBe('Oi! Gostei do item 1 da lista L1 - Ideias de Natal: Anjo - R$ 22,00.\nQuantidade: ');
   expect(pdf.text).not.toContain('SEGREDO');
   expect(pdf.text).not.toContain('Souza');
 
   // O WhatsApp do ateliê ficou salvo nos Dados do ateliê.
-  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 7 });
+  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ whatsappPhone: '11912345678', quoteValidityDays: 7 });
 
   // Abrir conversa (sem cliente cadastrada: só o texto), Mostrar na pasta e Abrir PDF.
   await expect(page.locator('#selection-open-chat')).toHaveText('Abrir conversa com Camila');
@@ -207,7 +207,7 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
   ]);
   // Dados do ateliê pelo menu de Configurações.
   await fromSettings(page, 'open-atelier');
-  await page.fill('#atelier-whatsapp', '66996329017');
+  await page.fill('#atelier-whatsapp', '11912345678');
   await page.fill('#atelier-validity', '10');
   await page.click('#atelier-form button[type="submit"]');
   await expect(page.locator('#modal-atelier')).toBeHidden();
@@ -215,15 +215,15 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
   await selectInOrder(['a', 'b']);
   await page.click('#catalog-selection-pdf');
   await expect(page.locator('#selection-title')).toHaveValue('Seleção de produtos');
-  await expect(page.locator('#selection-atelier')).toContainText('(66) 99632-9017');
+  await expect(page.locator('#selection-atelier')).toContainText('(11) 91234-5678');
   // "alterar" troca o número ali mesmo e salva nos Dados do ateliê.
   await page.click('#selection-atelier [data-action="change-atelier-phone"]');
-  await page.fill('#selection-atelier-phone', '(66) 99632-9018');
+  await page.fill('#selection-atelier-phone', '(11) 91234-5679');
   await page.click('#selection-generate');
   await expect(page.locator('#selection-title-heading')).toHaveText('Seleção L1 pronta', { timeout: 30_000 });
   await expect(page.locator('#selection-file-info')).toContainText('4 páginas');
-  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ whatsappPhone: '66996329018', quoteValidityDays: 10 });
-  expect(readPdf(join(folder, 'Seleção de produtos - L1.pdf')).uris[0]!.startsWith('https://api.whatsapp.com/send?phone=5566996329018&text=')).toBe(true);
+  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ whatsappPhone: '11912345679', quoteValidityDays: 10 });
+  expect(readPdf(join(folder, 'Seleção de produtos - L1.pdf')).uris[0]!.startsWith('https://api.whatsapp.com/send?phone=5511912345679&text=')).toBe(true);
   // Sem destinatário, a conversa abre só com o texto, e a saudação é "Oi!".
   await expect(page.locator('#selection-open-chat')).toHaveText('Abrir conversa (escolher no WhatsApp)');
   await page.click('#selection-open-chat');
@@ -321,7 +321,7 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
 
 test('Até R$ 50 + Selecionar visíveis → Gerar PDF; Criar orçamento com os itens 2 e 5 pelo preço da lista, que recalcula, e nada é salvo antes de Salvar', async () => {
   await seed([1, 2, 3, 4, 5, 6].map((n) => ({ id: `p${n}`, name: `Produto ${n}`, price: n * 10 })));
-  await page.evaluate(() => window.makerCatalog.atelier.saveWhatsApp('66996329017'));
+  await page.evaluate(() => window.makerCatalog.atelier.saveWhatsApp('11912345678'));
 
   // "Até R$ 50" deixa o de R$ 60 de fora; "Selecionar todos os visíveis" marca na ordem da tela, e essa é a numeração.
   await page.click('#catalog-price-filters [data-price="5000"]');
@@ -402,7 +402,7 @@ test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou
   await expect(page.locator('#toast-container')).toContainText('O PDF pode ter até 30 produtos. Desmarque 1 produto para gerar.');
   await expect(page.locator('#modal-selection')).toBeHidden();
 
-  await page.evaluate(() => window.makerCatalog.atelier.saveWhatsApp('66996329017'));
+  await page.evaluate(() => window.makerCatalog.atelier.saveWhatsApp('11912345678'));
   await card('p31').click();
   await card('p30').click();
   await page.click('#catalog-selection-pdf');

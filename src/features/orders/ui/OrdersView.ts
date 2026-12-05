@@ -42,7 +42,7 @@ function toBeDefinedBadge(order: OrderDTO): string {
 
 /**
  * Orçamento já aberto no WhatsApp: quando foi, até quando vale e os selos "Vencido" e
- * "Sem resposta há N dias" (só avisos; quem decide o que fazer é a Vanessa).
+ * "Sem resposta há N dias" (só avisos; quem decide o que fazer é o Maker).
  */
 function followUpLine(order: OrderDTO): string {
   const f = order.followUp;

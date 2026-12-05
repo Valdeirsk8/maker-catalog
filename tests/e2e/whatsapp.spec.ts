@@ -56,7 +56,7 @@ async function withPix(): Promise<void> {
       pixName: 'atelie exemplo 3d',
       pixCity: 'Sinop',
       depositPercent: 50,
-      signature: 'Vanessa · Ateliê Exemplo 3D'
+      signature: 'Ana · Ateliê Exemplo 3D'
     })
   );
 }
@@ -91,15 +91,15 @@ test('Dados do ateliê: Pix normalizado, aviso de CPF/Celular e "Testar Pix de R
 
   await page.selectOption('#atelier-pix-type', 'cpf');
   await page.fill('#atelier-pix-key', '529.982.247-25');
-  await page.fill('#atelier-pix-name', 'Ateliê da Nessa ❤️');
+  await page.fill('#atelier-pix-name', 'Ateliê da Ana ❤️');
   await page.fill('#atelier-pix-city', 'São José');
-  await expect(page.locator('#atelier-pix-preview')).toHaveText('No Pix: ATELIE DA NESSA · SAO JOSE');
+  await expect(page.locator('#atelier-pix-preview')).toHaveText('No Pix: ATELIE DA ANA · SAO JOSE');
   await expect(page.locator('#atelier-pix-warning')).toHaveText('A chave vai em todas as cobranças: prefira chave aleatória, e-mail ou CNPJ.');
   await expect(page.locator('#atelier-pix-error')).toBeHidden();
 
   // Celular fixo é recusado; o erro aparece ao digitar.
   await page.selectOption('#atelier-pix-type', 'phone');
-  await page.fill('#atelier-pix-key', '(66) 3532-9017');
+  await page.fill('#atelier-pix-key', '(11) 3234-5678');
   await expect(page.locator('#atelier-pix-error')).toContainText('Número fixo');
   await expect(page.locator('#atelier-pix-test')).toBeDisabled();
 
@@ -118,17 +118,17 @@ test('Dados do ateliê: Pix normalizado, aviso de CPF/Celular e "Testar Pix de R
   await expect.poll(clipboardText).toBe(testCode);
 
   await page.fill('#atelier-deposit', '40');
-  await page.fill('#atelier-signature', 'Vanessa · Ateliê Exemplo 3D');
+  await page.fill('#atelier-signature', 'Ana · Ateliê Exemplo 3D');
   await shot('atelier-pix');
   await page.click('#atelier-form button[type="submit"]');
   await expect(page.locator('#modal-atelier')).toBeHidden();
 
   await fromSettings(page, 'open-atelier');
   await expect(page.locator('#atelier-pix-key')).toHaveValue('meuatelie@gmail.com');
-  await expect(page.locator('#atelier-pix-name')).toHaveValue('ATELIE DA NESSA');
+  await expect(page.locator('#atelier-pix-name')).toHaveValue('ATELIE DA ANA');
   await expect(page.locator('#atelier-pix-city')).toHaveValue('SAO JOSE');
   await expect(page.locator('#atelier-deposit')).toHaveValue('40');
-  await expect(page.locator('#atelier-signature')).toHaveValue('Vanessa · Ateliê Exemplo 3D');
+  await expect(page.locator('#atelier-signature')).toHaveValue('Ana · Ateliê Exemplo 3D');
   // Sem chave, tudo continua funcionando sem Pix.
   await page.fill('#atelier-pix-key', '');
   await page.click('#atelier-form button[type="submit"]');
@@ -164,7 +164,7 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   expect(text).toContain('• 2x Kit de Colorir: R$ 76,00');
   expect(text).toContain('Para reservar a vaga na fila, o sinal é de *R$ 54,00* no Pix');
   expect(text).not.toContain('Anotação interna');
-  expect(text.endsWith('Vanessa · Ateliê Exemplo 3D')).toBe(true);
+  expect(text.endsWith('Ana · Ateliê Exemplo 3D')).toBe(true);
   await expect(page.locator('#order-message-image')).toBeChecked();
   await expect(page.locator('#order-message-howto')).toContainText('1) Abrir no WhatsApp e colar a imagem (Ctrl+V). 2) Copiar Pix');
   await expect.poll(() => page.locator('#order-message-preview').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(720);
@@ -345,14 +345,14 @@ test('cliente sem WhatsApp: abrir fica desativado, as cópias funcionam e "Edita
 
   await page.click('#order-message-edit-customer');
   await expect(page.locator('#modal-customer')).toBeVisible();
-  await page.fill('#customer-phone', '(66) 99632-9017');
+  await page.fill('#customer-phone', '(11) 91234-5678');
   await page.click('#customer-form button[type="submit"]');
   await expect(page.locator('#modal-customer')).toBeHidden();
   await expect(page.locator('#order-message-open')).toBeEnabled();
-  await expect(page.locator('#order-message-recipient-name')).toHaveText('Bia Souza · (66) 99632-9017');
+  await expect(page.locator('#order-message-recipient-name')).toHaveText('Bia Souza · (11) 91234-5678');
   await page.click('#order-message-open');
   await expect.poll(openedUrls).toHaveLength(1);
-  expect((await openedUrls())[0]).toContain('phone=5566996329017');
+  expect((await openedUrls())[0]).toContain('phone=5511912345678');
 });
 
 test('sem chave a prévia avisa e o atalho cadastra o Pix; quitado e brinde de R$ 0,00 não oferecem Pix', async () => {

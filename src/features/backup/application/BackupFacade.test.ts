@@ -409,7 +409,7 @@ describe('Backup', () => {
     /** Exemplos + WhatsApp do ateliê + duas seleções (L1 fixada, L2 para a Ana). */
     async function withSelections(a: Application) {
       a.backup.seedDemoOnFirstRun();
-      a.atelier.saveProfile({ whatsappPhone: '(66) 99632-9017', quoteValidityDays: 10 });
+      a.atelier.saveProfile({ whatsappPhone: '(11) 91234-5678', quoteValidityDays: 10 });
       const base = { customerId: null, validUntil: '2026-12-09', orderBy: null };
       const l1 = await a.selections.generate({ ...base, productIds: ['prod_2', 'prod_1'], title: 'Ideias de Natal', recipientName: '' });
       a.selections.setPinned(l1.selection.id, true);
@@ -424,7 +424,7 @@ describe('Backup', () => {
       const exported = JSON.parse(ctx.saved[0]!.content);
       expect(exported.lastSelectionCode).toBe(3);
       expect(exported.atelier).toEqual({
-        whatsapp: '66996329017',
+        whatsapp: '11912345678',
         validityDays: 10,
         pix: { type: '', key: '', name: '', city: '' },
         depositPercent: 50,
@@ -450,7 +450,7 @@ describe('Backup', () => {
         [1, 'Kit de Colorir Reutilizável (4 Peças + Giz)', 3800],
         [2, 'Chaveiro Nome Personalizado 3D', 1200]
       ]);
-      expect(fresh.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 10 });
+      expect(fresh.atelier.profile()).toMatchObject({ whatsappPhone: '11912345678', quoteValidityDays: 10 });
       // O contador veio junto: a próxima é a L4, nunca a L3 que já foi enviada.
       const next = await fresh.selections.generate({ productIds: ['prod_1'], title: 'Nova', customerId: null, recipientName: '', validUntil: '2026-12-09', orderBy: null });
       expect(next.selection.label).toBe('L4');
@@ -460,22 +460,22 @@ describe('Backup', () => {
       await withSelections(app);
       app.backup.importFromJson(JSON.stringify(legacyBackup));
       expect(app.selections.list()).toEqual([]);
-      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 10 });
+      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '11912345678', quoteValidityDays: 10 });
       const next = await app.selections.generate({ productIds: ['id_1'], title: 'Nova', customerId: null, recipientName: '', validUntil: '2026-12-09', orderBy: null });
       expect(next.selection.label).toBe('L4');
     });
 
     it('nome do ateliê (versão 10), Pix, sinal e assinatura vão e voltam; um backup da versão 8 (sem Pix) mantém o Pix atual', async () => {
       app.backup.seedDemoOnFirstRun();
-      const pix = { pixKeyType: 'email' as const, pixKey: 'meuatelie@gmail.com', pixName: 'Vanessa', pixCity: 'Sinop' };
-      app.atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 10, ...pix, depositPercent: 40, signature: 'Ana · Ateliê Exemplo', brandName: 'Ateliê Exemplo 3D' });
+      const pix = { pixKeyType: 'email' as const, pixKey: 'meuatelie@gmail.com', pixName: 'Ana', pixCity: 'Sinop' };
+      app.atelier.saveProfile({ whatsappPhone: '11912345678', quoteValidityDays: 10, ...pix, depositPercent: 40, signature: 'Ana · Ateliê Exemplo', brandName: 'Ateliê Exemplo 3D' });
       await app.backup.exportToFile();
       const exported = JSON.parse(ctx.saved[0]!.content);
       expect(exported.version).toBe(10);
       expect(exported.atelier).toEqual({
-        whatsapp: '66996329017',
+        whatsapp: '11912345678',
         validityDays: 10,
-        pix: { type: 'email', key: 'meuatelie@gmail.com', name: 'VANESSA', city: 'SINOP' },
+        pix: { type: 'email', key: 'meuatelie@gmail.com', name: 'ANA', city: 'SINOP' },
         depositPercent: 40,
         signature: 'Ana · Ateliê Exemplo',
         brandName: 'Ateliê Exemplo 3D'
@@ -483,7 +483,7 @@ describe('Backup', () => {
 
       const fresh = setup('outro-pc').app;
       fresh.backup.importFromJson(ctx.saved[0]!.content);
-      expect(fresh.atelier.profile()).toMatchObject({ pixKey: 'meuatelie@gmail.com', pixName: 'VANESSA', pixCity: 'SINOP', hasPix: true, depositPercent: 40, signature: 'Ana · Ateliê Exemplo', brandName: 'Ateliê Exemplo 3D' });
+      expect(fresh.atelier.profile()).toMatchObject({ pixKey: 'meuatelie@gmail.com', pixName: 'ANA', pixCity: 'SINOP', hasPix: true, depositPercent: 40, signature: 'Ana · Ateliê Exemplo', brandName: 'Ateliê Exemplo 3D' });
 
       // Versão 8: só WhatsApp e validade; o Pix, o sinal e a assinatura atuais ficam.
       fresh.backup.importFromJson(JSON.stringify({ ...legacyBackup, version: 8, atelier: { whatsapp: '11988887777', validityDays: 5 } }));
@@ -505,7 +505,7 @@ describe('Backup', () => {
 
     it('a linha do tempo dos pedidos (versão 9) vai e volta, com o valor em reais; backup antigo e "Limpar Exemplos" deixam vazia', async () => {
       app.backup.seedDemoOnFirstRun();
-      app.atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixName: 'Vanessa', pixCity: 'Sinop' });
+      app.atelier.saveProfile({ whatsappPhone: '11912345678', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'Ana', pixCity: 'Sinop' });
       const c = app.customers.save({ name: 'Camila Andrade', phone: '11988887777', address: '' });
       const quote = app.orders.save({ customerId: c.id, items: [{ description: 'Kit Dino', quantity: 2, amountCents: 10800 }], paidCents: 0, dueDate: null, status: 'Orçamento', notes: '' }).order;
       app.orders.messageOpened({ orderId: quote.id, stage: 'quote', amountCents: 5400 });
@@ -560,10 +560,10 @@ describe('Backup', () => {
 
     it('"Limpar Exemplos" apaga as seleções e mantém os Dados do ateliê', async () => {
       await withSelections(app);
-      app.atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 10, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixName: 'Vanessa', pixCity: 'Sinop', depositPercent: 40, signature: 'Vanessa' });
+      app.atelier.saveProfile({ whatsappPhone: '11912345678', quoteValidityDays: 10, pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'Ana', pixCity: 'Sinop', depositPercent: 40, signature: 'Ana' });
       app.backup.clearDemoData();
       expect(app.selections.list()).toEqual([]);
-      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '66996329017', pixKey: 'nessa@gmail.com', hasPix: true, depositPercent: 40, signature: 'Vanessa' });
+      expect(app.atelier.profile()).toMatchObject({ whatsappPhone: '11912345678', pixKey: 'meuatelie@gmail.com', hasPix: true, depositPercent: 40, signature: 'Ana' });
     });
 
     it('um arquivo com seleções fora do formato é recusado com mensagem amigável (e nada muda)', async () => {

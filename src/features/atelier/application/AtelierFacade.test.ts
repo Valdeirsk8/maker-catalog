@@ -29,9 +29,9 @@ describe.each<[string, () => AtelierProfileRepository]>([
   it('grava os dados do ateliê e o WhatsApp sozinho (o modal da seleção pede só ele)', () => {
     const repo = makeRepo();
     const atelier = new AtelierFacade(repo);
-    expect(atelier.saveProfile({ whatsappPhone: '+55 (66) 99632-9017', quoteValidityDays: 10 })).toMatchObject({
-      whatsappPhone: '66996329017',
-      whatsappFormatted: '(66) 99632-9017',
+    expect(atelier.saveProfile({ whatsappPhone: '+55 (11) 91234-5678', quoteValidityDays: 10 })).toMatchObject({
+      whatsappPhone: '11912345678',
+      whatsappFormatted: '(11) 91234-5678',
       quoteValidityDays: 10
     });
     expect(atelier.saveWhatsApp('11 98888-7777')).toMatchObject({ whatsappPhone: '11988887777', quoteValidityDays: 10 });
@@ -41,7 +41,7 @@ describe.each<[string, () => AtelierProfileRepository]>([
   it('recusa WhatsApp incompleto (e vazio, quando é o pedido do modal) e validade fora de 1 a 60', () => {
     const atelier = new AtelierFacade(makeRepo());
     expect(() => atelier.saveWhatsApp('')).toThrow('completo, com DDD');
-    expect(() => atelier.saveWhatsApp('9963-2901')).toThrow('completo, com DDD');
+    expect(() => atelier.saveWhatsApp('9123-4567')).toThrow('completo, com DDD');
     expect(() => atelier.saveProfile({ whatsappPhone: '', quoteValidityDays: 61 })).toThrow('de 1 a 60 dias');
     expect(atelier.profile().quoteValidityDays).toBe(7);
   });
@@ -57,32 +57,32 @@ describe.each<[string, () => AtelierProfileRepository]>([
       pixName: 'atelie exemplo 3d',
       pixCity: 'Sinop',
       depositPercent: 40,
-      signature: 'Vanessa'
+      signature: 'Ana'
     });
-    atelier.saveWhatsApp('(66) 99632-9017');
+    atelier.saveWhatsApp('(11) 91234-5678');
     expect(new AtelierFacade(repo).profile()).toMatchObject({
-      whatsappPhone: '66996329017',
+      whatsappPhone: '11912345678',
       pixKeyType: 'cnpj',
       pixKey: '11222333000181',
       pixName: 'ATELIE EXEMPLO 3D',
       pixCity: 'SINOP',
       hasPix: true,
       depositPercent: 40,
-      signature: 'Vanessa'
+      signature: 'Ana'
     });
     // Apagar a chave desliga o Pix.
-    expect(atelier.saveProfile({ whatsappPhone: '66996329017', quoteValidityDays: 7, pixKey: '' })).toMatchObject({ hasPix: false, pixKey: '' });
+    expect(atelier.saveProfile({ whatsappPhone: '11912345678', quoteValidityDays: 7, pixKey: '' })).toMatchObject({ hasPix: false, pixKey: '' });
   });
 
   it('checkPix mostra como nome e cidade vão no Pix, o problema da chave e o aviso de CPF/Celular, sem recusar', () => {
     const atelier = new AtelierFacade(makeRepo());
-    expect(atelier.checkPix({ pixKeyType: 'cpf', pixKey: '529.982.247-25', pixName: 'Vanessa Araújo', pixCity: 'Cuiabá' })).toEqual({
-      name: 'VANESSA ARAUJO',
+    expect(atelier.checkPix({ pixKeyType: 'cpf', pixKey: '529.982.247-25', pixName: 'Ana Araújo', pixCity: 'Cuiabá' })).toEqual({
+      name: 'ANA ARAUJO',
       city: 'CUIABA',
       error: null,
       warning: 'A chave vai em todas as cobranças: prefira chave aleatória, e-mail ou CNPJ.'
     });
-    expect(atelier.checkPix({ pixKeyType: 'cpf', pixKey: '123', pixName: 'Vanessa', pixCity: 'Sinop' }).error).toContain('CPF inválida');
+    expect(atelier.checkPix({ pixKeyType: 'cpf', pixKey: '123', pixName: 'Ana', pixCity: 'Sinop' }).error).toContain('CPF inválida');
     expect(atelier.checkPix({ pixKeyType: 'email', pixKey: '', pixName: '', pixCity: '' })).toEqual({ name: '', city: '', error: null, warning: null });
   });
 

@@ -7,7 +7,7 @@
 
 ## 1. Por que reabrir o assunto
 
-No brainstorm da seleção em PDF (0002), Claude e Antigravity cortaram as "etiquetas de ocasião". O medo era aumentar o cadastro da Vanessa e criar uma taxonomia dupla (categoria × etiqueta).
+No brainstorm da seleção em PDF (0002), Claude e Antigravity cortaram as "etiquetas de ocasião". O medo era aumentar o trabalho de cadastro e criar uma taxonomia dupla (categoria × etiqueta).
 
 O dono do projeto discordou:
 
@@ -83,7 +83,7 @@ Com isso, a pergunta deixou de ser "etiquetas ou não" e passou a ser **"como fa
 - **Renomear para um nome que já existe junta as etiquetas:** primeiro apaga a etiqueta antiga nos produtos que já têm a nova, depois atualiza o resto. Tudo numa transação.
 - **Backup:** `tags` dentro de cada produto. Um backup antigo entra sem etiquetas; "Limpar Exemplos" as leva junto com os produtos.
 
-## 7. Métricas de sucesso (observadas com a Vanessa)
+## 7. Métricas de sucesso (observadas no uso real)
 
 - Responder "o que tem para o Natal até R$ 30?" com 2 cliques de filtro.
 - Etiquetar o catálogo existente em poucos minutos com "Etiquetar em lote".

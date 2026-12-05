@@ -6,7 +6,7 @@ export const PROJECT = join(__dirname, '..', '..');
 /** Valores em reais com espaço comum no lugar do espaço inseparável do Intl. */
 export const brl = (text: string | null) => (text ?? '').replace(/ /g, ' ');
 
-/** Abre o app com os dados numa pasta própria, na tela do notebook da Vanessa (1366×768). */
+/** Abre o app com os dados numa pasta própria, na tela de um notebook comum (1366×768). */
 export async function launch(dataDir: string, env: Record<string, string> = {}): Promise<{ app: ElectronApplication; page: Page }> {
   const app = await electron.launch({
     args: [PROJECT],

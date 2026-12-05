@@ -27,8 +27,8 @@ describe('Mensagens da seleção', () => {
   });
 
   it('link para o WhatsApp do ateliê com a mensagem codificada (acentos, R$ e a quebra de linha)', () => {
-    const url = atelierLink('66996329017', wantItemMessage(list, 2, 'Porta-Joias Ímã', 4500));
-    expect(url.startsWith('https://api.whatsapp.com/send?phone=5566996329017&text=')).toBe(true);
+    const url = atelierLink('11912345678', wantItemMessage(list, 2, 'Porta-Joias Ímã', 4500));
+    expect(url.startsWith('https://api.whatsapp.com/send?phone=5511912345678&text=')).toBe(true);
     const text = decodeURIComponent(url.split('&text=')[1]!);
     expect(text).toBe('Oi! Gostei do item 2 da lista L12 - Ideias de Natal: Porta-Joias Ímã - R$ 45,00.\nQuantidade: ');
     expect(url).toContain('%0AQuantidade%3A%20');

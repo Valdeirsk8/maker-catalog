@@ -51,7 +51,7 @@ describe('PixPayload', () => {
   });
 
   it('nome e cidade: sem acentos, maiúsculas, só A–Z 0–9 espaço . - / & e cortados no limite', () => {
-    expect(pixText('Ateliê da Vanessa ❤️', 25)).toBe('ATELIE DA VANESSA');
+    expect(pixText('Ateliê da Ana ❤️', 25)).toBe('ATELIE DA ANA');
     expect(pixText('  São   João d’Aliança ', 15)).toBe('SAO JOAO DALIAN');
     expect(pixText('Cuiabá', 15)).toBe('CUIABA');
     expect(pixText('Arte & Cia. 3D/MT', 25)).toBe('ARTE & CIA. 3D/MT');
@@ -78,12 +78,12 @@ describe('PixKey', () => {
   });
 
   it('celular: +55 + DDD + 9 dígitos; fixo de 10 dígitos é recusado', () => {
-    expect(PixKey.normalize('phone', '(66) 99632-9017')).toBe('+5566996329017');
-    expect(PixKey.normalize('phone', '+55 66 99632-9017')).toBe('+5566996329017');
-    expect(() => PixKey.normalize('phone', '(66) 3532-9017')).toThrow('Número fixo');
-    expect(() => PixKey.normalize('phone', '+55 66 3532-9017')).toThrow('Número fixo');
-    expect(() => PixKey.normalize('phone', '(66) 89632-9017')).toThrow('Chave Celular');
-    expect(() => PixKey.normalize('phone', '99632-9017')).toThrow('Chave Celular');
+    expect(PixKey.normalize('phone', '(11) 91234-5678')).toBe('+5511912345678');
+    expect(PixKey.normalize('phone', '+55 11 91234-5678')).toBe('+5511912345678');
+    expect(() => PixKey.normalize('phone', '(11) 3234-5678')).toThrow('Número fixo');
+    expect(() => PixKey.normalize('phone', '+55 11 3234-5678')).toThrow('Número fixo');
+    expect(() => PixKey.normalize('phone', '(11) 81234-5678')).toThrow('Chave Celular');
+    expect(() => PixKey.normalize('phone', '91234-5678')).toThrow('Chave Celular');
   });
 
   it('aleatória: UUID em minúsculas, com hífens (aceita colado sem hífens)', () => {

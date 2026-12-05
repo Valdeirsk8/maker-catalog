@@ -141,7 +141,7 @@ export class OrderMessageModal {
     });
   }
 
-  /** Uma ação por vez, na ordem em que a Vanessa fez. */
+  /** Uma ação por vez, na ordem em que foram feitas. */
   private run(action: () => Promise<unknown>): Promise<unknown> {
     const next = this.queue.then(action, action);
     this.queue = next.catch(() => undefined);

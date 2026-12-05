@@ -141,7 +141,7 @@ describe.each<[string, () => Repos]>([
     const plain = (s: string) => s.replace(/\u00a0/g, ' ');
     const withPix = () =>
       repos.atelier.save(
-        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'MeuAtelie@Gmail.com', pixName: 'Ateliê Nessa', pixCity: 'Sinop', signature: 'Vanessa', brandName: 'Ateliê Exemplo 3D' })
+        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'MeuAtelie@Gmail.com', pixName: 'Ateliê Ana', pixCity: 'Sinop', signature: 'Ana', brandName: 'Ateliê Exemplo 3D' })
       );
     const quote = (over: TestInput = {}) =>
       orders.save(input({ client: 'Camila Andrade', status: 'Orçamento', dueDate: null, totalCents: 10800, notes: 'Rua das Flores, 10', ...over })).order;
@@ -155,13 +155,13 @@ describe.each<[string, () => Repos]>([
       expect(PixPayload.isValid(msg.pix.code)).toBe(true);
       expect(msg.pix.code).toContain('540554.00');
       expect(msg.pix.code).toContain('0119meuatelie@gmail.com');
-      expect(msg.pix.code).toContain('5912ATELIE NESSA6005SINOP');
+      expect(msg.pix.code).toContain('5910ATELIE ANA6005SINOP');
       expect(msg.pix.code).toContain(`05${String(PixPayload.txidFor(o.id).length).padStart(2, '0')}${PixPayload.txidFor(o.id)}`);
       expect(msg.text).toContain('Olá, *Camila*!');
       expect(msg.text).toContain('Segue o orçamento do seu pedido na *Ateliê Exemplo 3D*:');
       expect(plain(msg.text)).toContain('o sinal é de *R$ 54,00* no Pix');
       expect(msg.text).toContain('Orçamento válido até 09/12.');
-      expect(msg.text.endsWith('\n\nVanessa')).toBe(true);
+      expect(msg.text.endsWith('\n\nAna')).toBe(true);
       expect(msg.image).toEqual({
         brandName: 'Ateliê Exemplo 3D',
         title: 'ORÇAMENTO',
@@ -327,7 +327,7 @@ describe.each<[string, () => Repos]>([
   describe('aprovação, linha do tempo e "sem resposta"', () => {
     const profile = (validity = 7, depositPercent = 50) =>
       repos.atelier.save(
-        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: validity, pixKeyType: 'email', pixKey: 'nessa@gmail.com', pixName: 'Nessa', pixCity: 'Sinop', depositPercent })
+        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: validity, pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'Ana', pixCity: 'Sinop', depositPercent })
       );
     const quote = (over: TestInput = {}) => orders.save(input({ client: 'Camila Andrade', status: 'Orçamento', dueDate: null, totalCents: 10800, ...over })).order;
     const send = (orderId: string, stage: 'quote' | 'followUp' | 'charge' = 'quote', amountCents = 5400) => orders.messageOpened({ orderId, stage, amountCents });

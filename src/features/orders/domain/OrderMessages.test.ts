@@ -45,10 +45,10 @@ describe('OrderMessages: roteiros por etapa', () => {
   });
 
   it('orçamento sem Pix (sem chave ou sem saldo) pede só a confirmação; com assinatura no fim', () => {
-    const text = compose('quote', order(), { signature: 'Vanessa · Ateliê Exemplo 3D' });
+    const text = compose('quote', order(), { signature: 'Ana · Ateliê Exemplo 3D' });
     expect(text).toContain('Para reservar a vaga na fila, é só me confirmar por aqui.');
     expect(text).not.toContain('Pix');
-    expect(text.endsWith('Qualquer dúvida estou à disposição!\n\nVanessa · Ateliê Exemplo 3D')).toBe(true);
+    expect(text.endsWith('Qualquer dúvida estou à disposição!\n\nAna · Ateliê Exemplo 3D')).toBe(true);
   });
 
   it('sem nome do ateliê, as frases que o citam ficam sem ele (e continuam corretas)', () => {

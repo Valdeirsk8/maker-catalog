@@ -12,20 +12,20 @@ A cliente chega com um pedido aberto:
 - "Que tipo de brinde você tem para Halloween?"
 - "O que você tem para o Natal?"
 
-Hoje a Vanessa manda as opções **uma a uma** (foto + texto). São muitas interações, a conversa fica poluída e a cliente precisa baixar várias imagens. Em datas comemorativas, a mesma garimpagem se repete para cada cliente. Quando a cliente responde por áudio ("adorei o 4"), ainda é preciso descobrir qual era o produto e redigitar o pedido.
+Hoje o Maker manda as opções **uma a uma** (foto + texto). São muitas interações, a conversa fica poluída e a cliente precisa baixar várias imagens. Em datas comemorativas, a mesma garimpagem se repete para cada cliente. Quando a cliente responde por áudio ("adorei o 4"), ainda é preciso descobrir qual era o produto e redigitar o pedido.
 
 **Ideia do dono do projeto:** um PDF com uma lista personalizada, em que a cliente usa um link para dizer em qual item tem interesse.
 
-**Regra de ouro:** o trabalho da Vanessa precisa **diminuir**, não aumentar.
+**Regra de ouro:** o trabalho do Maker precisa **diminuir**, não aumentar.
 
 ## 2. Restrições
 
 As mesmas da proposta 0001, com estes pontos a mais:
-- **Sem servidor e sem publicação na internet.** O PDF é o único artefato que sai do computador, e só quando a Vanessa o envia. Ele leva apenas dados públicos do catálogo e, no máximo, o primeiro nome da cliente.
+- **Sem servidor e sem publicação na internet.** O PDF é o único artefato que sai do computador, e só quando o Maker o envia. Ele leva apenas dados públicos do catálogo e, no máximo, o primeiro nome da cliente.
 - **WhatsApp:**
   - um PDF não se cola com Ctrl+V como uma imagem: é anexado como documento;
   - links dentro de um PDF dependem do visualizador do celular e **precisam de teste real**.
-- **Computador da Vanessa:** notebook de **1366×768**, com o app maximizado. Por isso, nenhum fluxo pode depender de arrastar entre janelas.
+- **Tela de referência:** notebook comum de **1366×768**, com o app maximizado. Por isso, nenhum fluxo pode depender de arrastar entre janelas.
 
 ## 3. Como foi o processo
 
@@ -72,7 +72,7 @@ Nada fica salvo.
 
 | Prós | Contras |
 |---|---|
-| Entrega rápida, sem tabela nova | No Natal, a Vanessa remonta a mesma seleção para cada cliente |
+| Entrega rápida, sem tabela nova | No Natal, o Maker remonta a mesma seleção para cada cliente |
 | Menor risco para validar se as clientes usam o link | Quando a resposta vem por áudio ("o 4"), não há registro no app de qual era o item 4 |
 | | Tentação de reenviar um PDF velho da pasta, com o nome de outra cliente e o preço vencido |
 | | A resposta não leva a lugar nenhum: o pedido é redigitado |
@@ -120,7 +120,7 @@ Nada fica salvo.
 
 | Critério | A | B | C |
 |---|---|---|---|
-| Trabalho da Vanessa no 1º atendimento | baixo | baixo | médio (marcar ocasiões antes) |
+| Trabalho do Maker no 1º atendimento | baixo | baixo | médio (marcar ocasiões antes) |
 | Trabalho no 2º atendimento igual | igual ao 1º | **mínimo** | baixo |
 | Resposta por áudio | frágil | **resolvida** | frágil |
 | Resposta → orçamento | redigitar | **marcar e abrir** | redigitar |
@@ -129,7 +129,7 @@ Nada fica salvo.
 
 ## 5. Veredito: Solução B (os dois votaram nela)
 
-É a única que **diminui o trabalho da Vanessa a cada uso** sem pedir cadastro novo nos produtos, e mantém o fluxo de pé mesmo quando a cliente responde por áudio.
+É a única que **diminui o trabalho do Maker a cada uso** sem pedir cadastro novo nos produtos, e mantém o fluxo de pé mesmo quando a cliente responde por áudio.
 
 ### Divergências resolvidas
 
@@ -176,7 +176,7 @@ A especificação completa (requisitos, solução técnica, casos de borda, crit
 - **Imagens `http(s)`:** baixadas no processo principal com tempo limite e teto de tamanho. Se falharem, entra um marcador neutro.
 - **Links:** os botões do PDF apontam para o WhatsApp do ateliê. O app nunca abre esses links, então a lista de links permitidos não muda.
 
-## 8. Métricas de sucesso (observadas com a Vanessa)
+## 8. Métricas de sucesso (observadas no uso real)
 
 - Um pedido aberto é respondido com **1 PDF + 1 mensagem**, em vez de 5 a 10 envios.
 - A 2ª cliente com o mesmo pedido (Natal) é atendida em menos de 1 minuto.
