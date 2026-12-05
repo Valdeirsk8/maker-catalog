@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.11.1] - 2026-12-05
+
 ### Corrigido
 - **Fotos no PDF das seleções**: fotos de links da internet ficavam de fora do PDF (com o quadro cinza da categoria) mesmo aparecendo no catálogo. Agora o PDF usa as mesmas fotos que o catálogo mostra:
   - fotos em **WebP**, **AVIF**, GIF ou BMP, comuns em lojas e CDNs, entram no PDF (antes só PNG e JPEG);
