@@ -17,7 +17,11 @@ export function compressImageFile(file: File): Promise<string> {
         const canvas = document.createElement('canvas');
         canvas.width = width;
         canvas.height = height;
-        canvas.getContext('2d')!.drawImage(img, 0, 0, width, height);
+        const context = canvas.getContext('2d')!;
+        // PNG com fundo transparente: no JPEG o fundo ficaria preto.
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, width, height);
+        context.drawImage(img, 0, 0, width, height);
         resolve(canvas.toDataURL('image/jpeg', 0.75));
       };
       img.src = String(reader.result);
