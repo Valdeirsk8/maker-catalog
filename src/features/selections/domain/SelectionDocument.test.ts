@@ -20,6 +20,7 @@ const input = (over: Partial<SelectionDocumentInput> = {}): SelectionDocumentInp
   validUntil: LocalDate.parse('2026-12-11'),
   orderBy: LocalDate.parse('2026-12-15'),
   atelierPhone: '66996329017',
+  brandName: 'Ateliê Exemplo 3D',
   ...over
 });
 const pages = (html: string) => html.match(/<section class="page/g)!.length;
@@ -35,9 +36,16 @@ describe('priceRangeText', () => {
 });
 
 describe('selectionDocumentHtml', () => {
+  it('o nome do ateliê vai escapado na tarja da capa e do encerramento; sem nome, sem tarja', () => {
+    const html = selectionDocumentHtml(input({ brandName: 'Ana & Cia <3D>' }));
+    expect(html.match(/<div class="brand">Ana &amp; Cia &lt;3D&gt;<\/div>/g)).toHaveLength(2);
+    expect(html).not.toContain('<3D>');
+    expect(selectionDocumentHtml(input({ brandName: '' }))).not.toContain('class="brand"');
+  });
+
   it('capa com marca, título para o primeiro nome, lista, faixa de preço, datas, instrução e rodapé', () => {
     const html = selectionDocumentHtml(input());
-    expect(html).toContain('nessadaia Maker 3D');
+    expect(html).toContain('Ateliê Exemplo 3D');
     expect(html).toContain('Ideias de Natal<br><span class="for">para Camila</span>');
     expect(html).toContain('Lista L12 · 2 opções de R$ 11 a R$ 12');
     expect(html).toContain('Peça até 15/12');

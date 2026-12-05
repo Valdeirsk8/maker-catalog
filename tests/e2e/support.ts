@@ -11,7 +11,7 @@ export async function launch(dataDir: string, env: Record<string, string> = {}):
   const app = await electron.launch({
     args: [PROJECT],
     cwd: PROJECT,
-    env: { ...process.env, NESSADAIA_DATA_DIR: dataDir, NESSADAIA_NO_MAXIMIZE: '1', ...env }
+    env: { ...process.env, MAKER_CATALOG_DATA_DIR: dataDir, MAKER_CATALOG_NO_MAXIMIZE: '1', ...env }
   });
   const page = await app.firstWindow();
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setContentSize(1366, 707));

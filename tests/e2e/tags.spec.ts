@@ -5,14 +5,14 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { fromSettings, launch } from './support';
 
 /** Pasta das capturas de tela para conferir o visual (opcional). */
-const SHOTS = process.env.NESSADAIA_SHOTS;
+const SHOTS = process.env.MAKER_CATALOG_SHOTS;
 
 let dataDir: string;
 let app: ElectronApplication;
 let page: Page;
 
 test.beforeEach(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'maker-catalog-e2e-'));
   ({ app, page } = await launch(dataDir));
 });
 
@@ -51,7 +51,7 @@ async function seed(products: SeedProduct[]): Promise<void> {
 
 const exitVitrine = () => page.locator('button.vitrine-only.sm\\:inline-flex').click();
 
-const tagsOf = (id: string) => page.evaluate((pid) => window.nessadaia.catalog.get(pid).then((p) => p?.tags), id);
+const tagsOf = (id: string) => page.evaluate((pid) => window.makerCatalog.catalog.get(pid).then((p) => p?.tags), id);
 const card = (id: string) => page.locator(`#catalog-grid [data-product-id="${id}"]`);
 const cards = () => page.locator('#catalog-grid [data-product-id]');
 const stripChip = (key: string) => page.locator(`#catalog-tag-filters [data-tag-strip][data-tag-filter="${key}"]`);
@@ -127,7 +127,7 @@ test('etiquetas no produto: autocompletar, Enter, sugestão, vírgula, colar e t
   await expect(page.locator('#prod-tags-warning')).toContainText('Até 8 etiquetas por produto: “Tema 5”');
   await page.click('#product-form button[type="submit"]');
   await expect(page.locator('#modal-product')).toBeHidden();
-  const rena = await page.evaluate(() => window.nessadaia.catalog.list({ search: 'Rena' }).then((list) => list[0]!.tags));
+  const rena = await page.evaluate(() => window.makerCatalog.catalog.list({ search: 'Rena' }).then((list) => list[0]!.tags));
   expect(rena).toEqual(['Natal', 'Páscoa', 'Lembrancinha', 'Infantil', 'Tema 1', 'Tema 2', 'Tema 3', 'Tema 4']);
 });
 

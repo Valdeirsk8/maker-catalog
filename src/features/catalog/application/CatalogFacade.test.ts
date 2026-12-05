@@ -12,6 +12,8 @@ import { CatalogFacade } from './CatalogFacade';
 import type { SaveProductInput } from './CatalogService';
 import { Money } from '@shared/domain/Money';
 import { Product } from '../domain/Product';
+import { AtelierProfile } from '@features/atelier/domain/AtelierProfile';
+import { InMemoryAtelierProfileRepository } from '@features/atelier/infrastructure/InMemoryAtelierProfileRepository';
 
 const input = (over: Partial<SaveProductInput> = {}): SaveProductInput => ({
   name: 'Chaveiro Nome',
@@ -47,10 +49,12 @@ describe.each<[string, () => Repos]>([
 ])('CatalogFacade (%s)', (_name, makeRepos) => {
   let catalog: CatalogFacade;
   let repos: Repos;
+  let atelier: InMemoryAtelierProfileRepository;
 
   beforeEach(() => {
     repos = makeRepos();
-    catalog = new CatalogFacade(repos.products, repos.categories, new SequentialIdGenerator('prod'), repos.uow);
+    atelier = new InMemoryAtelierProfileRepository();
+    catalog = new CatalogFacade(repos.products, repos.categories, new SequentialIdGenerator('prod'), repos.uow, atelier);
   });
 
   it('cadastra produtos e lista o mais recente primeiro', () => {
@@ -91,6 +95,14 @@ describe.each<[string, () => Repos]>([
   it('gera o texto de compartilhamento do produto', () => {
     const p = catalog.save(input());
     expect(catalog.productShareText(p.id)).toContain('*Chaveiro Nome*');
+  });
+
+  it('os textos usam o nome do ateliê salvo nos Dados do ateliê (e ficam sem ele enquanto não há nome)', () => {
+    const p = catalog.save(input());
+    expect(catalog.productShareText(p.id)).toMatch(/_Feito sob encomenda!_$/);
+    atelier.save(AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, brandName: 'Ateliê Exemplo 3D' }));
+    expect(catalog.productShareText(p.id)).toMatch(/_Feito sob encomenda na Ateliê Exemplo 3D!_$/);
+    expect(catalog.fullCatalogText()).toContain('*CATÁLOGO — Ateliê Exemplo 3D*');
   });
 
   it('vem com as categorias padrão da instalação', () => {

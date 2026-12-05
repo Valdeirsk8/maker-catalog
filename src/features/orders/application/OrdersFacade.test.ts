@@ -141,7 +141,7 @@ describe.each<[string, () => Repos]>([
     const plain = (s: string) => s.replace(/\u00a0/g, ' ');
     const withPix = () =>
       repos.atelier.save(
-        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'Nessadaia@Gmail.com', pixName: 'Ateliê Nessa', pixCity: 'Sinop', signature: 'Vanessa' })
+        AtelierProfile.create({ whatsappPhone: '', quoteValidityDays: 7, pixKeyType: 'email', pixKey: 'MeuAtelie@Gmail.com', pixName: 'Ateliê Nessa', pixCity: 'Sinop', signature: 'Vanessa', brandName: 'Ateliê Exemplo 3D' })
       );
     const quote = (over: TestInput = {}) =>
       orders.save(input({ client: 'Camila Andrade', status: 'Orçamento', dueDate: null, totalCents: 10800, notes: 'Rua das Flores, 10', ...over })).order;
@@ -154,14 +154,16 @@ describe.each<[string, () => Repos]>([
       expect(msg.pix).toMatchObject({ offered: true, missingKey: false, depositPercent: 50, depositCents: 5400, remainingCents: 10800, kind: 'deposit', amountCents: 5400, warning: null });
       expect(PixPayload.isValid(msg.pix.code)).toBe(true);
       expect(msg.pix.code).toContain('540554.00');
-      expect(msg.pix.code).toContain('0119nessadaia@gmail.com');
+      expect(msg.pix.code).toContain('0119meuatelie@gmail.com');
       expect(msg.pix.code).toContain('5912ATELIE NESSA6005SINOP');
       expect(msg.pix.code).toContain(`05${String(PixPayload.txidFor(o.id).length).padStart(2, '0')}${PixPayload.txidFor(o.id)}`);
       expect(msg.text).toContain('Olá, *Camila*!');
+      expect(msg.text).toContain('Segue o orçamento do seu pedido na *Ateliê Exemplo 3D*:');
       expect(plain(msg.text)).toContain('o sinal é de *R$ 54,00* no Pix');
       expect(msg.text).toContain('Orçamento válido até 09/12.');
       expect(msg.text.endsWith('\n\nVanessa')).toBe(true);
       expect(msg.image).toEqual({
+        brandName: 'Ateliê Exemplo 3D',
         title: 'ORÇAMENTO',
         firstName: 'Camila',
         items: [{ quantity: 10, description: 'Chaveiro Nome', amountCents: 10800 }],

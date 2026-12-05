@@ -6,16 +6,16 @@ import { brl, launch } from './support';
 
 /**
  * Fase 2 do atendimento guiado: "Cliente aprovou", linha do tempo, validade, "sem resposta"
- * (com o relógio fixado por NESSADAIA_NOW) e Calculadora → Orçamento.
+ * (com o relógio fixado por MAKER_CATALOG_NOW) e Calculadora → Orçamento.
  */
-const SHOTS = process.env.NESSADAIA_SHOTS;
+const SHOTS = process.env.MAKER_CATALOG_SHOTS;
 
 let dataDir: string;
 let app: ElectronApplication;
 let page: Page;
 
 async function start(now: string): Promise<void> {
-  ({ app, page } = await launch(dataDir, { NESSADAIA_NOW: now }));
+  ({ app, page } = await launch(dataDir, { MAKER_CATALOG_NOW: now }));
   await app.evaluate(({ shell }) => {
     const g = globalThis as unknown as { openedUrls: string[] };
     g.openedUrls = [];
@@ -24,7 +24,7 @@ async function start(now: string): Promise<void> {
 }
 
 test.beforeEach(() => {
-  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'maker-catalog-e2e-'));
 });
 
 test.afterEach(async () => {
@@ -42,12 +42,12 @@ async function shot(name: string): Promise<void> {
 
 async function withPix(): Promise<void> {
   await page.evaluate(() =>
-    window.nessadaia.atelier.saveProfile({
+    window.makerCatalog.atelier.saveProfile({
       whatsappPhone: '',
       quoteValidityDays: 7,
       pixKeyType: 'email',
-      pixKey: 'nessadaia@gmail.com',
-      pixName: 'nessadaia maker 3d',
+      pixKey: 'meuatelie@gmail.com',
+      pixName: 'atelie exemplo 3d',
       pixCity: 'Sinop',
       depositPercent: 50,
       signature: ''
@@ -59,7 +59,7 @@ async function withPix(): Promise<void> {
 async function quoteFor(name: string, phone: string, paidCents = 0): Promise<void> {
   await page.evaluate(
     ({ name, phone, paidCents }) =>
-      window.nessadaia.orders.save({
+      window.makerCatalog.orders.save({
         newCustomer: { name, phone, address: '' },
         items: [{ description: 'Kit Dino', quantity: 2, amountCents: 10800 }],
         paidCents,
@@ -176,7 +176,7 @@ test('"Cliente aprovou" com o sinal já pago e prazo "A Definir": abre o aviso d
 test('"Cliente aprovou" com prazo já combinado e sem chave Pix: não pergunta a data e, ao cadastrar a chave pela prévia, continua o sinal', async () => {
   await start('2026-12-04T14:20');
   await page.evaluate(() =>
-    window.nessadaia.orders.save({
+    window.makerCatalog.orders.save({
       newCustomer: { name: 'Marta Reis', phone: '(11) 94444-3333', address: '' },
       items: [{ description: 'Kit Dino', quantity: 2, amountCents: 10800 }],
       paidCents: 0,
@@ -197,7 +197,7 @@ test('"Cliente aprovou" com prazo já combinado e sem chave Pix: não pergunta a
   await page.click('#order-message-pix-missing [data-action="open-atelier"]');
   await expect(page.locator('#modal-atelier')).toBeVisible();
   await page.fill('#atelier-pix-key', '7f3c9a1e7b4d4c8e9a210d5e6f7a9a21');
-  await page.fill('#atelier-pix-name', 'nessadaia maker 3d');
+  await page.fill('#atelier-pix-name', 'atelie exemplo 3d');
   await page.fill('#atelier-pix-city', 'Sinop');
   await page.click('#atelier-form button[type="submit"]');
   await expect(page.locator('#modal-atelier')).toBeHidden();
@@ -209,7 +209,7 @@ test('"Cliente aprovou" com prazo já combinado e sem chave Pix: não pergunta a
   await expect(card).toContainText('20/12/2026');
 });
 
-test('com NESSADAIA_NOW 3 dias depois do envio: "Orçamentos sem resposta", Retomar conversa e, depois da validade, "Vencido"', async () => {
+test('com MAKER_CATALOG_NOW 3 dias depois do envio: "Orçamentos sem resposta", Retomar conversa e, depois da validade, "Vencido"', async () => {
   await start('2026-12-04T14:20');
   await withPix();
   await quoteFor('Bianca Souza', '(11) 97777-1234');

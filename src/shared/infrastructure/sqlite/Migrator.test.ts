@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MIGRATIONS, type Migration } from './migrations';
+import { LEGACY_BRAND_NAME } from './migrations/0011_brand_name';
 import { DatabaseNewerThanAppError, MigrationFailedError, Migrator } from './Migrator';
 import { DatabaseCorruptedError, SqliteDatabase } from './SqliteDatabase';
 
@@ -25,7 +26,7 @@ function createV1Database(path: string): void {
 
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'nessadaia-migrator-'));
+  dir = mkdtempSync(join(tmpdir(), 'maker-catalog-migrator-'));
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -51,7 +52,7 @@ describe('Migrator', () => {
     expect(report).toEqual({
       from: 0,
       to: MIGRATIONS.length,
-      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections', '10_order_events'],
+      applied: ['1_initial_schema', '2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections', '10_order_events', '11_brand_name'],
       backupPath: undefined
     });
     expect(version(db)).toBe(MIGRATIONS.length);
@@ -65,21 +66,22 @@ describe('Migrator', () => {
       { version: 7, name: 'order_items', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 8, name: 'product_tags', applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 9, name: 'selections', applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 10, name: 'order_events', applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 10, name: 'order_events', applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 11, name: 'brand_name', applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
   });
 
   it('atualiza um banco da versão 1.0.0 preservando os dados e faz cópia de segurança antes', () => {
-    const file = join(dir, 'nessadaia.db');
+    const file = join(dir, 'maker-catalog.db');
     createV1Database(file);
 
     const db = SqliteDatabase.open(file, { backupDir: join(dir, 'backups'), now: at('2026-12-02T10:00:00.000Z') });
     expect(db.migrationReport).toMatchObject({
       from: 1,
-      to: 10,
-      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections', '10_order_events']
+      to: 11,
+      applied: ['2_migration_history', '3_cash_categories', '4_product_categories', '5_optional_due_date', '6_customers', '7_order_items', '8_product_tags', '9_selections', '10_order_events', '11_brand_name']
     });
-    expect(db.schemaVersion).toBe(10);
+    expect(db.schemaVersion).toBe(11);
     expect(db.all('SELECT id, name, price_cents FROM products')).toEqual([{ id: 'p1', name: 'Chaveiro', price_cents: 1250 }]);
     expect(db.all('SELECT version, applied_at FROM schema_migrations ORDER BY version')).toEqual([
       { version: 1, applied_at: null },
@@ -91,7 +93,8 @@ describe('Migrator', () => {
       { version: 7, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 8, applied_at: '2026-12-02T10:00:00.000Z' },
       { version: 9, applied_at: '2026-12-02T10:00:00.000Z' },
-      { version: 10, applied_at: '2026-12-02T10:00:00.000Z' }
+      { version: 10, applied_at: '2026-12-02T10:00:00.000Z' },
+      { version: 11, applied_at: '2026-12-02T10:00:00.000Z' }
     ]);
     db.close();
 
@@ -278,7 +281,7 @@ describe('Migrator', () => {
     const tables = ['customers', 'orders', 'order_items', 'selections', 'app_settings'];
     const before = tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all());
 
-    new Migrator(MIGRATIONS).migrate(db);
+    new Migrator(MIGRATIONS.slice(0, 10)).migrate(db);
 
     expect(version(db)).toBe(10);
     expect(tables.map((t) => db.prepare(`SELECT * FROM ${t}`).all())).toEqual(before);
@@ -294,6 +297,57 @@ describe('Migrator', () => {
     expect(() => db.exec(`INSERT INTO order_events (id, order_id, at, kind) VALUES ('e4', 'nao-existe', '2026-12-04T16:00:00', 'approved')`)).toThrow(/FOREIGN KEY/);
     db.exec("DELETE FROM orders WHERE id = 'o1'");
     expect(db.prepare('SELECT id FROM order_events').all()).toEqual([{ id: 'e2' }]);
+  });
+
+  describe('migração 11: o nome antigo do app vira o nome do ateliê de quem já usava', () => {
+    const profileOf = (db: DatabaseSync) => {
+      const row = db.prepare("SELECT value FROM app_settings WHERE key = 'atelier_profile'").get() as { value: string } | undefined;
+      return row ? JSON.parse(row.value) : undefined;
+    };
+    const upTo10 = () => {
+      const db = new DatabaseSync(':memory:');
+      new Migrator(MIGRATIONS.slice(0, 10)).migrate(db);
+      return db;
+    };
+
+    it('banco novo (vazio) começa sem nome', () => {
+      const db = upTo10();
+      new Migrator(MIGRATIONS).migrate(db);
+      expect(version(db)).toBe(11);
+      expect(profileOf(db)).toBeUndefined();
+    });
+
+    it('banco em uso sem Dados do ateliê salvos ganha só o nome', () => {
+      for (const seed of [
+        "INSERT INTO app_settings (key, value) VALUES ('initialized', 'true')",
+        "INSERT INTO cash_transactions (id, date, description, category, type, amount_cents, position) VALUES ('t1', '2026-12-01', 'Filamento', 'Insumos', 'saida', 9000, 1)"
+      ]) {
+        const db = upTo10();
+        db.exec(seed);
+        new Migrator(MIGRATIONS).migrate(db);
+        expect(profileOf(db)).toEqual({ brandName: LEGACY_BRAND_NAME });
+      }
+    });
+
+    it('completa os Dados do ateliê salvos sem apagar nada; um nome já salvo fica', () => {
+      const saved = { whatsappPhone: '66900000000', quoteValidityDays: 10, pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'ATELIE', pixCity: 'SINOP', depositPercent: 40, signature: 'Ana' };
+      const db = upTo10();
+      db.prepare("INSERT INTO app_settings (key, value) VALUES ('atelier_profile', ?)").run(JSON.stringify(saved));
+      new Migrator(MIGRATIONS).migrate(db);
+      expect(profileOf(db)).toEqual({ ...saved, brandName: LEGACY_BRAND_NAME });
+
+      const named = upTo10();
+      named.prepare("INSERT INTO app_settings (key, value) VALUES ('atelier_profile', ?)").run(JSON.stringify({ ...saved, brandName: '' }));
+      new Migrator(MIGRATIONS).migrate(named);
+      expect(profileOf(named)).toEqual({ ...saved, brandName: '' });
+    });
+
+    it('um JSON fora do formato fica como está (o app já o lê como o padrão)', () => {
+      const db = upTo10();
+      db.exec("INSERT INTO app_settings (key, value) VALUES ('atelier_profile', 'não é json')");
+      new Migrator(MIGRATIONS).migrate(db);
+      expect(db.prepare("SELECT value FROM app_settings WHERE key = 'atelier_profile'").get()).toEqual({ value: 'não é json' });
+    });
   });
 
   it('migração 6 em banco sem pedidos só cria a tabela de clientes', () => {
@@ -347,7 +401,7 @@ describe('Migrator', () => {
   });
 
   it('não faz nada (nem cópia) quando o banco já está atualizado', () => {
-    const file = join(dir, 'nessadaia.db');
+    const file = join(dir, 'maker-catalog.db');
     SqliteDatabase.open(file, { backupDir: join(dir, 'backups') }).close();
     const again = SqliteDatabase.open(file, { backupDir: join(dir, 'backups') });
     expect(again.migrationReport).toEqual({ from: MIGRATIONS.length, to: MIGRATIONS.length, applied: [] });
@@ -356,7 +410,7 @@ describe('Migrator', () => {
   });
 
   it('desfaz a migração que falhou e mantém o banco na versão anterior', () => {
-    const file = join(dir, 'nessadaia.db');
+    const file = join(dir, 'maker-catalog.db');
     createV1Database(file);
     const broken: Migration = {
       version: 2,
@@ -393,7 +447,7 @@ describe('Migrator', () => {
   });
 
   it('recusa abrir um banco gravado por uma versão mais nova do app', () => {
-    const file = join(dir, 'nessadaia.db');
+    const file = join(dir, 'maker-catalog.db');
     const future = new DatabaseSync(file);
     future.exec(`PRAGMA user_version = ${MIGRATIONS.length + 1}`);
     future.close();
@@ -436,13 +490,13 @@ describe('Migrator', () => {
 
 describe('Abertura do banco', () => {
   it('detecta um arquivo danificado e não o altera', () => {
-    const file = join(dir, 'nessadaia.db');
+    const file = join(dir, 'maker-catalog.db');
     writeFileSync(file, 'isto não é um banco SQLite'.repeat(200));
     expect(() => SqliteDatabase.open(file)).toThrow();
   });
 
   it('detecta corrupção interna com o quick_check', () => {
-    const file = join(dir, 'nessadaia.db');
+    const file = join(dir, 'maker-catalog.db');
     createV1Database(file);
     const db = new DatabaseSync(file);
     db.exec('PRAGMA journal_mode = DELETE');

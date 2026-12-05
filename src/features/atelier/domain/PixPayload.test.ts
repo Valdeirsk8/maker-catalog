@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PixKey } from './PixKey';
 import { crc16, PixPayload, pixText } from './PixPayload';
 
-const base = { key: 'nessadaia@gmail.com', name: 'NESSADAIA MAKER 3D', city: 'SINOP', txid: 'NDord1' };
+const base = { key: 'meuatelie@gmail.com', name: 'ATELIE EXEMPLO 3D', city: 'SINOP', txid: 'MCord1' };
 
 describe('PixPayload', () => {
   it('CRC-16/CCITT-FALSE: vetor padrão e o exemplo do manual do BR Code', () => {
@@ -15,7 +15,7 @@ describe('PixPayload', () => {
 
   it('orçamento de R$ 108,00 com sinal de 50%: campo 54 = 54.00, chave, nome e txid; CRC confere', () => {
     const code = PixPayload.build({ ...base, amountCents: 5400 });
-    expect(code).toBe('00020126410014br.gov.bcb.pix0119nessadaia@gmail.com520400005303986540554.005802BR5918NESSADAIA MAKER 3D6005SINOP62100506NDord16304CD26');
+    expect(code).toBe('00020126410014br.gov.bcb.pix0119meuatelie@gmail.com520400005303986540554.005802BR5917ATELIE EXEMPLO 3D6005SINOP62100506MCord163040675');
     expect(PixPayload.isValid(code)).toBe(true);
     expect(code).toContain('540554.00');
     expect(code).not.toContain('0102'); // sem descrição (subcampo 02) e estático (sem 01 = 12)
@@ -38,13 +38,13 @@ describe('PixPayload', () => {
     expect(() => PixPayload.build({ ...base, key: 'k'.repeat(78), amountCents: 1 })).toThrow('Chave');
     expect(() => PixPayload.build({ ...base, amountCents: -1 })).toThrow('Valor');
     expect(() => PixPayload.build({ ...base, amountCents: 1.5 })).toThrow('Valor');
-    expect(() => PixPayload.build({ ...base, txid: 'ND-1', amountCents: 1 })).toThrow('Identificador');
+    expect(() => PixPayload.build({ ...base, txid: 'MC-1', amountCents: 1 })).toThrow('Identificador');
     expect(() => PixPayload.build({ ...base, txid: 'N'.repeat(26), amountCents: 1 })).toThrow('Identificador');
   });
 
-  it('txid: ND + até 23 letras e números do id do pedido; "***" se nada sobrar', () => {
-    expect(PixPayload.txidFor('ord_1')).toBe('NDord1');
-    expect(PixPayload.txidFor('3f2c9a1e-7b4d-4c8e-9a21-0d5e6f7a8b9c')).toBe('ND3f2c9a1e7b4d4c8e9a210d5');
+  it('txid: MC + até 23 letras e números do id do pedido; "***" se nada sobrar', () => {
+    expect(PixPayload.txidFor('ord_1')).toBe('MCord1');
+    expect(PixPayload.txidFor('3f2c9a1e-7b4d-4c8e-9a21-0d5e6f7a8b9c')).toBe('MC3f2c9a1e7b4d4c8e9a210d5');
     expect(PixPayload.txidFor('3f2c9a1e-7b4d-4c8e-9a21-0d5e6f7a8b9c')).toHaveLength(25);
     expect(PixPayload.txidFor('---')).toBe('***');
     expect(PixPayload.isValid(PixPayload.build({ ...base, txid: PixPayload.txidFor('3f2c9a1e-7b4d-4c8e-9a21-0d5e6f7a8b9c'), amountCents: 100 }))).toBe(true);
@@ -72,7 +72,7 @@ describe('PixKey', () => {
   });
 
   it('e-mail em minúsculas, até 77 caracteres', () => {
-    expect(PixKey.normalize('email', ' Nessadaia@Gmail.COM ')).toBe('nessadaia@gmail.com');
+    expect(PixKey.normalize('email', ' MeuAtelie@Gmail.COM ')).toBe('meuatelie@gmail.com');
     expect(() => PixKey.normalize('email', 'sem-arroba.com')).toThrow('E-mail inválida');
     expect(() => PixKey.normalize('email', `${'a'.repeat(70)}@exemplo.com`)).toThrow('E-mail inválida');
   });

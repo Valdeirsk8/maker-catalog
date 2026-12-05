@@ -5,14 +5,14 @@ import { expect, test, type ElectronApplication, type Locator, type Page } from 
 import { brl, fromSettings, launch } from './support';
 
 /** Pasta das capturas de tela para conferir o visual (opcional). */
-const SHOTS = process.env.NESSADAIA_SHOTS;
+const SHOTS = process.env.MAKER_CATALOG_SHOTS;
 
 let dataDir: string;
 let app: ElectronApplication;
 let page: Page;
 
 test.beforeEach(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'maker-catalog-e2e-'));
   ({ app, page } = await launch(dataDir));
   await app.evaluate(({ shell, clipboard }) => {
     const g = globalThis as unknown as { openedUrls: string[] };
@@ -48,15 +48,15 @@ function crcOk(code: string): boolean {
 /** Dados do ateliê com Pix, pela ponte (o cadastro pela tela tem um teste próprio). */
 async function withPix(): Promise<void> {
   await page.evaluate(() =>
-    window.nessadaia.atelier.saveProfile({
+    window.makerCatalog.atelier.saveProfile({
       whatsappPhone: '',
       quoteValidityDays: 7,
       pixKeyType: 'email',
-      pixKey: 'nessadaia@gmail.com',
-      pixName: 'nessadaia maker 3d',
+      pixKey: 'meuatelie@gmail.com',
+      pixName: 'atelie exemplo 3d',
       pixCity: 'Sinop',
       depositPercent: 50,
-      signature: 'Vanessa · nessadaia Maker 3D'
+      signature: 'Vanessa · Ateliê Exemplo 3D'
     })
   );
 }
@@ -80,7 +80,12 @@ async function openOrders(): Promise<void> {
 test('Dados do ateliê: Pix normalizado, aviso de CPF/Celular e "Testar Pix de R$ 0,01"', async () => {
   await fromSettings(page, 'open-atelier');
   await expect(page.locator('#modal-atelier')).toBeVisible();
-  await expect(page.locator('#atelier-pix-name')).toHaveValue('NESSADAIA MAKER 3D');
+  // App novo: sem nome do ateliê, e o recebedor do Pix acompanha o nome enquanto não for digitado à parte.
+  await expect(page.locator('#atelier-brand-name')).toBeFocused();
+  await expect(page.locator('#atelier-pix-name')).toHaveValue('');
+  await page.fill('#atelier-brand-name', 'Ateliê Exemplo 3D');
+  await expect(page.locator('#atelier-pix-name')).toHaveValue('Ateliê Exemplo 3D');
+  await expect(page.locator('#atelier-pix-preview')).toHaveText('No Pix: ATELIE EXEMPLO 3D · —');
   await expect(page.locator('#atelier-deposit')).toHaveValue('50');
   await expect(page.locator('#atelier-pix-test')).toBeDisabled();
 
@@ -99,41 +104,41 @@ test('Dados do ateliê: Pix normalizado, aviso de CPF/Celular e "Testar Pix de R
   await expect(page.locator('#atelier-pix-test')).toBeDisabled();
 
   await page.selectOption('#atelier-pix-type', 'email');
-  await page.fill('#atelier-pix-key', 'Nessadaia@Gmail.com');
+  await page.fill('#atelier-pix-key', 'MeuAtelie@Gmail.com');
   await expect(page.locator('#atelier-pix-warning')).toBeHidden();
   await page.click('#atelier-pix-test');
   await expect(page.locator('#atelier-pix-test-box')).toBeVisible();
   const testCode = (await page.locator('#atelier-pix-test-code').textContent())!;
-  expect(testCode).toContain('0119nessadaia@gmail.com');
+  expect(testCode).toContain('0119meuatelie@gmail.com');
   expect(testCode).toContain('54040.01');
-  expect(testCode).toContain('0507NDTESTE');
+  expect(testCode).toContain('0507MCTESTE');
   expect(crcOk(testCode)).toBe(true);
   expect(await page.locator('#atelier-pix-test-qr').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThanOrEqual(240);
   await page.click('#atelier-pix-test-copy');
   await expect.poll(clipboardText).toBe(testCode);
 
   await page.fill('#atelier-deposit', '40');
-  await page.fill('#atelier-signature', 'Vanessa · nessadaia Maker 3D');
+  await page.fill('#atelier-signature', 'Vanessa · Ateliê Exemplo 3D');
   await shot('atelier-pix');
   await page.click('#atelier-form button[type="submit"]');
   await expect(page.locator('#modal-atelier')).toBeHidden();
 
   await fromSettings(page, 'open-atelier');
-  await expect(page.locator('#atelier-pix-key')).toHaveValue('nessadaia@gmail.com');
+  await expect(page.locator('#atelier-pix-key')).toHaveValue('meuatelie@gmail.com');
   await expect(page.locator('#atelier-pix-name')).toHaveValue('ATELIE DA NESSA');
   await expect(page.locator('#atelier-pix-city')).toHaveValue('SAO JOSE');
   await expect(page.locator('#atelier-deposit')).toHaveValue('40');
-  await expect(page.locator('#atelier-signature')).toHaveValue('Vanessa · nessadaia Maker 3D');
+  await expect(page.locator('#atelier-signature')).toHaveValue('Vanessa · Ateliê Exemplo 3D');
   // Sem chave, tudo continua funcionando sem Pix.
   await page.fill('#atelier-pix-key', '');
   await page.click('#atelier-form button[type="submit"]');
-  expect(await page.evaluate(() => window.nessadaia.atelier.profile())).toMatchObject({ hasPix: false, depositPercent: 40 });
+  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ hasPix: false, depositPercent: 40 });
 });
 
 test('orçamento: destinatário na prévia, imagem na área de transferência, Copiar Pix só com o código e a prévia continua aberta', async () => {
   await withPix();
   await page.evaluate(() =>
-    window.nessadaia.orders.save({
+    window.makerCatalog.orders.save({
       customerId: 'cli_1',
       items: [
         { description: 'Kit de Colorir', quantity: 2, amountCents: 7600 },
@@ -159,7 +164,7 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   expect(text).toContain('• 2x Kit de Colorir: R$ 76,00');
   expect(text).toContain('Para reservar a vaga na fila, o sinal é de *R$ 54,00* no Pix');
   expect(text).not.toContain('Anotação interna');
-  expect(text.endsWith('Vanessa · nessadaia Maker 3D')).toBe(true);
+  expect(text.endsWith('Vanessa · Ateliê Exemplo 3D')).toBe(true);
   await expect(page.locator('#order-message-image')).toBeChecked();
   await expect(page.locator('#order-message-howto')).toContainText('1) Abrir no WhatsApp e colar a imagem (Ctrl+V). 2) Copiar Pix');
   await expect.poll(() => page.locator('#order-message-preview').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(720);
@@ -191,8 +196,8 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   const code = await clipboardText();
   expect(code).toMatch(/^[\x20-\x7e]+$/); // só o código, sem nenhum outro caractere
   expect(code).toContain('540554.00');
-  expect(code).toContain('0119nessadaia@gmail.com');
-  expect(code).toContain('5918NESSADAIA MAKER 3D');
+  expect(code).toContain('0119meuatelie@gmail.com');
+  expect(code).toContain('5917ATELIE EXEMPLO 3D');
   expect(crcOk(code)).toBe(true);
   await expect(page.locator('#order-message-copy-pix')).not.toHaveClass(/bg-emerald-600/);
 
@@ -240,7 +245,7 @@ test('orçamento: destinatário na prévia, imagem na área de transferência, C
   expect(brl(await page.locator('#order-message-text').inputValue())).toContain('o Pix é de *R$ 30,00*');
 
   // Valor inválido e clique direto num botão: nada é copiado nem aberto, e o campo volta ao valor em uso.
-  await page.evaluate(() => window.nessadaia.sharing.copyText('marcador'));
+  await page.evaluate(() => window.makerCatalog.sharing.copyText('marcador'));
   const opened = (await openedUrls()).length;
   await page.fill('#order-message-pix-custom', '0');
   await page.click('#order-message-copy-pix');
@@ -313,8 +318,8 @@ test('aviso ao mudar o status pela troca rápida: abre a prévia no roteiro Pron
 test('cliente sem WhatsApp: abrir fica desativado, as cópias funcionam e "Editar cliente" libera', async () => {
   await withPix();
   await page.evaluate(async () => {
-    const bia = await window.nessadaia.customers.save({ name: 'Bia Souza', phone: '', address: '' });
-    await window.nessadaia.orders.save({ customerId: bia.id, items: [{ description: 'Luminária Lua', quantity: 1, amountCents: 5000 }], paidCents: 0, dueDate: null, status: 'Imprimindo', notes: '' });
+    const bia = await window.makerCatalog.customers.save({ name: 'Bia Souza', phone: '', address: '' });
+    await window.makerCatalog.orders.save({ customerId: bia.id, items: [{ description: 'Luminária Lua', quantity: 1, amountCents: 5000 }], paidCents: 0, dueDate: null, status: 'Imprimindo', notes: '' });
   });
   await openOrders();
 
@@ -364,6 +369,11 @@ test('sem chave a prévia avisa e o atalho cadastra o Pix; quitado e brinde de R
   await expect(page.locator('#modal-atelier')).toBeVisible();
   await page.fill('#atelier-pix-key', '7f3c9a1e7b4d4c8e9a210d5e6f7a9a21');
   await page.fill('#atelier-pix-city', 'Sinop');
+  // Com chave, o recebedor é obrigatório (não há nome padrão): o nome do ateliê o preenche.
+  await expect(page.locator('#atelier-pix-error')).toContainText('nome do recebedor');
+  await page.fill('#atelier-brand-name', 'Ateliê Exemplo 3D');
+  await expect(page.locator('#atelier-pix-name')).toHaveValue('Ateliê Exemplo 3D');
+  await expect(page.locator('#atelier-pix-error')).toBeHidden();
   await page.click('#atelier-form button[type="submit"]');
   await expect(page.locator('#modal-atelier')).toBeHidden();
   await expect(modal()).toBeVisible();
@@ -375,7 +385,7 @@ test('sem chave a prévia avisa e o atalho cadastra o Pix; quitado e brinde de R
 
   // Juliana: Pronto e quitado. Brinde: total R$ 0,00.
   await page.evaluate(() =>
-    window.nessadaia.orders.save({ customerId: 'cli_2', items: [{ description: 'Brinde chaveiro', quantity: 1, amountCents: 0 }], paidCents: 0, dueDate: null, status: 'Pronto', notes: '' })
+    window.makerCatalog.orders.save({ customerId: 'cli_2', items: [{ description: 'Brinde chaveiro', quantity: 1, amountCents: 0 }], paidCents: 0, dueDate: null, status: 'Pronto', notes: '' })
   );
   await page.click('[data-tab="catalogo"]');
   await openOrders();
@@ -395,7 +405,7 @@ test('a imagem cresce com os itens; acima de 8, as linhas ficam compactas', asyn
     const description = `Pedido de ${count} itens`;
     await page.evaluate(
       ({ count, description }) =>
-        window.nessadaia.orders.save({
+        window.makerCatalog.orders.save({
           customerId: 'cli_2',
           items: Array.from({ length: count }, (_, i) => ({ description: i === 0 ? description : `Chaveiro modelo ${i} com um nome bem comprido para cortar`, quantity: i + 1, amountCents: 1000 + i })),
           paidCents: 0,

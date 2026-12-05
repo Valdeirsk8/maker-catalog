@@ -5,7 +5,7 @@ import { expect, test, type ElectronApplication, type Page } from '@playwright/t
 import { brl, fromSettings, launch } from './support';
 
 /** Pasta das capturas de tela para conferir o visual (opcional). */
-const SHOTS = process.env.NESSADAIA_SHOTS;
+const SHOTS = process.env.MAKER_CATALOG_SHOTS;
 
 let dataDir: string;
 let folder: string;
@@ -13,9 +13,9 @@ let app: ElectronApplication;
 let page: Page;
 
 test.beforeEach(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'maker-catalog-e2e-'));
   folder = join(dataDir, 'Seleções');
-  ({ app, page } = await launch(dataDir, { NESSADAIA_SELECTIONS_DIR: folder }));
+  ({ app, page } = await launch(dataDir, { MAKER_CATALOG_SELECTIONS_DIR: folder }));
   // Captura o que o app abriria fora dele: links do WhatsApp, a pasta e o PDF.
   await app.evaluate(({ shell }) => {
     const g = globalThis as unknown as { opened: { kind: string; target: string }[] };
@@ -183,7 +183,7 @@ test('gera o PDF da seleção: formato do celular, links do ateliê, até 1,5 MB
   expect(pdf.text).not.toContain('Souza');
 
   // O WhatsApp do ateliê ficou salvo nos Dados do ateliê.
-  expect(await page.evaluate(() => window.nessadaia.atelier.profile())).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 7 });
+  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ whatsappPhone: '66996329017', quoteValidityDays: 7 });
 
   // Abrir conversa (sem cliente cadastrada: só o texto), Mostrar na pasta e Abrir PDF.
   await expect(page.locator('#selection-open-chat')).toHaveText('Abrir conversa com Camila');
@@ -202,7 +202,7 @@ test('gera o PDF da seleção: formato do celular, links do ateliê, até 1,5 MB
 test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesma L, Reusar cria a próxima', async () => {
   await seed([
     { id: 'a', name: 'Chaveiro', price: 12, category: 'Chaveiros' },
-    { id: 'b', name: 'Vaso', price: 30, image: 'https://nessadaia-foto-que-nao-existe.invalid/vaso.jpg' },
+    { id: 'b', name: 'Vaso', price: 30, image: 'https://foto-que-nao-existe.invalid/vaso.jpg' },
     { id: 'c', name: 'Topo de bolo', price: 45, category: 'Festas' }
   ]);
   // Dados do ateliê pelo menu de Configurações.
@@ -222,7 +222,7 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
   await page.click('#selection-generate');
   await expect(page.locator('#selection-title-heading')).toHaveText('Seleção L1 pronta', { timeout: 30_000 });
   await expect(page.locator('#selection-file-info')).toContainText('4 páginas');
-  expect(await page.evaluate(() => window.nessadaia.atelier.profile())).toMatchObject({ whatsappPhone: '66996329018', quoteValidityDays: 10 });
+  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ whatsappPhone: '66996329018', quoteValidityDays: 10 });
   expect(readPdf(join(folder, 'Seleção de produtos - L1.pdf')).uris[0]!.startsWith('https://api.whatsapp.com/send?phone=5566996329018&text=')).toBe(true);
   // Sem destinatário, a conversa abre só com o texto, e a saudação é "Oi!".
   await expect(page.locator('#selection-open-chat')).toHaveText('Abrir conversa (escolher no WhatsApp)');
@@ -253,10 +253,10 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
 
   // Depois do envio, o Chaveiro sai do catálogo e o Topo de bolo muda de preço.
   await page.evaluate(async () => {
-    await window.nessadaia.catalog.remove('a');
-    const topo = (await window.nessadaia.catalog.get('c'))!;
-    await window.nessadaia.catalog.save({ ...topo, priceCents: 5200 });
-    await window.nessadaia.customers.save({ name: 'Ana Lima', phone: '11955554444', address: 'Rua das Flores, 10' });
+    await window.makerCatalog.catalog.remove('a');
+    const topo = (await window.makerCatalog.catalog.get('c'))!;
+    await window.makerCatalog.catalog.save({ ...topo, priceCents: 5200 });
+    await window.makerCatalog.customers.save({ name: 'Ana Lima', phone: '11955554444', address: 'Rua das Flores, 10' });
   });
 
   // Gaveta: avisa o item que saiu; Reusar gera a L2 com o título herdado, "Para" vazio, sem o excluído e com o preço atual.
@@ -310,8 +310,8 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
 
   // Nenhum item da L1 sobrou no catálogo: Reusar fica bloqueado, com a explicação à vista.
   await page.evaluate(async () => {
-    await window.nessadaia.catalog.remove('b');
-    await window.nessadaia.catalog.remove('c');
+    await window.makerCatalog.catalog.remove('b');
+    await window.makerCatalog.catalog.remove('c');
   });
   await page.keyboard.press('Escape');
   await page.click('[data-action="open-selections"]');
@@ -321,7 +321,7 @@ test('produto sem foto e link de foto quebrado não travam; Ajustar refaz a mesm
 
 test('Até R$ 50 + Selecionar visíveis → Gerar PDF; Criar orçamento com os itens 2 e 5 pelo preço da lista, que recalcula, e nada é salvo antes de Salvar', async () => {
   await seed([1, 2, 3, 4, 5, 6].map((n) => ({ id: `p${n}`, name: `Produto ${n}`, price: n * 10 })));
-  await page.evaluate(() => window.nessadaia.atelier.saveWhatsApp('66996329017'));
+  await page.evaluate(() => window.makerCatalog.atelier.saveWhatsApp('66996329017'));
 
   // "Até R$ 50" deixa o de R$ 60 de fora; "Selecionar todos os visíveis" marca na ordem da tela, e essa é a numeração.
   await page.click('#catalog-price-filters [data-price="5000"]');
@@ -350,8 +350,8 @@ test('Até R$ 50 + Selecionar visíveis → Gerar PDF; Criar orçamento com os i
   const second = visible[1]!;
   const fifth = visible[4]!;
   await page.evaluate(async (id) => {
-    const p = (await window.nessadaia.catalog.get(id))!;
-    await window.nessadaia.catalog.save({ ...p, priceCents: 9900 });
+    const p = (await window.makerCatalog.catalog.get(id))!;
+    await window.makerCatalog.catalog.save({ ...p, priceCents: 9900 });
   }, second);
 
   await page.click('[data-action="open-selections"]');
@@ -365,7 +365,7 @@ test('Até R$ 50 + Selecionar visíveis → Gerar PDF; Criar orçamento com os i
   await drawerCard('L1').locator('[data-selection-action="pin"]').click();
   await expect(drawerCard('L1').locator('[data-selection-action="open-quote"]')).toHaveText('Abrir orçamento (2 itens)');
   await expect(drawerCard('L1').locator('[data-quote-position="2"]')).toBeChecked();
-  const before = await page.evaluate(() => window.nessadaia.orders.list().then((o) => o.length));
+  const before = await page.evaluate(() => window.makerCatalog.orders.list().then((o) => o.length));
   await drawerCard('L1').locator('[data-selection-action="open-quote"]').click();
 
   await expect(page.locator('#modal-order')).toBeVisible();
@@ -390,7 +390,7 @@ test('Até R$ 50 + Selecionar visíveis → Gerar PDF; Criar orçamento com os i
   // Fechar sem salvar não cria pedido.
   await page.locator('#modal-order [data-action="close-order-modal"]').first().click();
   await expect(page.locator('#modal-order')).toBeHidden();
-  expect(await page.evaluate(() => window.nessadaia.orders.list().then((o) => o.length))).toBe(before);
+  expect(await page.evaluate(() => window.makerCatalog.orders.list().then((o) => o.length))).toBe(before);
 });
 
 test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou mais, 2 por página, inclusive com número ímpar', async () => {
@@ -402,7 +402,7 @@ test('o PDF aceita até 30 produtos (o modo seleção não tem limite); com 9 ou
   await expect(page.locator('#toast-container')).toContainText('O PDF pode ter até 30 produtos. Desmarque 1 produto para gerar.');
   await expect(page.locator('#modal-selection')).toBeHidden();
 
-  await page.evaluate(() => window.nessadaia.atelier.saveWhatsApp('66996329017'));
+  await page.evaluate(() => window.makerCatalog.atelier.saveWhatsApp('66996329017'));
   await card('p31').click();
   await card('p30').click();
   await page.click('#catalog-selection-pdf');

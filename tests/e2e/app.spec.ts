@@ -1,9 +1,11 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test';
 import { initialSchema } from '../../src/shared/infrastructure/sqlite/migrations/0001_initial_schema';
+import { LEGACY_BRAND_NAME } from '../../src/shared/infrastructure/sqlite/migrations/0011_brand_name';
+import { DB_FILE, LEGACY_DB_FILE } from '../../src/shared/infrastructure/LegacyFolders';
 import { brl, fromSettings, launch, PROJECT } from './support';
 
 /** Substitui shell.openExternal para capturar os links do WhatsApp sem abrir o navegador. */
@@ -54,7 +56,7 @@ let app: ElectronApplication;
 let page: Page;
 
 test.beforeEach(async () => {
-  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'maker-catalog-e2e-'));
   ({ app, page } = await launch(dataDir));
 });
 
@@ -64,7 +66,7 @@ test.afterEach(async () => {
 });
 
 test('primeira execução mostra os exemplos e o botão Limpar Exemplos', async () => {
-  await expect(page).toHaveTitle(/nessadaia Maker 3D/);
+  await expect(page).toHaveTitle(/Maker Catalog/);
   await expect(page.locator('#catalog-grid [data-product-id]')).toHaveCount(4);
   await expect(page.locator('#badge-pedidos-abertos')).toHaveText('3');
   await expect(page.locator('#btn-clear-demo')).toBeVisible();
@@ -616,7 +618,36 @@ test('compartilhamento: copia o card como imagem e abre o WhatsApp com o texto',
 
   await page.click('[data-action="copy-catalog"]');
   await expect(page.locator('#toast-container')).toContainText('Lista completa do catálogo copiada');
-  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toContain('*CATÁLOGO — nessadaia Maker 3D*');
+  // Sem nome do ateliê, o título fica só "CATÁLOGO".
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^🛍️ \*CATÁLOGO\* 🛍️\n/);
+});
+
+test('nome do ateliê: configurado nos Dados do ateliê, vai para o cabeçalho, a vitrine e o texto do catálogo', async () => {
+  await expect(page.locator('#app-brand-title')).toHaveText('Maker Catalog');
+  await expect(page.locator('#vitrine-brand')).toHaveText('Nosso catálogo', { useInnerText: false });
+
+  await fromSettings(page, 'open-atelier');
+  await page.fill('#atelier-brand-name', '  Ateliê   Exemplo 3D ');
+  await page.click('#atelier-form button[type="submit"]');
+  await expect(page.locator('#modal-atelier')).toBeHidden();
+
+  await expect(page.locator('#app-brand-title')).toHaveText('Ateliê Exemplo 3D');
+  await expect(page.locator('#app-brand-subtitle')).toHaveText('Maker Catalog · Gestão, Pedidos & Catálogo Inteligente');
+  await expect(page.locator('#vitrine-brand')).toHaveText('Ateliê Exemplo 3D', { useInnerText: false });
+  expect(await page.evaluate(() => window.makerCatalog.atelier.profile())).toMatchObject({ brandName: 'Ateliê Exemplo 3D', pixName: 'ATELIE EXEMPLO 3D' });
+
+  await app.evaluate(({ clipboard }) => clipboard.clear());
+  await page.click('[data-action="copy-catalog"]');
+  await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain('*CATÁLOGO — Ateliê Exemplo 3D*');
+  await expect(page).toHaveTitle(/Maker Catalog/); // o nome do app não muda
+
+  // Apagar o nome volta ao nome do app no cabeçalho e ao "Nosso catálogo" na vitrine.
+  await fromSettings(page, 'open-atelier');
+  await expect(page.locator('#atelier-brand-name')).toHaveValue('Ateliê Exemplo 3D');
+  await page.fill('#atelier-brand-name', '');
+  await page.click('#atelier-form button[type="submit"]');
+  await expect(page.locator('#app-brand-title')).toHaveText('Maker Catalog');
+  await expect(page.locator('#vitrine-brand')).toHaveText('Nosso catálogo', { useInnerText: false });
 });
 
 test('modo vitrine esconde controles internos', async () => {
@@ -654,13 +685,13 @@ test('exporta e importa backup compatível com o protótipo web', async () => {
   await expect(page.locator('#btn-clear-demo')).toBeHidden();
 });
 
-test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma cópia', async () => {
+test('ao abrir, atualiza o banco da versão 1.0.0 (com o nome de arquivo antigo) sem perder dados e guarda uma cópia', async () => {
   await app.close();
   rmSync(dataDir, { recursive: true, force: true });
-  dataDir = mkdtempSync(join(tmpdir(), 'nessadaia-e2e-'));
+  dataDir = mkdtempSync(join(tmpdir(), 'maker-catalog-e2e-'));
 
-  // Banco exatamente como a versão 1.0.0 deixava, com um produto da usuária.
-  const v1 = new DatabaseSync(join(dataDir, 'nessadaia.db'));
+  // Banco exatamente como a versão 1.0.0 deixava (até a 1.10.0 o arquivo era "nessadaia.db"), com um produto da usuária.
+  const v1 = new DatabaseSync(join(dataDir, LEGACY_DB_FILE));
   initialSchema.up(v1);
   v1.exec(`PRAGMA user_version = 1;
     INSERT INTO app_settings (key, value) VALUES ('initialized', 'true'), ('is_demo', 'false');
@@ -688,8 +719,10 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
   await app.close();
 
   expect(readdirSync(join(dataDir, 'backups'))).toEqual([expect.stringMatching(/^pre-migration-.*-v1\.db$/)]);
-  const db = new DatabaseSync(join(dataDir, 'nessadaia.db'), { readOnly: true });
-  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 10 });
+  // O arquivo antigo virou maker-catalog.db (nada sobrou com o nome antigo).
+  expect(existsSync(join(dataDir, LEGACY_DB_FILE))).toBe(false);
+  const db = new DatabaseSync(join(dataDir, DB_FILE), { readOnly: true });
+  expect(db.prepare('PRAGMA user_version').get()).toEqual({ user_version: 11 });
   expect(db.prepare('SELECT version FROM schema_migrations ORDER BY version').all()).toEqual([
     { version: 1 },
     { version: 2 },
@@ -700,14 +733,18 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
     { version: 7 },
     { version: 8 },
     { version: 9 },
-    { version: 10 }
+    { version: 10 },
+    { version: 11 }
   ]);
+  // Quem já usava o app continua com o nome do ateliê nas mensagens.
+  const profile = db.prepare("SELECT value FROM app_settings WHERE key = 'atelier_profile'").get() as { value: string };
+  expect(JSON.parse(profile.value)).toEqual({ brandName: LEGACY_BRAND_NAME });
   // A linha do tempo começa vazia num banco antigo.
   expect(db.prepare('SELECT COUNT(*) AS n FROM order_events').get()).toEqual({ n: 0 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM cash_categories WHERE is_default = 1').get()).toEqual({ n: 7 });
   expect(db.prepare('SELECT COUNT(*) AS n FROM product_categories WHERE is_default = 1').get()).toEqual({ n: 4 });
   db.close();
-  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 10');
+  expect(readFileSync(join(dataDir, 'logs', 'main.log'), 'utf-8')).toContain('Banco atualizado da versão 1 para 11');
 
   ({ app, page } = await launch(dataDir)); // reabrir não migra nem copia de novo
   expect(readdirSync(join(dataDir, 'backups'))).toHaveLength(1);
@@ -715,7 +752,7 @@ test('ao abrir, atualiza o banco da versão 1.0.0 sem perder dados e guarda uma 
 
 test('avisa quando uma nova versão está pronta e some em "Depois"', async () => {
   // Fora do instalador a atualização fica desativada; simulamos o aviso do processo principal.
-  expect(await page.evaluate(() => window.nessadaia.updates.status())).toEqual({ state: 'disabled' });
+  expect(await page.evaluate(() => window.makerCatalog.updates.status())).toEqual({ state: 'disabled' });
   const announce = (version: string) =>
     app.evaluate(({ BrowserWindow }, v) => {
       BrowserWindow.getAllWindows()[0]!.webContents.send('updates:event:status-changed', { state: 'ready', version: v });
@@ -799,7 +836,7 @@ test('Sobre mostra a versão instalada do app', async () => {
 
   await fromSettings(page, 'open-about');
   await expect(modal).toBeVisible();
-  await expect(page.locator('#about-title')).toHaveText('nessadaia Maker 3D');
+  await expect(page.locator('#about-title')).toHaveText('Maker Catalog');
   await expect(page.locator('#about-version')).toHaveText(`Versão ${version}`);
   await expect(page.locator('#about-runtime')).toContainText('Electron 45');
   // Fora do instalador a atualização automática fica desligada.

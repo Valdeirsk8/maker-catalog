@@ -11,12 +11,14 @@ describe.each<[string, () => AtelierProfileRepository]>([
 ])('AtelierFacade (%s)', (_name, makeRepo) => {
   it('começa sem WhatsApp e com validade de 7 dias', () => {
     expect(new AtelierFacade(makeRepo()).profile()).toEqual({
+      brandName: '',
+      brandPixName: '',
       whatsappPhone: '',
       whatsappFormatted: '',
       quoteValidityDays: 7,
       pixKeyType: '',
       pixKey: '',
-      pixName: 'NESSADAIA MAKER 3D',
+      pixName: '',
       pixCity: '',
       hasPix: false,
       depositPercent: 50,
@@ -52,7 +54,7 @@ describe.each<[string, () => AtelierProfileRepository]>([
       quoteValidityDays: 7,
       pixKeyType: 'cnpj',
       pixKey: '11.222.333/0001-81',
-      pixName: 'nessadaia maker 3d',
+      pixName: 'atelie exemplo 3d',
       pixCity: 'Sinop',
       depositPercent: 40,
       signature: 'Vanessa'
@@ -62,7 +64,7 @@ describe.each<[string, () => AtelierProfileRepository]>([
       whatsappPhone: '66996329017',
       pixKeyType: 'cnpj',
       pixKey: '11222333000181',
-      pixName: 'NESSADAIA MAKER 3D',
+      pixName: 'ATELIE EXEMPLO 3D',
       pixCity: 'SINOP',
       hasPix: true,
       depositPercent: 40,
@@ -84,12 +86,12 @@ describe.each<[string, () => AtelierProfileRepository]>([
     expect(atelier.checkPix({ pixKeyType: 'email', pixKey: '', pixName: '', pixCity: '' })).toEqual({ name: '', city: '', error: null, warning: null });
   });
 
-  it('testPix: Pix de R$ 0,01 com txid NDTESTE, com os dados do formulário (antes de salvar)', () => {
+  it('testPix: Pix de R$ 0,01 com txid MCTESTE, com os dados do formulário (antes de salvar)', () => {
     const atelier = new AtelierFacade(makeRepo());
-    const test = atelier.testPix({ pixKeyType: 'email', pixKey: 'nessadaia@gmail.com', pixName: 'NESSADAIA MAKER 3D', pixCity: 'Sinop' });
-    expect(test).toMatchObject({ amountCents: 1, txid: 'NDTESTE' });
+    const test = atelier.testPix({ pixKeyType: 'email', pixKey: 'meuatelie@gmail.com', pixName: 'ATELIE EXEMPLO 3D', pixCity: 'Sinop' });
+    expect(test).toMatchObject({ amountCents: 1, txid: 'MCTESTE' });
     expect(test.code).toContain('54040.01');
-    expect(test.code).toContain('0507NDTESTE');
+    expect(test.code).toContain('0507MCTESTE');
     expect(atelier.profile().hasPix).toBe(false);
     expect(() => atelier.testPix({ pixKeyType: 'email', pixKey: '', pixName: 'X', pixCity: 'Y' })).toThrow('Informe a chave Pix');
   });

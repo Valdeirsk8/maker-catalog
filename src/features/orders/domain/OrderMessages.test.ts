@@ -18,7 +18,7 @@ const item = (over: Partial<OrderItemProps> = {}): OrderItemProps => ({
 const twoItems = [item(), item({ id: 'i2', description: 'Topo de Bolo Dinossauro', quantity: 1, amount: Money.fromReais(32) })];
 const order = (over: Partial<OrderProps> = {}) =>
   Order.create({ id: 'o1', customerId: 'c1', items: twoItems, dueDate: null, status: 'Orçamento', paid: Money.ZERO, notes: 'anotação interna', ...over });
-const ctx = (over: Partial<MessageContext> = {}): MessageContext => ({ firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '', ...over });
+const ctx = (over: Partial<MessageContext> = {}): MessageContext => ({ firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '', brandName: 'Ateliê Exemplo 3D', ...over });
 const nb = (s: string) => s.replace(/\u00a0/g, ' ');
 const compose = (stage: MessageStage, o: Order, c: Partial<MessageContext> = {}) => nb(OrderMessages.compose(stage, o, ctx(c)));
 
@@ -28,7 +28,7 @@ describe('OrderMessages: roteiros por etapa', () => {
     expect(text).toBe(
       [
         'Olá, *Camila*! Tudo bem? 😊',
-        'Segue o orçamento do seu pedido na *nessadaia Maker 3D*:',
+        'Segue o orçamento do seu pedido na *Ateliê Exemplo 3D*:',
         '',
         '📦 *Itens:*',
         '• 2x Kit de Colorir: R$ 76,00',
@@ -45,10 +45,21 @@ describe('OrderMessages: roteiros por etapa', () => {
   });
 
   it('orçamento sem Pix (sem chave ou sem saldo) pede só a confirmação; com assinatura no fim', () => {
-    const text = compose('quote', order(), { signature: 'Vanessa · nessadaia Maker 3D' });
+    const text = compose('quote', order(), { signature: 'Vanessa · Ateliê Exemplo 3D' });
     expect(text).toContain('Para reservar a vaga na fila, é só me confirmar por aqui.');
     expect(text).not.toContain('Pix');
-    expect(text.endsWith('Qualquer dúvida estou à disposição!\n\nVanessa · nessadaia Maker 3D')).toBe(true);
+    expect(text.endsWith('Qualquer dúvida estou à disposição!\n\nVanessa · Ateliê Exemplo 3D')).toBe(true);
+  });
+
+  it('sem nome do ateliê, as frases que o citam ficam sem ele (e continuam corretas)', () => {
+    const none = { brandName: '' };
+    expect(compose('quote', order(), none)).toContain('Segue o orçamento do seu pedido:\n');
+    expect(compose('followUp', order(), none)).toContain('Passando para saber se você conseguiu ver o orçamento do seu pedido:\n');
+    expect(compose('approved', order(), none)).toContain('Seu pedido está confirmado e já entrou na fila de produção ✅');
+    expect(compose('delivered', order(), none)).toContain('Muito obrigada pela encomenda 💜');
+    expect(compose('charge', order(), none)).toContain('Passando para atualizar sobre o seu pedido:\n');
+    expect(compose('approved', order())).toContain('fila de produção da *Ateliê Exemplo 3D* ✅');
+    for (const stage of MESSAGE_STAGES) expect(compose(stage, order(), none)).not.toMatch(/\*\s*\*|na \*|da \*/);
   });
 
   it('um item só aparece sem a lista; o já recebido aparece no orçamento', () => {

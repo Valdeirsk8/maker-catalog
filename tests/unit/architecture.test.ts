@@ -106,8 +106,8 @@ describe('Arquitetura hexagonal', () => {
       expect(specs).toContain('@features/atelier/domain/AtelierProfileRepository');
       expect(specs.filter((s) => s.includes('atelier') && !s.endsWith('/domain/AtelierProfileRepository'))).toEqual([]);
     }
-    // O relógio com data e hora é uma porta compartilhada; só o SystemClock lê NESSADAIA_NOW.
-    const readers = all.filter((f) => readFileSync(f, 'utf-8').includes('NESSADAIA_NOW'));
+    // O relógio com data e hora é uma porta compartilhada; só o SystemClock lê MAKER_CATALOG_NOW.
+    const readers = all.filter((f) => readFileSync(f, 'utf-8').includes('MAKER_CATALOG_NOW'));
     expect(readers.map(path)).toEqual(['shared/infrastructure/SystemClock.ts']);
   });
 

@@ -124,7 +124,7 @@ describe('Order', () => {
   it('total zero (brinde) fica "Pendente" e a mensagem não diz que está quitado', () => {
     const gift = Order.create(props({ items: [item({ amount: Money.ZERO })], paid: Money.ZERO }));
     expect(gift.paymentStatus()).toBe('Pendente');
-    const msg = OrderMessages.compose('charge', gift, { firstName: 'Ana', pixCents: 0, pixKind: 'none', validUntil: null, signature: '' }).replace(/ /g, ' ');
+    const msg = OrderMessages.compose('charge', gift, { firstName: 'Ana', pixCents: 0, pixKind: 'none', validUntil: null, signature: '', brandName: '' }).replace(/ /g, ' ');
     expect(msg).not.toContain('Quitado');
     expect(msg).toContain('*Total:* R$ 0,00');
   });
@@ -145,7 +145,7 @@ describe('Order', () => {
 
   it('gera mensagem de cobrança com itens, total, já pago e pendente', () => {
     const nb = (s: string) => s.replace(/ /g, ' ');
-    const charge = (order: Order) => nb(OrderMessages.compose('charge', order, { firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '' }));
+    const charge = (order: Order) => nb(OrderMessages.compose('charge', order, { firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '', brandName: '' }));
     const pending = charge(Order.create(props()));
     expect(pending).toContain('Olá, *Camila*!');
     expect(pending).toContain('*Item:* 2x Kit de Colorir');
@@ -173,7 +173,7 @@ describe('Order: prazo "A Definir" e busca', () => {
   });
 
   it('a mensagem mostra "A Definir" no lugar da data', () => {
-    expect(OrderMessages.compose('charge', Order.create(props({ dueDate: null })), { firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '' })).toContain('*Previsão/Prazo:* A Definir');
+    expect(OrderMessages.compose('charge', Order.create(props({ dueDate: null })), { firstName: 'Camila', pixCents: 0, pixKind: 'none', validUntil: null, signature: '', brandName: '' })).toContain('*Previsão/Prazo:* A Definir');
   });
 
   it('busca em todos os itens, ignorando maiúsculas, acentos e a máscara do telefone', () => {

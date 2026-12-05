@@ -24,8 +24,8 @@ let folder: string;
 let files: InstanceType<typeof ElectronSelectionFiles>;
 
 beforeEach(() => {
-  folder = join(mkdtempSync(join(tmpdir(), 'nessadaia-sel-')), 'Seleções');
-  process.env.NESSADAIA_SELECTIONS_DIR = folder;
+  folder = join(mkdtempSync(join(tmpdir(), 'maker-catalog-sel-')), 'Seleções');
+  process.env.MAKER_CATALOG_SELECTIONS_DIR = folder;
   files = new ElectronSelectionFiles();
   shell.showItemInFolder.mockClear();
   shell.openPath.mockReset();
@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete process.env.NESSADAIA_SELECTIONS_DIR;
+  delete process.env.MAKER_CATALOG_SELECTIONS_DIR;
   rmSync(join(folder, '..'), { recursive: true, force: true });
 });
 

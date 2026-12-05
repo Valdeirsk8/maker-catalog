@@ -40,7 +40,7 @@ describe('SharingFacade', () => {
     const { sharing, calls } = setup();
     await sharing.copyImage(PNG);
     expect(calls.image![0]).toBeInstanceOf(Uint8Array);
-    expect(await sharing.saveCardImage('Kit Dino', PNG)).toBe('C:/nessadaia-kit-dino.png');
+    expect(await sharing.saveCardImage('Kit Dino', PNG)).toBe('C:/kit-dino.png');
   });
 
   it('recusa imagens que não são PNG em data URL', async () => {
