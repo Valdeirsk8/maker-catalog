@@ -4,6 +4,15 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+### Corrigido
+- **Fotos no PDF das seleções**: fotos de links da internet ficavam de fora do PDF (com o quadro cinza da categoria) mesmo aparecendo no catálogo. Agora o PDF usa as mesmas fotos que o catálogo mostra:
+  - fotos em **WebP**, **AVIF**, GIF ou BMP, comuns em lojas e CDNs, entram no PDF (antes só PNG e JPEG);
+  - o download usa a mesma rede do catálogo, com o proxy e os certificados do Windows (antivírus que inspeciona HTTPS deixava todas as fotos de link de fora) e pedindo a foto como um navegador;
+  - links que respondem sem tipo de imagem (S3, Firebase) e com até 5 redirecionamentos também entram, e o tempo para baixar cada foto passou de 3,5 s para 8 s, para seleções grandes numa internet de casa;
+  - **PNG com fundo transparente** vai com fundo branco no PDF (antes, preto). Ao escolher uma foto do computador com fundo transparente, ela também fica com fundo branco no catálogo;
+  - a foto vertical do celular respeita a orientação.
+- Quando uma foto não entra no PDF, o motivo fica no log do app (por exemplo, *respondeu 404* ou *não respondeu em 8 s*), só com o domínio do link.
+
 ## [1.11.0] - 2026-12-05
 
 ### Alterado
