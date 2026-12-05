@@ -1,4 +1,4 @@
-# 📘 Manual Prático — nessadaia Maker 3D
+# 📘 Manual Prático — Maker Catalog
 **Guia rápido de uso por tela, campos e importância para o seu ateliê 3D**
 
 ---
@@ -9,8 +9,8 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 
 ```text
 +---------------------------------------------------------------------------------------------------+
-| [Cubo 3D] nessadaia Maker 3D                                  [Limpar Exemplos] [⚙ Configurações ▾] |
-|           Gestão, Pedidos & Catálogo                                                              |
+| [Cubo 3D] Nome do seu ateliê                                  [Limpar Exemplos] [⚙ Configurações ▾] |
+|           Maker Catalog · Gestão, Pedidos & Catálogo                                              |
 +---------------------------------------------------------------------------------------------------+
 | [ Catálogo & Vitrine ]  [ Fila de Pedidos (2) ]  [ Clientes ]  [ Fluxo de Caixa ]  [ Calculadora ] |
 +---------------------------------------------------------------------------------------------------+
@@ -24,8 +24,9 @@ A barra superior fica sempre visível para que você navegue entre as áreas e m
 * **Importar Backup** (em Configurações): Restaura um arquivo `.json` salvo anteriormente.
   * **Como usar:** Clique no botão, selecione o arquivo de backup e tudo volta exatamente como estava.
   * **Por que importa:** Permite transferir seus dados do computador para o celular (ou vice-versa) em segundos.
-* **Dados do ateliê** (em Configurações): o **WhatsApp do ateliê**, que recebe as respostas das clientes pelos botões do PDF, a **validade das seleções e orçamentos** (padrão 7 dias), o **sinal sugerido** (padrão 50% do total), a **assinatura** que vai no fim das mensagens (opcional) e o **Pix**: tipo e chave, nome do recebedor e cidade.
-  * O nome do recebedor vai **só no Pix** (pode ser o seu nome pessoal, como está no banco); as mensagens e a imagem continuam com "nessadaia Maker 3D". O Pix não aceita acentos nem símbolos: embaixo dos campos aparece como o nome e a cidade vão sair (*Ateliê da Nessa* vira *ATELIE DA NESSA*).
+* **Nome do ateliê:** o topo mostra o nome do seu ateliê, definido em **Dados do ateliê**. Sem nome, mostra **Maker Catalog**, o nome do app.
+* **Dados do ateliê** (em Configurações): o **nome do ateliê**, que vai nas mensagens do WhatsApp, no card do produto, na imagem do orçamento, no PDF das seleções e no Modo Vitrine (sem nome, os textos ficam sem ele: *Feito sob encomenda!*), o **WhatsApp do ateliê**, que recebe as respostas das clientes pelos botões do PDF, a **validade das seleções e orçamentos** (padrão 7 dias), o **sinal sugerido** (padrão 50% do total), a **assinatura** que vai no fim das mensagens (opcional) e o **Pix**: tipo e chave, nome do recebedor e cidade.
+  * O nome do recebedor vai **só no Pix**. Ele já vem preenchido com o nome do ateliê, mas pode ser outro (o seu nome pessoal, como está no banco); as mensagens e as imagens usam o nome do ateliê. O Pix não aceita acentos nem símbolos: embaixo dos campos aparece como o nome e a cidade vão sair (*Ateliê da Ana* vira *ATELIE DA ANA*).
   * Prefira chave **aleatória, e-mail ou CNPJ**: a chave vai em todas as cobranças, e o app avisa quando é CPF ou celular (dá para salvar assim mesmo). Celular fixo não serve como chave.
   * **Testar Pix de R$ 0,01** mostra o código e o QR Code de um Pix de 1 centavo para você pagar a si mesma pelo app do banco e conferir que está tudo certo antes de mandar para uma cliente.
   * Sem chave, tudo funciona sem Pix. A chave fica só no seu computador: o código Pix é montado pelo próprio app, sem internet.
@@ -103,7 +104,7 @@ Esta tela substitui anotações soltas e tabelas confusas, transformando suas pe
 8. **Seleção em PDF para a cliente que "não sabe o que quer"** (botão **Selecionar** → **Gerar PDF**):
    * **Como usar:** Clique em **Selecionar** e marque os produtos que quer mostrar (pode filtrar e usar **Selecionar todos os visíveis**). **A ordem em que você marca é a numeração do PDF** (o número aparece no canto do card). Clique em **Gerar PDF (N)**. Confira o **Título** (o app sugere, por exemplo, *Ideias de Natal* quando a etiqueta Natal está filtrada, ou *Ideias de Natal e Páscoa* com as duas), o **Para** (escolha a cliente do cadastro ou digite qualquer nome; só o primeiro nome vai no PDF), **Preços válidos até** e, se quiser, **Peça até**. Na primeira vez, o app pede o WhatsApp do ateliê, que é para onde vão as respostas. Clique em **Gerar PDF**.
    * **O PDF** tem o formato da tela do celular: uma capa com as fotos, uma página por produto (com 9 ou mais, duas por página) com o número grande e o botão **Quero este no WhatsApp**, e uma página final com **Escolher vários itens** e **Falar com o ateliê**. Ao tocar, a cliente cai na sua conversa com a mensagem pronta, por exemplo: *"Oi! Gostei do item 5 da lista L12 - Ideias de Natal: Chaveiro Rena - R$ 14,00. Quantidade: "*. Se preferir, ela responde só com o número, até por áudio. Anotações internas, telefone e endereço da cliente **nunca** entram no PDF. Até 30 produtos por PDF.
-   * **Enviar em dois passos:** na tela **Seleção L12 pronta**, clique em **Abrir conversa** (abre o WhatsApp da cliente com a mensagem; sem cliente cadastrada, você escolhe a conversa) e depois em **Mostrar na pasta**, e anexe o PDF na conversa (📎 → Documento). Os PDFs ficam em `Documentos\nessadaia Maker 3D\Seleções`, com nomes como *Ideias de Natal - Camila - L12.pdf*. **Abrir PDF** mostra como ficou.
+   * **Enviar em dois passos:** na tela **Seleção L12 pronta**, clique em **Abrir conversa** (abre o WhatsApp da cliente com a mensagem; sem cliente cadastrada, você escolhe a conversa) e depois em **Mostrar na pasta**, e anexe o PDF na conversa (📎 → Documento). Os PDFs ficam em `Documentos\Maker Catalog\Seleções`, com nomes como *Ideias de Natal - Camila - L12.pdf*. **Abrir PDF** mostra como ficou.
    * **Ajustar seleção:** volta ao catálogo com os itens marcados e o aviso *Ajustando L12*. Marque ou desmarque o que quiser e clique em **Gerar PDF** de novo: a mesma L12 é refeita (se o nome mudar, o arquivo antigo é trocado pelo novo). **Sair do modo** ou **Limpar** desistem do ajuste.
    * **Por que importa:** Em vez de 6 a 10 fotos soltas na conversa, a cliente recebe **1 PDF + 1 mensagem**, e a resposta já vem com o número do item.
 9. **Gaveta Seleções** (botão **Seleções**, ao lado do filtro de preço):

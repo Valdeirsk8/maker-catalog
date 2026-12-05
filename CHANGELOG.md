@@ -4,6 +4,15 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+### Alterado
+- **O app agora se chama Maker Catalog**, e o nome do ateliê passou a ser seu: **Configurações → Dados do ateliê → Nome do ateliê** (até 40 caracteres). Ele vai nas mensagens do WhatsApp (catálogo, produto e os roteiros dos pedidos), no card do produto, na imagem do orçamento e da cobrança, no PDF das seleções, no Modo Vitrine e no topo do app. Sem nome, os textos ficam sem ele (*Feito sob encomenda!*, *CATÁLOGO*, *Segue o orçamento do seu pedido:*) e o topo mostra **Maker Catalog**.
+- **Quem já usava o app não precisa fazer nada**: o nome que ia fixo nas mensagens vira o nome do ateliê, a pasta de dados passa a ser `%APPDATA%\Maker Catalog` (o banco vira `maker-catalog.db`) e as seleções vão para `Documentos\Maker Catalog\Seleções`. As pastas são movidas sozinhas na primeira abertura, sem perder nada; se não der para mover, o app continua usando as antigas.
+- O instalador passa a ser `maker-catalog-<versão>-setup.exe` e o atalho, **Maker Catalog**. Se o app estava fixado na barra de tarefas, fixe de novo pelo atalho novo.
+- O **nome do recebedor do Pix** já vem do nome do ateliê (e acompanha enquanto você não digitar outro). Não há mais um nome padrão: com chave Pix, o nome do recebedor é obrigatório.
+- O código do Pix identifica o pedido com `MC` + o id (antes, `ND`).
+- O backup (`.json`) passa para o formato versão 10, com o nome do ateliê. Backups antigos (inclusive os feitos com o nome antigo do app) continuam entrando e mantêm o nome atual. O arquivo exportado se chama `maker-catalog-backup-<data>.json`, e o card salvo, só `<produto>.png`.
+- Banco de dados: migração 11 (só dados: o nome do ateliê de quem já usava o app), aplicada sozinha na abertura, com cópia de segurança antes.
+
 ## [1.10.0] - 2026-12-04
 
 ### Alterado
