@@ -4,6 +4,8 @@ Todas as mudanças relevantes deste projeto. O formato segue [Keep a Changelog](
 
 ## [Não lançado]
 
+## [1.11.0] - 2026-12-05
+
 ### Alterado
 - **O app agora se chama Maker Catalog**, e o nome do ateliê passou a ser seu: **Configurações → Dados do ateliê → Nome do ateliê** (até 40 caracteres). Ele vai nas mensagens do WhatsApp (catálogo, produto e os roteiros dos pedidos), no card do produto, na imagem do orçamento e da cobrança, no PDF das seleções, no Modo Vitrine e no topo do app. Sem nome, os textos ficam sem ele (*Feito sob encomenda!*, *CATÁLOGO*, *Segue o orçamento do seu pedido:*) e o topo mostra **Maker Catalog**.
 - **Quem já usava o app não precisa fazer nada**: o nome que ia fixo nas mensagens vira o nome do ateliê, a pasta de dados passa a ser `%APPDATA%\Maker Catalog` (o banco vira `maker-catalog.db`) e as seleções vão para `Documentos\Maker Catalog\Seleções`. As pastas são movidas sozinhas na primeira abertura, sem perder nada; se não der para mover, o app continua usando as antigas.
