@@ -17,9 +17,10 @@ import {
 } from '@features/sharing/infrastructure/ElectronSharingAdapters';
 import { ElectronAppInfo } from '@features/about/infrastructure/ElectronAppInfo';
 import {
+  ChromiumImageShrinker,
+  chromiumFetch,
   ElectronPdfRenderer,
-  ElectronSelectionFiles,
-  shrinkWithNativeImage
+  ElectronSelectionFiles
 } from '@features/selections/infrastructure/ElectronSelectionAdapters';
 import { ImageDownloader } from '@features/selections/infrastructure/ImageDownloader';
 import { ElectronAutoUpdater } from '@features/updates/infrastructure/ElectronAutoUpdater';
@@ -91,6 +92,9 @@ function databaseErrorMessage(error: unknown, file: string): string {
   return [`Não foi possível abrir os dados do app:\n${file}`, `Detalhe: ${error instanceof Error ? error.message : String(error)}`].join('\n\n');
 }
 
+/** A janela do app (as janelas ocultas do PDF e das fotos não contam). */
+let mainWindow: BrowserWindow | null = null;
+
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
     // O notebook da usuária é 1366x768 (área útil 1366x738); abre maximizado.
@@ -144,7 +148,8 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', () => {
-    const [window] = BrowserWindow.getAllWindows();
+    // A janela principal, nunca uma das janelas ocultas do PDF.
+    const window = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
     if (window) {
       if (window.isMinimized()) window.restore();
       window.focus();
@@ -161,6 +166,7 @@ if (!app.requestSingleInstanceLock()) {
       app.exit(1);
       return;
     }
+    const shrinker = new ChromiumImageShrinker();
     const application = createApplication(db, {
       clock: new SystemClock(),
       ids: new UuidGenerator(),
@@ -175,9 +181,10 @@ if (!app.requestSingleInstanceLock()) {
       appInfo: new ElectronAppInfo(),
       pdfRenderer: new ElectronPdfRenderer(),
       imageResolver: new ImageDownloader({
-        fetch: (input, init) => fetch(input, init),
-        shrink: shrinkWithNativeImage,
-        lookup: async (hostname) => (await dnsLookup(hostname, { all: true })).map((a) => a.address)
+        fetch: chromiumFetch,
+        shrink: shrinker.shrink,
+        lookup: async (hostname) => (await dnsLookup(hostname, { all: true })).map((a) => a.address),
+        log: (message) => logger.info(message)
       }),
       selectionFiles: new ElectronSelectionFiles((message) => logger.info(message))
     });
@@ -185,11 +192,14 @@ if (!app.requestSingleInstanceLock()) {
     registerIpc(ipcMain, application);
 
     if (!isDev) Menu.setApplicationMenu(null);
-    createWindow();
+    mainWindow = createWindow();
+    // No Windows, fechar a janela principal fecha também a janela oculta das fotos, e o app sai na hora.
+    if (process.platform !== 'darwin') mainWindow.on('closed', () => shrinker.dispose());
+    app.on('before-quit', () => shrinker.dispose());
     application.updates.start();
 
     app.on('activate', () => {
-      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+      if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createWindow();
     });
     app.on('will-quit', () => db.close());
   });
